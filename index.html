@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chathub - Live Chat Adda</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Chathub - Real-Time Live Chat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
   <style>
     :root {
       --primary: #0f766e;
-      --primary-dark: #115e59;
       --accent: #f97316;
       --bg: #f0fdfa;
       --chat-bg: #e5ddd5;
@@ -79,7 +78,8 @@
     .room-icon { font-size: 26px; background: #ccfbf1; padding: 8px; border-radius: 50%; }
     .room-name { font-weight: 700; color: #1e293b; font-size: 16px; }
     .room-desc { font-size: 12px; color: #64748b; }
-    .online-pill { background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+    .online-pill { background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+    .online-pill.active-users { background: #dcfce7; color: #166534; }
 
     .messages-area {
       flex: 1; background: var(--chat-bg); padding: 15px; overflow-y: auto;
@@ -139,7 +139,7 @@
         <span class="user-badge" id="header-avatar">😎</span>
         <div>
           <div style="font-weight: 700; font-size: 16px;" id="header-username">User</div>
-          <div style="font-size: 11px; opacity: 0.85;">Chathub Online</div>
+          <div style="font-size: 11px; opacity: 0.85;" id="total-online-text">Connecting...</div>
         </div>
       </div>
       <button class="btn-sm" onclick="logout()">Logout</button>
@@ -154,7 +154,7 @@
         <button class="btn-sm" onclick="backToLobby()">← Back</button>
         <div>
           <div style="font-weight: 700; font-size: 16px;" id="current-room-title">Room Name</div>
-          <div style="font-size: 11px; opacity: 0.85;">Live Group Chat</div>
+          <div style="font-size: 11px; opacity: 0.85;" id="room-online-count">0 users in room</div>
         </div>
       </div>
     </div>
@@ -163,7 +163,7 @@
 
     <form class="chat-input-area" onsubmit="sendMessage(event)">
       <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off">
-      <button type="submit" class="btn-send">➤</button>
+      <button type="submit" class="btn-send" id="send-btn">➤</button>
     </form>
   </div>
 
@@ -173,7 +173,7 @@
   const SUPABASE_URL = 'https://rcultukeifsrngazgezk.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_';
   
-  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   const avatars = [
     '😎', '🤠', '🥳', '😈', '👻', '🤖',
@@ -192,9 +192,16 @@
     { id: 'lovely', name: '8. Lovely', icon: '💖', desc: 'Dosti, pyaar aur dil ki baatein' }
   ];
 
-  let currentUser = { name: '', avatar: avatars[0] };
+  let currentUser = { 
+    id: 'user_' + Math.random().toString(36).substr(2, 9),
+    name: '', 
+    avatar: avatars[0],
+    currentRoom: 'lobby'
+  };
+  
   let currentRoom = '';
   let messageSubscription = null;
+  let presenceChannel = null;
 
   window.onload = () => {
     const grid = document.getElementById('avatar-grid');
@@ -210,12 +217,17 @@
       grid.appendChild(div);
     });
 
+    renderRoomCards({});
+  };
+
+  function renderRoomCards(roomCounts) {
     const roomList = document.getElementById('room-list');
+    roomList.innerHTML = '';
     rooms.forEach(r => {
+      const count = roomCounts[r.id] || 0;
       const card = document.createElement('div');
       card.className = 'room-card';
       card.onclick = () => openRoom(r);
-      const randomOnline = Math.floor(Math.random() * 35) + 10;
       card.innerHTML = `
         <div class="room-info">
           <div class="room-icon">${r.icon}</div>
@@ -224,11 +236,63 @@
             <div class="room-desc">${r.desc}</div>
           </div>
         </div>
-        <div class="online-pill">${randomOnline} live</div>
+        <div class="online-pill ${count > 0 ? 'active-users' : ''}">${count} live</div>
       `;
       roomList.appendChild(card);
     });
-  };
+  }
+
+  function setupPresence() {
+    if (presenceChannel) {
+      supabaseClient.removeChannel(presenceChannel);
+    }
+
+    presenceChannel = supabaseClient.channel('chathub-online-users', {
+      config: { presence: { key: currentUser.id } }
+    });
+
+    presenceChannel
+      .on('presence', { event: 'sync' }, () => {
+        const state = presenceChannel.presenceState();
+        const users = Object.values(state).flat();
+        
+        document.getElementById('total-online-text').innerText = `${users.length} real user(s) online`;
+        
+        const roomCounts = {};
+        users.forEach(u => {
+          if (u.room && u.room !== 'lobby') {
+            roomCounts[u.room] = (roomCounts[u.room] || 0) + 1;
+          }
+        });
+        
+        renderRoomCards(roomCounts);
+        
+        if (currentRoom) {
+          const inThisRoom = roomCounts[currentRoom] || 0;
+          document.getElementById('room-online-count').innerText = `${inThisRoom} user(s) in room`;
+        }
+      })
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await presenceChannel.track({
+            name: currentUser.name,
+            avatar: currentUser.avatar,
+            room: currentUser.currentRoom
+          });
+        }
+      });
+  }
+
+  async function updatePresenceRoom(roomName) {
+    currentUser.currentRoom = roomName;
+    if (presenceChannel) {
+      await presenceChannel.track({
+        name: currentUser.name,
+        avatar: currentUser.avatar,
+        room: roomName
+      });
+    }
+  }
 
   function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -245,16 +309,21 @@
     document.getElementById('header-username').innerText = currentUser.name;
     document.getElementById('header-avatar').innerText = currentUser.avatar;
     showScreen('lobby-screen');
+    setupPresence();
   }
 
   function logout() {
+    if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+    if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
     currentUser.name = '';
+    currentRoom = '';
     document.getElementById('username-input').value = '';
     showScreen('login-screen');
   }
 
   async function openRoom(room) {
     currentRoom = room.id;
+    await updatePresenceRoom(currentRoom);
     document.getElementById('current-room-title').innerText = room.name;
     const msgArea = document.getElementById('messages-area');
     msgArea.innerHTML = '<div style="text-align:center; color:#64748b; font-size:13px;">Loading messages...</div>';
@@ -268,7 +337,11 @@
       .limit(50);
 
     msgArea.innerHTML = '';
-    if (data) {
+    if (error) {
+      msgArea.innerHTML = `<div style="color:red; text-align:center; font-size:13px;">Error loading: ${error.message}</div>`;
+    } else if (data && data.length === 0) {
+      msgArea.innerHTML = '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Abhi koi message nahi hai. Pehla message bhejein!</div>';
+    } else if (data) {
       data.forEach(appendMessage);
     }
 
@@ -277,19 +350,23 @@
     }
 
     messageSubscription = supabaseClient
-      .channel('room-' + currentRoom)
+      .channel('room-messages-' + currentRoom)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'messages',
         filter: `room=eq.${currentRoom}`
       }, payload => {
+        const emptyHint = document.getElementById('empty-msg');
+        if (emptyHint) emptyHint.remove();
         appendMessage(payload.new);
       })
       .subscribe();
   }
 
-  function backToLobby() {
+  async function backToLobby() {
+    currentRoom = '';
+    await updatePresenceRoom('lobby');
     if (messageSubscription) {
       supabaseClient.removeChannel(messageSubscription);
     }
@@ -299,23 +376,36 @@
   async function sendMessage(e) {
     e.preventDefault();
     const input = document.getElementById('message-input');
+    const btn = document.getElementById('send-btn');
     const text = input.value.trim();
     if (!text) return;
 
     input.value = '';
-    await supabaseClient.from('messages').insert([{
+    btn.disabled = true;
+
+    const { error } = await supabaseClient.from('messages').insert([{
       room: currentRoom,
       username: currentUser.name,
       avatar: currentUser.avatar,
       content: text
     }]);
+
+    btn.disabled = false;
+    input.focus();
+
+    if (error) {
+      alert('Message send error: ' + error.message + '\n\nKripya Supabase SQL Editor me RLS disable karein.');
+      input.value = text;
+    }
   }
 
   function appendMessage(msg) {
     const msgArea = document.getElementById('messages-area');
     const isMine = msg.username === currentUser.name && msg.avatar === currentUser.avatar;
     
-    const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = msg.created_at 
+      ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : 'Just now';
     
     const row = document.createElement('div');
     row.className = 'msg-row' + (isMine ? ' mine' : '');
