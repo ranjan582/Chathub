@@ -271,10 +271,11 @@
       display: flex; justify-content: space-between; align-items: center; font-weight: 700;
     }
     .modal-body { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
-    .user-list-item {
+       .user-list-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 12px; background:
-          .user-list-item.offline-item {
+      padding: 10px 12px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;
+    }
+    .user-list-item.offline-item {
       background: #f1f5f9;
       opacity: 0.85;
     }
@@ -287,8 +288,6 @@
       margin: 4px 2px 2px 2px;
     }
 
-       #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;
-    }
     .dm-btn {
       background: var(--accent); color: white; border: none; padding: 6px 12px;
       border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
