@@ -111,11 +111,13 @@
 
     .messages-area {
       flex: 1; background: var(--chat-bg); padding: 12px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 10px;
     }
-    .msg-row { display: flex; align-items: flex-end; gap: 6px; max-width: 82%; }
+    .msg-row { display: flex; align-items: flex-start; gap: 6px; max-width: 85%; position: relative; }
     .msg-row.mine { align-self: flex-end; flex-direction: row-reverse; }
-    .msg-avatar { font-size: 18px; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    .msg-avatar { font-size: 18px; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); margin-top: 2px; }
+    .msg-content-wrap { display: flex; flex-direction: column; max-width: 100%; }
+    .msg-row.mine .msg-content-wrap { align-items: flex-end; }
     
     /* NO COPY PROTECTION */
     .msg-bubble {
@@ -128,10 +130,70 @@
       -webkit-touch-callout: none;
     }
     .msg-row.mine .msg-bubble { background: #dcf8c6; }
-    .msg-sender { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 2px; display: flex; align-items: center; gap: 4px; }
+    .msg-sender { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
     .msg-row.mine .msg-sender { display: none; }
     .msg-text { font-size: 14px; color: #1e293b; word-wrap: break-word; }
     .msg-time { font-size: 9px; color: #64748b; text-align: right; margin-top: 2px; }
+
+    /* REPLY QUOTE BOX INSIDE MESSAGE */
+    .reply-quote {
+      background: rgba(0, 0, 0, 0.06);
+      border-left: 3px solid var(--primary);
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .reply-quote-sender { font-weight: 700; color: var(--primary); }
+    .reply-quote-text { color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+
+    /* ACTION BAR BELOW MESSAGE (ARROW REPLY + EMOJI REACT) */
+    .msg-actions {
+      display: flex; align-items: center; gap: 6px; margin-top: 3px; padding: 0 4px;
+    }
+    .action-icon-btn {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      padding: 2px 7px;
+      font-size: 11px;
+      color: #475569;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      transition: 0.15s;
+    }
+    .action-icon-btn:hover { background: white; color: var(--primary); transform: scale(1.05); }
+
+    /* REACTIONS DISPLAY PILLS */
+    .reactions-row {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;
+    }
+    .reaction-pill {
+      background: white; border: 1px solid #cbd5e1; border-radius: 12px;
+      padding: 1px 6px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 2px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    /* EMOJI PICKER POPUP */
+    .emoji-picker-popup {
+      position: absolute; bottom: 26px; left: 0; background: white;
+      border-radius: 20px; padding: 5px 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      display: flex; gap: 6px; z-index: 50; border: 1px solid #e2e8f0;
+    }
+    .msg-row.mine .emoji-picker-popup { left: auto; right: 0; }
+    .emoji-choice {
+      font-size: 16px; cursor: pointer; transition: 0.15s; padding: 2px;
+    }
+    .emoji-choice:hover { transform: scale(1.25); }
+
+    /* REPLY PREVIEW BANNER ABOVE INPUT */
+    .reply-preview-bar {
+      background: #f1f5f9; border-top: 1px solid #cbd5e1; border-left: 4px solid var(--accent);
+      padding: 6px 12px; display: none; justify-content: space-between; align-items: center; flex-shrink: 0;
+    }
+    .reply-preview-bar.active { display: flex; }
 
     .typing-bar {
       background: var(--chat-bg);
@@ -202,11 +264,11 @@
     .policy-box li { margin-bottom: 6px; }
   </style>
 </head>
-<body oncontextmenu="return false;">
+<body oncontextmenu="return false;" onclick="closeAllEmojiPickers()">
 
 <div class="app-container">
 
-  <!-- 18+ WARNING & PRIVACY POLICY MODAL -->
+  <!-- 18+ & PRIVACY POLICY MODAL -->
   <div id="age-policy-modal" class="modal-overlay center-modal active" style="z-index: 999;">
     <div class="warning-card">
       <div style="text-align:center; margin-bottom:10px;">
@@ -312,13 +374,22 @@
     
     <div class="typing-bar" id="typing-indicator"></div>
 
+    <!-- REPLY PREVIEW BAR -->
+    <div class="reply-preview-bar" id="room-reply-preview">
+      <div>
+        <div style="font-size:11px; font-weight:700; color:var(--accent);" id="room-reply-sender">Replying to User</div>
+        <div style="font-size:12px; color:#475569; max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="room-reply-text">Message text</div>
+      </div>
+      <button type="button" onclick="cancelRoomReply()" style="background:none; border:none; font-size:16px; color:#64748b; cursor:pointer;">✖</button>
+    </div>
+
     <form class="chat-input-area" onsubmit="sendMessage(event)">
       <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off" oninput="handleTyping()">
       <button type="submit" class="btn-send" id="send-btn">➤</button>
     </form>
   </div>
 
-  <!-- ACTIVE USERS MODAL -->
+  <!-- ACTIVE USERS LIST MODAL -->
   <div id="active-users-modal" class="modal-overlay" onclick="closeModalOnBg(event, 'active-users-modal')">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -354,6 +425,16 @@
         <button class="btn-sm" onclick="closePrivateChat()">✖</button>
       </div>
       <div class="messages-area" id="dm-messages-area"></div>
+      
+      <!-- DM REPLY PREVIEW BAR -->
+      <div class="reply-preview-bar" id="dm-reply-preview">
+        <div>
+          <div style="font-size:11px; font-weight:700; color:var(--accent);" id="dm-reply-sender">Replying to User</div>
+          <div style="font-size:12px; color:#475569; max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="dm-reply-text">Message text</div>
+        </div>
+        <button type="button" onclick="cancelDmReply()" style="background:none; border:none; font-size:16px; color:#64748b; cursor:pointer;">✖</button>
+      </div>
+
       <form class="chat-input-area" onsubmit="sendPrivateMessage(event)">
         <input type="text" id="dm-message-input" placeholder="Send private message..." autocomplete="off">
         <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
@@ -374,6 +455,8 @@
     '🦊', '🐯', '🦁', '🐼', '🐨', '🐵',
     '👸', '🤴', '🥷', '🧙‍♂️', '💃', '🕺'
   ];
+
+  const reactionEmojis = ['❤️', '😂', '👍', '😮', '🔥'];
 
   const rooms = [
     { id: 'bakhchodi', name: '1. Bakhchodi', icon: '🤣', desc: 'Full masti aur non-stop bakaiti' },
@@ -405,10 +488,15 @@
   let activeDmPartner = null;
   let dmConversations = {};
 
-  // Block Copy Shortcuts
+  // Reply states
+  let activeRoomReply = null;
+  let activeDmReply = null;
+
+  // Store loaded messages in memory for quick reaction updates
+  let roomMessagesMap = {};
+
   document.addEventListener('copy', (e) => e.preventDefault());
 
-  // Password Hashing Function (SHA-256)
   async function hashPassword(password) {
     const msgBuffer = new TextEncoder().encode(password);
     const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
@@ -747,6 +835,7 @@
     closeModal('dm-inbox-modal');
 
     activeDmPartner = { id: partnerId, name: partnerName, avatar: partnerAvatar };
+    cancelDmReply();
 
     if (!dmConversations[partnerId]) {
       dmConversations[partnerId] = {
@@ -774,7 +863,21 @@
 
   function closePrivateChat() {
     activeDmPartner = null;
+    cancelDmReply();
     closeModal('private-chat-modal');
+  }
+
+  function setDmReply(sender, text) {
+    activeDmReply = { sender, text };
+    document.getElementById('dm-reply-sender').innerText = 'Replying to ' + sender;
+    document.getElementById('dm-reply-text').innerText = text;
+    document.getElementById('dm-reply-preview').classList.add('active');
+    document.getElementById('dm-message-input').focus();
+  }
+
+  function cancelDmReply() {
+    activeDmReply = null;
+    document.getElementById('dm-reply-preview').classList.remove('active');
   }
 
   async function sendPrivateMessage(e) {
@@ -786,6 +889,9 @@
     const text = input.value.trim();
     if (!text) return;
 
+    const replyData = activeDmReply ? { ...activeDmReply } : null;
+    cancelDmReply();
+
     input.value = '';
     btn.disabled = true;
 
@@ -796,6 +902,8 @@
       receiver_id: activeDmPartner.id,
       receiver_name: activeDmPartner.name,
       content: text,
+      reply_to_sender: replyData ? replyData.sender : null,
+      reply_to_text: replyData ? replyData.text : null,
       created_at: new Date().toISOString()
     };
 
@@ -808,7 +916,9 @@
       sender_avatar: msgObj.sender_avatar,
       receiver_id: msgObj.receiver_id,
       receiver_name: msgObj.receiver_name,
-      content: msgObj.content
+      content: msgObj.content,
+      reply_to_sender: msgObj.reply_to_sender,
+      reply_to_text: msgObj.reply_to_text
     }]);
 
     btn.disabled = false;
@@ -824,13 +934,29 @@
       ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : 'Just now';
 
+    const quoteHtml = msg.reply_to_text ? `
+      <div class="reply-quote">
+        <div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || 'User')}</div>
+        <div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div>
+      </div>
+    ` : '';
+
+    const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "\'");
+    const safeContent = escapeHtml(msg.content).replace(/'/g, "\'");
+
     const row = document.createElement('div');
     row.className = 'msg-row' + (isMine ? ' mine' : '');
     row.innerHTML = `
       <div class="msg-avatar">${msg.sender_avatar}</div>
-      <div class="msg-bubble">
-        <div class="msg-text">${escapeHtml(msg.content)}</div>
-        <div class="msg-time">${time}</div>
+      <div class="msg-content-wrap">
+        <div class="msg-bubble">
+          ${quoteHtml}
+          <div class="msg-text">${escapeHtml(msg.content)}</div>
+          <div class="msg-time">${time}</div>
+        </div>
+        <div class="msg-actions">
+          <button type="button" class="action-icon-btn" onclick="setDmReply('${safeSender}', '${safeContent}')" title="Reply">↩️ Reply</button>
+        </div>
       </div>
     `;
     dmArea.appendChild(row);
@@ -898,6 +1024,8 @@
     currentRoom = room.id;
     currentUser.currentRoom = currentRoom;
     currentUser.isTyping = false;
+    cancelRoomReply();
+    roomMessagesMap = {};
     await syncPresence();
 
     document.getElementById('current-room-title').innerText = room.name;
@@ -919,7 +1047,10 @@
     } else if (data && data.length === 0) {
       msgArea.innerHTML = '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Abhi koi message nahi hai. Pehla message bhejein!</div>';
     } else if (data) {
-      data.forEach(appendMessage);
+      data.forEach(msg => {
+        roomMessagesMap[msg.id] = msg;
+        renderOrUpdateRoomMessage(msg);
+      });
     }
 
     if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
@@ -927,14 +1058,18 @@
     messageSubscription = supabaseClient
       .channel('room-messages-' + currentRoom)
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'messages',
         filter: `room=eq.${currentRoom}`
       }, payload => {
         const emptyHint = document.getElementById('empty-msg');
         if (emptyHint) emptyHint.remove();
-        appendMessage(payload.new);
+        
+        if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+          roomMessagesMap[payload.new.id] = payload.new;
+          renderOrUpdateRoomMessage(payload.new);
+        }
       })
       .subscribe();
   }
@@ -943,9 +1078,23 @@
     currentRoom = '';
     currentUser.currentRoom = 'lobby';
     currentUser.isTyping = false;
+    cancelRoomReply();
     await syncPresence();
     if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
     showScreen('lobby-screen');
+  }
+
+  function setRoomReply(sender, text) {
+    activeRoomReply = { sender, text };
+    document.getElementById('room-reply-sender').innerText = 'Replying to ' + sender;
+    document.getElementById('room-reply-text').innerText = text;
+    document.getElementById('room-reply-preview').classList.add('active');
+    document.getElementById('message-input').focus();
+  }
+
+  function cancelRoomReply() {
+    activeRoomReply = null;
+    document.getElementById('room-reply-preview').classList.remove('active');
   }
 
   async function sendMessage(e) {
@@ -954,6 +1103,9 @@
     const btn = document.getElementById('send-btn');
     const text = input.value.trim();
     if (!text) return;
+
+    const replyData = activeRoomReply ? { ...activeRoomReply } : null;
+    cancelRoomReply();
 
     input.value = '';
     clearTimeout(typingTimeout);
@@ -968,7 +1120,10 @@
       room: currentRoom,
       username: currentUser.name + (currentUser.isReserved ? ' 🔒' : ''),
       avatar: currentUser.avatar,
-      content: text
+      content: text,
+      reply_to_sender: replyData ? replyData.sender : null,
+      reply_to_text: replyData ? replyData.text : null,
+      reactions: {}
     }]);
 
     btn.disabled = false;
@@ -980,7 +1135,48 @@
     }
   }
 
-  function appendMessage(msg) {
+  function toggleEmojiPicker(e, msgId) {
+    e.stopPropagation();
+    const picker = document.getElementById('picker-' + msgId);
+    const wasVisible = picker && picker.style.display === 'flex';
+    closeAllEmojiPickers();
+    if (picker && !wasVisible) {
+      picker.style.display = 'flex';
+    }
+  }
+
+  function closeAllEmojiPickers() {
+    document.querySelectorAll('.emoji-picker-popup').forEach(el => el.style.display = 'none');
+  }
+
+  async function addReaction(e, msgId, emoji) {
+    e.stopPropagation();
+    closeAllEmojiPickers();
+
+    const msg = roomMessagesMap[msgId];
+    if (!msg) return;
+
+    const currentReactions = msg.reactions ? { ...msg.reactions } : {};
+    if (!currentReactions[emoji]) currentReactions[emoji] = [];
+    
+    const userIdx = currentReactions[emoji].indexOf(currentUser.id);
+    if (userIdx > -1) {
+      currentReactions[emoji].splice(userIdx, 1);
+      if (currentReactions[emoji].length === 0) delete currentReactions[emoji];
+    } else {
+      currentReactions[emoji].push(currentUser.id);
+    }
+
+    msg.reactions = currentReactions;
+    renderOrUpdateRoomMessage(msg);
+
+    await supabaseClient
+      .from('messages')
+      .update({ reactions: currentReactions })
+      .eq('id', msgId);
+  }
+
+  function renderOrUpdateRoomMessage(msg) {
     const msgArea = document.getElementById('messages-area');
     const myDisplayName = currentUser.name + (currentUser.isReserved ? ' 🔒' : '');
     const isMine = (msg.username === currentUser.name || msg.username === myDisplayName) && msg.avatar === currentUser.avatar;
@@ -988,19 +1184,63 @@
     const time = msg.created_at 
       ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : 'Just now';
-    
-    const row = document.createElement('div');
-    row.className = 'msg-row' + (isMine ? ' mine' : '');
-    row.innerHTML = `
+
+    const quoteHtml = msg.reply_to_text ? `
+      <div class="reply-quote">
+        <div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || 'User')}</div>
+        <div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div>
+      </div>
+    ` : '';
+
+    let reactionsHtml = '';
+    if (msg.reactions && Object.keys(msg.reactions).length > 0) {
+      reactionsHtml = '<div class="reactions-row">';
+      for (const [emoji, userList] of Object.entries(msg.reactions)) {
+        if (Array.isArray(userList) && userList.length > 0) {
+          reactionsHtml += `<span class="reaction-pill" onclick="addReaction(event, '${msg.id}', '${emoji}')">${emoji} <b>${userList.length}</b></span>`;
+        }
+      }
+      reactionsHtml += '</div>';
+    }
+
+    const pickerButtons = reactionEmojis.map(em => 
+      `<span class="emoji-choice" onclick="addReaction(event, '${msg.id}', '${em}')">${em}</span>`
+    ).join('');
+
+    const safeSender = escapeHtml(msg.username).replace(/'/g, "\'");
+    const safeContent = escapeHtml(msg.content).replace(/'/g, "\'");
+
+    const innerContent = `
       <div class="msg-avatar">${msg.avatar}</div>
-      <div class="msg-bubble">
-        <div class="msg-sender">${escapeHtml(msg.username)}</div>
-        <div class="msg-text">${escapeHtml(msg.content)}</div>
-        <div class="msg-time">${time}</div>
+      <div class="msg-content-wrap">
+        <div class="msg-bubble">
+          <div class="msg-sender">${escapeHtml(msg.username)}</div>
+          ${quoteHtml}
+          <div class="msg-text">${escapeHtml(msg.content)}</div>
+          <div class="msg-time">${time}</div>
+        </div>
+        ${reactionsHtml}
+        <div class="msg-actions" style="position:relative;">
+          <button type="button" class="action-icon-btn" onclick="setRoomReply('${safeSender}', '${safeContent}')" title="Reply to message">↩️</button>
+          <button type="button" class="action-icon-btn" onclick="toggleEmojiPicker(event, '${msg.id}')" title="React with emoji">😊+</button>
+          <div class="emoji-picker-popup" id="picker-${msg.id}" style="display:none;">
+            ${pickerButtons}
+          </div>
+        </div>
       </div>
     `;
-    msgArea.appendChild(row);
-    msgArea.scrollTop = msgArea.scrollHeight;
+
+    let existingRow = document.getElementById('msg-row-' + msg.id);
+    if (existingRow) {
+      existingRow.innerHTML = innerContent;
+    } else {
+      const row = document.createElement('div');
+      row.id = 'msg-row-' + msg.id;
+      row.className = 'msg-row' + (isMine ? ' mine' : '');
+      row.innerHTML = innerContent;
+      msgArea.appendChild(row);
+      msgArea.scrollTop = msgArea.scrollHeight;
+    }
   }
 
   function escapeHtml(text) {
