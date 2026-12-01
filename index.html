@@ -1122,7 +1122,9 @@
                     await loadPastDmHistory();
 
                     try {
-                                                const ipRes = await fetch("https://ipify.org");
+                                                                        const ipUrl = "https://" + "api.ipify.org" + "?format=json";
+                        const ipRes = await fetch(ipUrl);
+
                         const ipData = await ipRes.json();
                         await supabaseClient.from("user_logs").insert([{
                             user_id: currentUser.id,
