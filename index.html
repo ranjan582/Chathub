@@ -95,6 +95,19 @@
       min-width: 17px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
 
+    /* ADMIN BADGE STYLING */
+    .admin-tag {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 4px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
     .room-list { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .room-card {
       background: var(--white); padding: 11px 14px; border-radius: 12px;
@@ -139,6 +152,10 @@
       -webkit-touch-callout: none;
     }
     .msg-row.mine .msg-bubble { background: #dcf8c6; }
+    .msg-bubble.admin-bubble {
+      border: 1.5px solid #f59e0b;
+      background: #fffbeb;
+    }
     .msg-sender { font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
     .msg-row.mine .msg-sender { display: none; }
     .msg-text { font-size: 14px; color: #1e293b; word-wrap: break-word; }
@@ -323,9 +340,9 @@
       </div>
 
       <div class="input-group">
-        <label>Reserve Password (Optional - Naam Lock Karein)</label>
-        <input type="password" id="password-input" placeholder="Password dalein ya khali chhodein..." maxlength="25">
-        <div class="helper-text">🔒 Password dalne par aapka username reserve ho jayega, koi aur use nahi kar payega.</div>
+        <label>Admin / Reserved Password (Optional)</label>
+        <input type="password" id="password-input" placeholder="Sirf reserved/admin users ke liye..." maxlength="25">
+        <div class="helper-text">👑 Admin ya reserved naam ke liye password dalein, warna khali chhodein.</div>
       </div>
 
       <div class="input-group">
@@ -346,7 +363,7 @@
       <div class="header-left">
         <span class="user-badge" id="header-avatar">😎</span>
         <div>
-          <div style="font-weight: 700; font-size: 15px;" id="header-username">User</div>
+          <div style="font-weight: 700; font-size: 15px; display:flex; align-items:center;" id="header-username">User</div>
           <div style="font-size: 11px; opacity: 0.85;" id="total-online-text">Connecting...</div>
         </div>
       </div>
@@ -487,6 +504,7 @@
     name: '', 
     avatar: avatars[0],
     isReserved: false,
+    isAdmin: false,
     currentRoom: 'lobby',
     isTyping: false
   };
@@ -626,39 +644,39 @@
 
         const enteredHash = await hashPassword(passInput);
         if (enteredHash !== existingUser.password_hash) {
-          alert('❌ Galat Password! Yeh username kisi aur ne reserve kiya hua hai.');
+          alert('❌ Galat Password! Yeh username reserved hai.');
           loginBtn.disabled = false;
           loginBtn.innerText = 'Enter Chat';
           return;
         }
 
         currentUser.isReserved = true;
+        currentUser.isAdmin = existingUser.is_admin === true;
+        
+        if (existingUser.avatar) {
+          currentUser.avatar = existingUser.avatar;
+        }
       } else {
         if (passInput) {
-          const newHash = await hashPassword(passInput);
-          const { error: insertErr } = await supabaseClient
-            .from('reserved_users')
-            .insert([{
-              username: normalizedName,
-              password_hash: newHash,
-              avatar: currentUser.avatar
-            }]);
-
-          if (insertErr) {
-            alert('Username reserve karne mein error aaya: ' + insertErr.message);
-            loginBtn.disabled = false;
-            loginBtn.innerText = 'Enter Chat';
-            return;
-          }
-          currentUser.isReserved = true;
-          alert(`✅ Badhai ho! "${nameInput}" aapke password ke saath reserve ho gaya hai.`);
-        } else {
-          currentUser.isReserved = false;
+          alert('ℹ️ Password sirf Admin ya pehle se reserved accounts ke liye hai. Normal chat ke liye password box khali chhodein.');
+          loginBtn.disabled = false;
+          loginBtn.innerText = 'Enter Chat';
+          return;
         }
+        currentUser.isReserved = false;
+        currentUser.isAdmin = false;
       }
 
       currentUser.name = nameInput;
-      document.getElementById('header-username').innerHTML = `${escapeHtml(currentUser.name)} ${currentUser.isReserved ? '🔒' : ''}`;
+      
+      let badgeHtml = '';
+      if (currentUser.isAdmin) {
+        badgeHtml = '<span class="admin-tag">👑 ADMIN</span>';
+      } else if (currentUser.isReserved) {
+        badgeHtml = ' 🔒';
+      }
+
+      document.getElementById('header-username').innerHTML = `${escapeHtml(currentUser.name)}${badgeHtml}`;
       document.getElementById('header-avatar').innerText = currentUser.avatar;
       
       showScreen('lobby-screen');
@@ -818,6 +836,10 @@
 
     roomUsers.forEach(u => {
       const isMe = u.id === currentUser.id;
+      const roleBadge = u.isAdmin 
+        ? '<span class="admin-tag">👑 ADMIN</span>' 
+        : (u.isReserved ? '🔒' : '');
+
       const item = document.createElement('div');
       item.className = 'user-list-item';
       item.innerHTML = `
@@ -825,7 +847,7 @@
           <span style="font-size:22px;">${u.avatar}</span>
           <div>
             <div style="font-weight:700; font-size:14px; color:#1e293b;">
-              ${escapeHtml(u.name)} ${u.isReserved ? '🔒' : ''} ${isMe ? '<span style="color:#0f766e; font-size:11px;">(You)</span>' : ''}
+              ${escapeHtml(u.name)} ${roleBadge} ${isMe ? '<span style="color:#0f766e; font-size:11px;">(You)</span>' : ''}
             </div>
             <div style="font-size:11px; color:#16a34a;">● Online</div>
           </div>
@@ -929,6 +951,16 @@
     document.getElementById('dm-reply-preview').classList.remove('active');
   }
 
+  function getFormattedSenderName() {
+    if (currentUser.isAdmin) {
+      return `${currentUser.name} 👑 [ADMIN]`;
+    }
+    if (currentUser.isReserved) {
+      return `${currentUser.name} 🔒`;
+    }
+    return currentUser.name;
+  }
+
   async function sendPrivateMessage(e) {
     e.preventDefault();
     if (!activeDmPartner) return;
@@ -945,9 +977,11 @@
     btn.disabled = true;
 
     const nowIso = new Date().toISOString();
+    const formattedName = getFormattedSenderName();
+
     const msgObj = {
       sender_id: currentUser.id,
-      sender_name: currentUser.name,
+      sender_name: formattedName,
       sender_avatar: currentUser.avatar,
       receiver_id: activeDmPartner.id,
       receiver_name: activeDmPartner.name,
@@ -991,6 +1025,7 @@
   function appendDmBubble(msg) {
     const dmArea = document.getElementById('dm-messages-area');
     const isMine = msg.sender_id === currentUser.id;
+    const isAdminMsg = msg.sender_name && msg.sender_name.includes('[ADMIN]');
     const time = msg.created_at 
       ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : 'Just now';
@@ -1011,7 +1046,7 @@
       <div class="msg-avatar">${msg.sender_avatar}</div>
       <div class="msg-content-wrap">
         <div class="bubble-and-reply">
-          <div class="msg-bubble">
+          <div class="msg-bubble ${isAdminMsg ? 'admin-bubble' : ''}">
             ${quoteHtml}
             <div class="msg-text">${escapeHtml(msg.content)}</div>
             <div class="msg-time">${time}</div>
@@ -1042,6 +1077,7 @@
         name: currentUser.name,
         avatar: currentUser.avatar,
         isReserved: currentUser.isReserved,
+        isAdmin: currentUser.isAdmin,
         room: currentUser.currentRoom,
         isTyping: currentUser.isTyping
       });
@@ -1072,6 +1108,8 @@
     if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
     currentUser.name = '';
     currentUser.isReserved = false;
+    currentUser.isAdmin = false;
+    currentUser.avatar = avatars[0];
     currentRoom = '';
     currentUser.isTyping = false;
     dmConversations = {};
@@ -1188,7 +1226,7 @@
 
     const { error } = await supabaseClient.from('messages').insert([{
       room: currentRoom,
-      username: currentUser.name + (currentUser.isReserved ? ' 🔒' : ''),
+      username: getFormattedSenderName(),
       avatar: currentUser.avatar,
       content: text,
       reply_to_sender: replyData ? replyData.sender : null,
@@ -1248,8 +1286,9 @@
 
   function renderOrUpdateRoomMessage(msg) {
     const msgArea = document.getElementById('messages-area');
-    const myDisplayName = currentUser.name + (currentUser.isReserved ? ' 🔒' : '');
+    const myDisplayName = getFormattedSenderName();
     const isMine = (msg.username === currentUser.name || msg.username === myDisplayName) && msg.avatar === currentUser.avatar;
+    const isAdminMsg = msg.username && msg.username.includes('[ADMIN]');
     
     const time = msg.created_at 
       ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1280,6 +1319,12 @@
     const safeSender = escapeHtml(msg.username).replace(/'/g, "\'");
     const safeContent = escapeHtml(msg.content).replace(/'/g, "\'");
 
+    let senderDisplayHtml = escapeHtml(msg.username);
+    if (isAdminMsg) {
+      const cleanName = escapeHtml(msg.username.replace('👑 [ADMIN]', '').trim());
+      senderDisplayHtml = `${cleanName} <span class="admin-tag">👑 ADMIN</span>`;
+    }
+
     const innerContent = `
       <div class="msg-avatar">${msg.avatar}</div>
       <div class="msg-content-wrap">
@@ -1287,8 +1332,8 @@
           ${pickerButtons}
         </div>
         <div class="bubble-and-reply">
-          <div class="msg-bubble" onclick="toggleEmojiPicker(event, '${msg.id}')">
-            <div class="msg-sender">${escapeHtml(msg.username)}</div>
+          <div class="msg-bubble ${isAdminMsg ? 'admin-bubble' : ''}" onclick="toggleEmojiPicker(event, '${msg.id}')">
+            <div class="msg-sender">${senderDisplayHtml}</div>
             ${quoteHtml}
             <div class="msg-text">${escapeHtml(msg.content)}</div>
             <div class="msg-time">${time}</div>
