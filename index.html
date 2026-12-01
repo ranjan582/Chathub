@@ -273,7 +273,21 @@
     .modal-body { padding: 12px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
     .user-list-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 12px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;
+      padding: 10px 12px; background:
+          .user-list-item.offline-item {
+      background: #f1f5f9;
+      opacity: 0.85;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #64748b;
+      letter-spacing: 0.5px;
+      margin: 4px 2px 2px 2px;
+    }
+
+       #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;
     }
     .dm-btn {
       background: var(--accent); color: white; border: none; padding: 6px 12px;
@@ -513,10 +527,24 @@
   let messageSubscription = null;
   let dmSubscription = null;
   let presenceChannel = null;
-  let typingTimeout = null;
+    let typingTimeout = null;
   let allOnlineUsers = [];
+  let roomUserHistory = {};
+
+  function formatTimeAgo(timestamp) {
+    if (!timestamp) return 'Just now';
+    const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+    if (diffSec < 10) return 'Just now';
+    if (diffSec < 60) return `${diffSec}s ago`;
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return `${Math.floor(diffHr / 24)}d ago`;
+  }
 
   let activeDmPartner = null;
+
   let dmConversations = {};
 
   let activeRoomReply = null;
@@ -550,11 +578,27 @@
       grid.appendChild(div);
     });
 
-    renderRoomCards({});
-    setInterval(cleanupExpiredDmsFromUI, 10000);
+        renderRoomCards({});
+    setInterval(() => {
+      cleanupExpiredDmsFromUI();
+      if (document.getElementById('active-users-modal').classList.contains('active')) {
+        renderActiveUsersList();
+      }
+      if (currentUser.name && presenceChannel) {
+        syncPresence();
+      }
+    }, 20000);
   };
 
-  function cleanupExpiredDmsFromUI() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && currentUser.name) {
+      setupPresence();
+      setupPrivateDmListener();
+    }
+  });
+
+
+    function cleanupExpiredDmsFromUI() {
     const now = Date.now();
     let changed = false;
 
@@ -569,11 +613,6 @@
       if (conv.messages.length !== beforeCount) {
         changed = true;
       }
-
-      if (conv.messages.length === 0) {
-        delete dmConversations[partnerId];
-        changed = true;
-      }
     }
 
     if (changed) {
@@ -584,12 +623,16 @@
       if (activeDmPartner && document.getElementById('private-chat-modal').classList.contains('active')) {
         const dmArea = document.getElementById('dm-messages-area');
         dmArea.innerHTML = '';
-        if (dmConversations[activeDmPartner.id]) {
-          dmConversations[activeDmPartner.id].messages.forEach(appendDmBubble);
+        const msgs = dmConversations[activeDmPartner.id] ? dmConversations[activeDmPartner.id].messages : [];
+        if (msgs.length === 0) {
+          dmArea.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; margin-top:20px;">Purane messages 30 min baad disappear ho gaye hain.</div>';
+        } else {
+          msgs.forEach(appendDmBubble);
         }
       }
     }
   }
+
 
   function acceptTerms() {
     const checkbox = document.getElementById('agree-checkbox');
@@ -713,6 +756,39 @@
     });
   }
 
+    function updateRoomUserTracking(users) {
+    const now = Date.now();
+    const activeByRoom = {};
+    rooms.forEach(r => activeByRoom[r.id] = new Set());
+
+    users.forEach(u => {
+      if (u.room && u.room !== 'lobby') {
+        if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
+        activeByRoom[u.room].add(u.id);
+        roomUserHistory[u.room][u.id] = {
+          id: u.id,
+          name: u.name,
+          avatar: u.avatar,
+          isAdmin: u.isAdmin,
+          isReserved: u.isReserved,
+          isOnline: true,
+          offlineAt: null
+        };
+      }
+    });
+
+    for (const roomId of Object.keys(roomUserHistory)) {
+      const activeSet = activeByRoom[roomId] || new Set();
+      for (const userId of Object.keys(roomUserHistory[roomId])) {
+        const record = roomUserHistory[roomId][userId];
+        if (!activeSet.has(userId) && record.isOnline) {
+          record.isOnline = false;
+          record.offlineAt = now;
+        }
+      }
+    }
+  }
+
   function setupPresence() {
     if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
 
@@ -726,6 +802,7 @@
         const users = Object.values(state).flat();
         allOnlineUsers = users;
         
+        updateRoomUserTracking(users);
         document.getElementById('total-online-text').innerText = `${users.length} real user(s) online`;
         
         const roomCounts = {};
@@ -761,9 +838,16 @@
         }
       })
       .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') await syncPresence();
+        if (status === 'SUBSCRIBED') {
+          await syncPresence();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setTimeout(() => {
+            if (currentUser.name) setupPresence();
+          }, 3000);
+        }
       });
   }
+
 
   function setupPrivateDmListener() {
     if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
@@ -824,38 +908,75 @@
     document.getElementById('active-users-modal').classList.add('active');
   }
 
-  function renderActiveUsersList() {
+    function renderActiveUsersList() {
     const listEl = document.getElementById('active-users-list');
     listEl.innerHTML = '';
 
-    const roomUsers = allOnlineUsers.filter(u => u.room === currentRoom);
-    if (roomUsers.length === 0) {
+    const historyMap = roomUserHistory[currentRoom] || {};
+    const allRoomUsers = Object.values(historyMap);
+    const onlineUsers = allRoomUsers.filter(u => u.isOnline);
+    const offlineUsers = allRoomUsers
+      .filter(u => !u.isOnline)
+      .sort((a, b) => (b.offlineAt || 0) - (a.offlineAt || 0));
+
+    if (onlineUsers.length === 0 && offlineUsers.length === 0) {
       listEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:15px;">Koi user online nahi hai.</div>';
       return;
     }
 
-    roomUsers.forEach(u => {
-      const isMe = u.id === currentUser.id;
-      const roleBadge = u.isAdmin 
-        ? '<span class="admin-tag">👑 ADMIN</span>' 
-        : (u.isReserved ? '🔒' : '');
+    if (onlineUsers.length > 0) {
+      const onlineHeader = document.createElement('div');
+      onlineHeader.className = 'section-label';
+      onlineHeader.innerText = `🟢 Online (${onlineUsers.length})`;
+      listEl.appendChild(onlineHeader);
 
-      const item = document.createElement('div');
-      item.className = 'user-list-item';
-      item.innerHTML = `
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:22px;">${u.avatar}</span>
-          <div>
-            <div style="font-weight:700; font-size:14px; color:#1e293b;">
-              ${escapeHtml(u.name)} ${roleBadge} ${isMe ? '<span style="color:#0f766e; font-size:11px;">(You)</span>' : ''}
+      onlineUsers.forEach(u => {
+        const isMe = u.id === currentUser.id;
+        const roleBadge = u.isAdmin ? '<span class="admin-tag">👑 ADMIN</span>' : (u.isReserved ? '🔒' : '');
+        const item = document.createElement('div');
+        item.className = 'user-list-item';
+        item.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:22px;">${u.avatar}</span>
+            <div>
+              <div style="font-weight:700; font-size:14px; color:#1e293b;">
+                ${escapeHtml(u.name)} ${roleBadge} ${isMe ? '<span style="color:#0f766e; font-size:11px;">(You)</span>' : ''}
+              </div>
+              <div style="font-size:11px; color:#16a34a; font-weight:600;">● Online</div>
             </div>
-            <div style="font-size:11px; color:#16a34a;">● Online</div>
           </div>
-        </div>
-        ${!isMe ? `<button class="dm-btn" onclick="startPrivateChat('${u.id}', '${escapeHtml(u.name)}', '${u.avatar}')">💬 Message</button>` : ''}
-      `;
-      listEl.appendChild(item);
-    });
+          ${!isMe ? `<button class="dm-btn" onclick="startPrivateChat('${u.id}', '${escapeHtml(u.name)}', '${u.avatar}')">💬 Message</button>` : ''}
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    if (offlineUsers.length > 0) {
+      const offlineHeader = document.createElement('div');
+      offlineHeader.className = 'section-label';
+      offlineHeader.style.marginTop = '10px';
+      offlineHeader.innerText = `⚫ Offline Users (${offlineUsers.length})`;
+      listEl.appendChild(offlineHeader);
+
+      offlineUsers.forEach(u => {
+        const roleBadge = u.isAdmin ? '<span class="admin-tag">👑 ADMIN</span>' : (u.isReserved ? '🔒' : '');
+        const agoText = formatTimeAgo(u.offlineAt);
+        const item = document.createElement('div');
+        item.className = 'user-list-item offline-item';
+        item.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:22px; filter: grayscale(60%);">${u.avatar}</span>
+            <div>
+              <div style="font-weight:700; font-size:14px; color:#475569;">
+                ${escapeHtml(u.name)} ${roleBadge}
+              </div>
+              <div style="font-size:11px; color:#64748b;">● Offline • ${agoText}</div>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
   }
 
   function openDmInbox() {
@@ -870,12 +991,16 @@
 
     const convList = Object.values(dmConversations);
     if (convList.length === 0) {
-      inboxEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Abhi koi active private message nahi hai (30 min purane messages hat jate hain).</div>';
+      inboxEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Abhi tak kisi ne private message nahi bheja hai.</div>';
       return;
     }
 
     convList.forEach(conv => {
       const lastMsg = conv.messages[conv.messages.length - 1];
+      const previewText = lastMsg 
+        ? escapeHtml(lastMsg.content) 
+        : '<span style="font-style:italic; color:#94a3b8;">Messages disappeared (Tap to chat)</span>';
+
       const item = document.createElement('div');
       item.className = 'user-list-item';
       item.style.cursor = 'pointer';
@@ -886,7 +1011,7 @@
           <div>
             <div style="font-weight:700; font-size:14px; color:#1e293b;">${escapeHtml(conv.name)}</div>
             <div style="font-size:12px; color:#64748b; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              ${lastMsg ? escapeHtml(lastMsg.content) : 'Tap to chat'}
+              ${previewText}
             </div>
           </div>
         </div>
@@ -1112,8 +1237,10 @@
     currentUser.avatar = avatars[0];
     currentRoom = '';
     currentUser.isTyping = false;
-    dmConversations = {};
+        dmConversations = {};
+    roomUserHistory = {};
     updateDmBadges();
+
     document.getElementById('username-input').value = '';
     document.getElementById('password-input').value = '';
     document.getElementById('agree-checkbox').checked = false;
