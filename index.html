@@ -788,7 +788,7 @@
     }
   }
 
-  function setupPresence() {
+    function setupPresence() {
     if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
 
     presenceChannel = supabaseClient.channel('chathub-online-users', {
@@ -836,6 +836,18 @@
           }
         }
       })
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        const now = Date.now();
+        leftPresences.forEach(u => {
+          if (u.room && u.room !== 'lobby' && roomUserHistory[u.room] && roomUserHistory[u.room][u.id]) {
+            roomUserHistory[u.room][u.id].isOnline = false;
+            roomUserHistory[u.room][u.id].offlineAt = now;
+          }
+        });
+        if (document.getElementById('active-users-modal').classList.contains('active')) {
+          renderActiveUsersList();
+        }
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           await syncPresence();
@@ -846,7 +858,6 @@
         }
       });
   }
-
 
   function setupPrivateDmListener() {
     if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
