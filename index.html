@@ -1122,7 +1122,7 @@
                     await loadPastDmHistory();
 
                     try {
-                        const ipRes = await fetch("https://ipify.org");
+                                                const ipRes = await fetch("https://ipify.org");
                         const ipData = await ipRes.json();
                         await supabaseClient.from("user_logs").insert([{
                             user_id: currentUser.id,
@@ -1868,8 +1868,9 @@
                             `<span class="emoji-choice" onclick="addReaction(event, '${msg.id}', '${em}')">${em}</span>`
                     )
                     .join("");
-                const safeSender = escapeHtml(msg.username).replace(/'/g, "'");
-                const safeContent = escapeHtml(msg.content).replace(/'/g, "'");
+                                const safeSender = escapeHtml(msg.username).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+                const safeContent = escapeHtml(msg.content).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+
                 let senderDisplayHtml = escapeHtml(msg.username);
                 if (isAdminMsg) {
                     const cleanName = escapeHtml(msg.username.replace("👑 [ADMIN]", "").trim());
