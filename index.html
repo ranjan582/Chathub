@@ -292,6 +292,16 @@
       background: var(--accent); color: white; border: none; padding: 6px 12px;
       border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
+    .dm-btn.offline-dm-btn {
+      background: #e2e8f0;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      opacity: 0.78;
+    }
+    .dm-btn.offline-dm-btn:hover {
+      background: #cbd5e1;
+      opacity: 1;
+    }
 
     .dm-chat-sheet {
       background: var(--chat-bg); width: 100%; height: 85%; border-radius: 18px 18px 0 0;
@@ -462,7 +472,7 @@
           <span id="dm-partner-avatar">😎</span>
           <div>
             <div id="dm-partner-name" style="font-size:15px;">User</div>
-            <div style="font-size:10px; opacity:0.85;">Messages disappear from screen after 30 mins</div>
+            <div id="dm-typing-status" style="font-size:11px; color:#fde047; font-weight:600;">Last 15 messages saved</div>
           </div>
         </div>
         <button class="btn-sm" onclick="closePrivateChat()">✖</button>
@@ -479,7 +489,7 @@
       </div>
 
       <form class="chat-input-area" onsubmit="sendPrivateMessage(event)">
-        <input type="text" id="dm-message-input" placeholder="Send private message..." autocomplete="off">
+        <input type="text" id="dm-message-input" placeholder="Send private message..." autocomplete="off" oninput="handleDmTyping()">
         <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
       </form>
     </div>
@@ -526,31 +536,27 @@
   let messageSubscription = null;
   let dmSubscription = null;
   let presenceChannel = null;
-    let typingTimeout = null;
+  let typingTimeout = null;
+  let dmTypingTimeout = null;
   let allOnlineUsers = [];
   let roomUserHistory = {};
 
-  function formatTimeAgo(timestamp) {
-    if (!timestamp) return 'Just now';
-    const diffSec = Math.floor((Date.now() - timestamp) / 1000);
-    if (diffSec < 10) return 'Just now';
-    if (diffSec < 60) return `${diffSec}s ago`;
-    const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
-    const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
-    return `${Math.floor(diffHr / 24)}d ago`;
+  function formatDateAndTime(isoOrTimestamp) {
+    if (!isoOrTimestamp) return 'Recently';
+    const d = new Date(isoOrTimestamp);
+    const dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `${dateStr}, ${timeStr}`;
   }
 
   let activeDmPartner = null;
-
   let dmConversations = {};
 
   let activeRoomReply = null;
   let activeDmReply = null;
   let roomMessagesMap = {};
 
-  const DM_HIDE_DURATION_MS = 30 * 60 * 1000;
+  const MAX_DM_MESSAGES = 15;
 
   document.addEventListener('copy', (e) => e.preventDefault());
 
@@ -577,9 +583,10 @@
       grid.appendChild(div);
     });
 
-        renderRoomCards({});
+    renderRoomCards({});
+    setupPresence();
+
     setInterval(() => {
-      cleanupExpiredDmsFromUI();
       if (document.getElementById('active-users-modal').classList.contains('active')) {
         renderActiveUsersList();
       }
@@ -590,48 +597,14 @@
   };
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && currentUser.name) {
+    if (document.visibilityState === 'visible') {
       setupPresence();
-      setupPrivateDmListener();
+      if (currentUser.name) {
+        setupPrivateDmListener();
+        loadPastDmHistory();
+      }
     }
   });
-
-
-    function cleanupExpiredDmsFromUI() {
-    const now = Date.now();
-    let changed = false;
-
-    for (const partnerId of Object.keys(dmConversations)) {
-      const conv = dmConversations[partnerId];
-      const beforeCount = conv.messages.length;
-      conv.messages = conv.messages.filter(m => {
-        const msgTime = m.local_ts || new Date(m.created_at).getTime();
-        return (now - msgTime) < DM_HIDE_DURATION_MS;
-      });
-
-      if (conv.messages.length !== beforeCount) {
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      updateDmBadges();
-      if (document.getElementById('dm-inbox-modal').classList.contains('active')) {
-        renderDmInbox();
-      }
-      if (activeDmPartner && document.getElementById('private-chat-modal').classList.contains('active')) {
-        const dmArea = document.getElementById('dm-messages-area');
-        dmArea.innerHTML = '';
-        const msgs = dmConversations[activeDmPartner.id] ? dmConversations[activeDmPartner.id].messages : [];
-        if (msgs.length === 0) {
-          dmArea.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; margin-top:20px;">Purane messages 30 min baad disappear ho gaye hain.</div>';
-        } else {
-          msgs.forEach(appendDmBubble);
-        }
-      }
-    }
-  }
-
 
   function acceptTerms() {
     const checkbox = document.getElementById('agree-checkbox');
@@ -709,7 +682,23 @@
         currentUser.isAdmin = false;
       }
 
+       const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, '_');
+      const permanentId = 'user_' + safeIdSuffix;
+
+      const isAlreadyOnline = allOnlineUsers.some(
+        u => (u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId
+      );
+
+      if (isAlreadyOnline) {
+        alert(`⚠️ "${nameInput}" abhi site par online/active hai! Kripya koi doosra nickname chunein.`);
+        loginBtn.disabled = false;
+        loginBtn.innerText = 'Enter Chat';
+        return;
+      }
+
+      currentUser.id = permanentId;
       currentUser.name = nameInput;
+      currentUser.typingTo = null;
       
       let badgeHtml = '';
       if (currentUser.isAdmin) {
@@ -723,7 +712,9 @@
       
       showScreen('lobby-screen');
       setupPresence();
+      await syncPresence();
       setupPrivateDmListener();
+      await loadPastDmHistory();
 
     } catch (err) {
       alert('Error: ' + err.message);
@@ -731,6 +722,48 @@
       loginBtn.disabled = false;
       loginBtn.innerText = 'Enter Chat';
     }
+  }
+
+  async function loadPastDmHistory() {
+    const { data, error } = await supabaseClient
+      .from('private_messages')
+      .select('*')
+      .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+      .order('created_at', { ascending: true })
+      .limit(150);
+
+    if (error || !data) return;
+
+    dmConversations = {};
+    data.forEach(msg => {
+      const isMe = msg.sender_id === currentUser.id;
+      const partnerId = isMe ? msg.receiver_id : msg.sender_id;
+      const partnerName = isMe ? (msg.receiver_name || 'User') : msg.sender_name;
+      const partnerAvatar = isMe ? '😎' : msg.sender_avatar;
+
+      if (!dmConversations[partnerId]) {
+        dmConversations[partnerId] = {
+          id: partnerId,
+          name: partnerName,
+          avatar: partnerAvatar,
+          unreadCount: 0,
+          lastActivity: new Date(msg.created_at).getTime(),
+          messages: []
+        };
+      } else if (!isMe) {
+        dmConversations[partnerId].name = msg.sender_name;
+        dmConversations[partnerId].avatar = msg.sender_avatar;
+      }
+
+      dmConversations[partnerId].messages.push(msg);
+      dmConversations[partnerId].lastActivity = new Date(msg.created_at).getTime();
+
+      if (dmConversations[partnerId].messages.length > MAX_DM_MESSAGES) {
+        dmConversations[partnerId].messages = dmConversations[partnerId].messages.slice(-MAX_DM_MESSAGES);
+      }
+    });
+
+    updateDmBadges();
   }
 
   function renderRoomCards(roomCounts) {
@@ -755,8 +788,8 @@
     });
   }
 
-    function updateRoomUserTracking(users) {
-    const now = Date.now();
+      function updateRoomUserTracking(users) {
+    const now = new Date().toISOString();
     const activeByRoom = {};
     rooms.forEach(r => activeByRoom[r.id] = new Set());
 
@@ -788,7 +821,7 @@
     }
   }
 
-    function setupPresence() {
+  function setupPresence() {
     if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
 
     presenceChannel = supabaseClient.channel('chathub-online-users', {
@@ -835,9 +868,21 @@
             typingBar.innerText = '';
           }
         }
+
+        if (activeDmPartner) {
+          const partnerObj = users.find(u => u.id === activeDmPartner.id);
+          const dmStatusEl = document.getElementById('dm-typing-status');
+          if (dmStatusEl) {
+            if (partnerObj && partnerObj.typingTo === currentUser.id) {
+              dmStatusEl.innerText = `${activeDmPartner.name} is typing...`;
+            } else {
+              dmStatusEl.innerText = 'Last 15 messages saved';
+            }
+          }
+        }
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
-        const now = Date.now();
+        const now = new Date().toISOString();
         leftPresences.forEach(u => {
           if (u.room && u.room !== 'lobby' && roomUserHistory[u.room] && roomUserHistory[u.room][u.id]) {
             roomUserHistory[u.room][u.id].isOnline = false;
@@ -859,7 +904,7 @@
       });
   }
 
-  function setupPrivateDmListener() {
+    function setupPrivateDmListener() {
     if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
 
     dmSubscription = supabaseClient
@@ -871,7 +916,6 @@
         filter: `receiver_id=eq.${currentUser.id}`
       }, payload => {
         const msg = payload.new;
-        msg.local_ts = Date.now();
         const senderId = msg.sender_id;
 
         if (!dmConversations[senderId]) {
@@ -880,14 +924,24 @@
             name: msg.sender_name,
             avatar: msg.sender_avatar,
             unreadCount: 0,
+            lastActivity: Date.now(),
             messages: []
           };
+        } else {
+          dmConversations[senderId].name = msg.sender_name;
+          dmConversations[senderId].avatar = msg.sender_avatar;
+          dmConversations[senderId].lastActivity = Date.now();
         }
 
         dmConversations[senderId].messages.push(msg);
+        if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) {
+          dmConversations[senderId].messages = dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
+        }
 
         if (activeDmPartner && activeDmPartner.id === senderId) {
-          appendDmBubble(msg);
+          const dmArea = document.getElementById('dm-messages-area');
+          dmArea.innerHTML = '';
+          dmConversations[senderId].messages.forEach(appendDmBubble);
         } else {
           dmConversations[senderId].unreadCount += 1;
           updateDmBadges();
@@ -918,7 +972,7 @@
     document.getElementById('active-users-modal').classList.add('active');
   }
 
-    function renderActiveUsersList() {
+   function renderActiveUsersList() {
     const listEl = document.getElementById('active-users-list');
     listEl.innerHTML = '';
 
@@ -926,11 +980,12 @@
     const allRoomUsers = Object.values(historyMap);
     const onlineUsers = allRoomUsers.filter(u => u.isOnline);
     const offlineUsers = allRoomUsers
-      .filter(u => !u.isOnline)
-      .sort((a, b) => (b.offlineAt || 0) - (a.offlineAt || 0));
+      .filter(u => !u.isOnline && u.id !== currentUser.id)
+      .sort((a, b) => new Date(b.offlineAt || 0) - new Date(a.offlineAt || 0))
+      .slice(0, 10);
 
     if (onlineUsers.length === 0 && offlineUsers.length === 0) {
-      listEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:15px;">Koi user online nahi hai.</div>';
+      listEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:15px;">Abhi koi user record nahi hai.</div>';
       return;
     }
 
@@ -970,7 +1025,7 @@
 
       offlineUsers.forEach(u => {
         const roleBadge = u.isAdmin ? '<span class="admin-tag">👑 ADMIN</span>' : (u.isReserved ? '🔒' : '');
-        const agoText = formatTimeAgo(u.offlineAt);
+        const dateTimeText = formatDateAndTime(u.offlineAt);
         const item = document.createElement('div');
         item.className = 'user-list-item offline-item';
         item.innerHTML = `
@@ -980,9 +1035,10 @@
               <div style="font-weight:700; font-size:14px; color:#475569;">
                 ${escapeHtml(u.name)} ${roleBadge}
               </div>
-              <div style="font-size:11px; color:#64748b;">● Offline • ${agoText}</div>
+              <div style="font-size:11px; color:#64748b;">● Offline • ${dateTimeText}</div>
             </div>
           </div>
+          <button class="dm-btn offline-dm-btn" onclick="startPrivateChat('${u.id}', '${escapeHtml(u.name)}', '${u.avatar}')">💬 Message</button>
         `;
         listEl.appendChild(item);
       });
@@ -990,7 +1046,6 @@
   }
 
   function openDmInbox() {
-    cleanupExpiredDmsFromUI();
     renderDmInbox();
     document.getElementById('dm-inbox-modal').classList.add('active');
   }
@@ -999,7 +1054,7 @@
     const inboxEl = document.getElementById('dm-inbox-list');
     inboxEl.innerHTML = '';
 
-    const convList = Object.values(dmConversations);
+    const convList = Object.values(dmConversations).sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0));
     if (convList.length === 0) {
       inboxEl.innerHTML = '<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Abhi tak kisi ne private message nahi bheja hai.</div>';
       return;
@@ -1009,7 +1064,7 @@
       const lastMsg = conv.messages[conv.messages.length - 1];
       const previewText = lastMsg 
         ? escapeHtml(lastMsg.content) 
-        : '<span style="font-style:italic; color:#94a3b8;">Messages disappeared (Tap to chat)</span>';
+        : '<span style="font-style:italic; color:#94a3b8;">Tap to start chatting</span>';
 
       const item = document.createElement('div');
       item.className = 'user-list-item';
@@ -1036,7 +1091,6 @@
   }
 
   function startPrivateChat(partnerId, partnerName, partnerAvatar) {
-    cleanupExpiredDmsFromUI();
     closeModal('active-users-modal');
     closeModal('dm-inbox-modal');
 
@@ -1049,6 +1103,7 @@
         name: partnerName,
         avatar: partnerAvatar,
         unreadCount: 0,
+        lastActivity: Date.now(),
         messages: []
       };
     }
@@ -1058,6 +1113,7 @@
 
     document.getElementById('dm-partner-avatar').innerText = partnerAvatar;
     document.getElementById('dm-partner-name').innerText = partnerName;
+    document.getElementById('dm-typing-status').innerText = 'Last 15 messages saved';
 
     const dmArea = document.getElementById('dm-messages-area');
     dmArea.innerHTML = '';
@@ -1069,8 +1125,23 @@
 
   function closePrivateChat() {
     activeDmPartner = null;
+    currentUser.typingTo = null;
+    syncPresence();
     cancelDmReply();
     closeModal('private-chat-modal');
+  }
+
+  function handleDmTyping() {
+    if (!activeDmPartner) return;
+    if (currentUser.typingTo !== activeDmPartner.id) {
+      currentUser.typingTo = activeDmPartner.id;
+      syncPresence();
+    }
+    clearTimeout(dmTypingTimeout);
+    dmTypingTimeout = setTimeout(() => {
+      currentUser.typingTo = null;
+      syncPresence();
+    }, 1500);
   }
 
   function setDmReply(sender, text) {
@@ -1109,6 +1180,11 @@
     cancelDmReply();
 
     input.value = '';
+    clearTimeout(dmTypingTimeout);
+    if (currentUser.typingTo) {
+      currentUser.typingTo = null;
+      syncPresence();
+    }
     btn.disabled = true;
 
     const nowIso = new Date().toISOString();
@@ -1123,8 +1199,7 @@
       content: text,
       reply_to_sender: replyData ? replyData.sender : null,
       reply_to_text: replyData ? replyData.text : null,
-      created_at: nowIso,
-      local_ts: Date.now()
+      created_at: nowIso
     };
 
     if (!dmConversations[activeDmPartner.id]) {
@@ -1133,12 +1208,20 @@
         name: activeDmPartner.name,
         avatar: activeDmPartner.avatar,
         unreadCount: 0,
+        lastActivity: Date.now(),
         messages: []
       };
     }
 
+    dmConversations[activeDmPartner.id].lastActivity = Date.now();
     dmConversations[activeDmPartner.id].messages.push(msgObj);
-    appendDmBubble(msgObj);
+    if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) {
+      dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
+    }
+
+    const dmArea = document.getElementById('dm-messages-area');
+    dmArea.innerHTML = '';
+    dmConversations[activeDmPartner.id].messages.forEach(appendDmBubble);
 
     const { error } = await supabaseClient.from('private_messages').insert([{
       sender_id: msgObj.sender_id,
@@ -1200,13 +1283,17 @@
 
   function closeModalOnBg(e, modalId) {
     if (e.target.id === modalId) {
-      if (modalId === 'private-chat-modal') activeDmPartner = null;
+      if (modalId === 'private-chat-modal') {
+        activeDmPartner = null;
+        currentUser.typingTo = null;
+        syncPresence();
+      }
       closeModal(modalId);
     }
   }
 
   async function syncPresence() {
-    if (presenceChannel) {
+    if (presenceChannel && currentUser.name) {
       await presenceChannel.track({
         id: currentUser.id,
         name: currentUser.name,
@@ -1214,7 +1301,8 @@
         isReserved: currentUser.isReserved,
         isAdmin: currentUser.isAdmin,
         room: currentUser.currentRoom,
-        isTyping: currentUser.isTyping
+        isTyping: currentUser.isTyping,
+        typingTo: currentUser.typingTo || null
       });
     }
   }
@@ -1247,15 +1335,16 @@
     currentUser.avatar = avatars[0];
     currentRoom = '';
     currentUser.isTyping = false;
-        dmConversations = {};
+    currentUser.typingTo = null;
+    dmConversations = {};
     roomUserHistory = {};
     updateDmBadges();
-
     document.getElementById('username-input').value = '';
     document.getElementById('password-input').value = '';
     document.getElementById('agree-checkbox').checked = false;
     document.getElementById('age-policy-modal').classList.add('active');
     showScreen('login-screen');
+    setupPresence();
   }
 
   async function openRoom(room) {
@@ -1265,6 +1354,39 @@
     cancelRoomReply();
     roomMessagesMap = {};
     await syncPresence();
+
+    await supabaseClient.from('room_visits').upsert({
+      room: currentRoom,
+      user_id: currentUser.id,
+      username: currentUser.name,
+      avatar: currentUser.avatar,
+      is_admin: currentUser.isAdmin,
+      is_reserved: currentUser.isReserved,
+      last_seen: new Date().toISOString()
+    });
+
+    const { data: pastVisits } = await supabaseClient
+      .from('room_visits')
+      .select('*')
+      .eq('room', currentRoom)
+      .order('last_seen', { ascending: false })
+      .limit(20);
+
+    if (pastVisits) {
+      if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
+      pastVisits.forEach(v => {
+        const isCurrentlyOnline = allOnlineUsers.some(u => u.id === v.user_id && u.room === currentRoom);
+        roomUserHistory[currentRoom][v.user_id] = {
+          id: v.user_id,
+          name: v.username,
+          avatar: v.avatar,
+          isAdmin: v.is_admin,
+          isReserved: v.is_reserved,
+          isOnline: isCurrentlyOnline,
+          offlineAt: v.last_seen
+        };
+      });
+    }
 
     document.getElementById('current-room-title').innerText = room.name;
     document.getElementById('typing-indicator').innerText = '';
