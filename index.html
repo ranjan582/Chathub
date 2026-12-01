@@ -1421,10 +1421,16 @@
                         const item = document.createElement("div");
                         item.className = "user-list-item offline-item";
                         item.innerHTML = ` <div style="display:flex; align-items:center; gap:10px;"> <span style="font-size:22px; filter: grayscale(60%);">${u.avatar}</span> <div> <div style="font-weight:700; font-size:14px; color:#475569;"> ${escapeHtml(u.name)} ${roleBadge} </div> <div style="font-size:11px; color:#64748b;">● Offline • ${dateTimeText}</div> </div> </div> <button class="dm-btn offline-dm-btn" onclick="startPrivateChat('${u.id}', '${escapeHtml(u.name)}', '${u.avatar}')">💬 Message</button> `;
-                        listEl.appendChild(item);
+                                         listEl.appendChild(item);
                     });
+
+                    const etcNote = document.createElement("div");
+                    etcNote.style.cssText = "text-align:center; font-size:12px; font-weight:700; color:#64748b; padding:6px 0;";
+                    etcNote.innerText = "... & many more (etc.)";
+                    listEl.appendChild(etcNote);
                 }
             }
+       
             function openDmInbox() {
                 renderDmInbox();
                 document.getElementById("dm-inbox-modal").classList.add("active");
@@ -1674,7 +1680,7 @@
                 cancelRoomReply();
                 roomMessagesMap = {};
                 await syncPresence();
-                await supabaseClient
+                                await supabaseClient
                     .from("room_visits")
                     .upsert({
                         room: currentRoom,
@@ -1684,7 +1690,8 @@
                         is_admin: currentUser.isAdmin,
                         is_reserved: currentUser.isReserved,
                         last_seen: new Date().toISOString(),
-                    });
+                    }, { onConflict: "room,user_id" });
+
                 const { data: pastVisits } = await supabaseClient
                     .from("room_visits")
                     .select("*")
