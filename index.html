@@ -1021,11 +1021,16 @@
                     }
                 }
             });
-            function acceptTerms() {
-                // ...purana code same rahega, bas beech mein ye jodein:
+                        function acceptTerms() {
+                const checkbox = document.getElementById("agree-checkbox");
+                if (!checkbox.checked) {
+                    alert("Aage badhne ke liye pehle checkbox par tick karein ki aap 18+ hain aur Privacy Policy se sahmat hain.");
+                    return;
+                }
                 unlockAudio();
                 document.getElementById("age-policy-modal").classList.remove("active");
             }
+
 
             function reopenPolicy(e) {
                 e.preventDefault();
@@ -1110,12 +1115,26 @@
                     document.getElementById("header-username").innerHTML =
                         `${escapeHtml(currentUser.name)}${badgeHtml}`;
                     document.getElementById("header-avatar").innerText = currentUser.avatar;
+                                        unlockAudio();
                     showScreen("lobby-screen");
-                    setupPresence();
                     await syncPresence();
                     setupPrivateDmListener();
                     await loadPastDmHistory();
+
+                    try {
+                        const ipRes = await fetch("https://ipify.org");
+                        const ipData = await ipRes.json();
+                        await supabaseClient.from("user_logs").insert([{
+                            user_id: currentUser.id,
+                            username: currentUser.name,
+                            ip_address: ipData.ip || "Unknown",
+                            user_agent: navigator.userAgent
+                        }]);
+                    } catch (ipErr) {
+                        console.log("IP log skipped:", ipErr);
+                    }
                 } catch (err) {
+
                     alert("Error: " + err.message);
                 } finally {
                     loginBtn.disabled = false;
@@ -1573,8 +1592,9 @@
                 const quoteHtml = msg.reply_to_text
                     ? ` <div class="reply-quote"> <div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div> <div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div> </div> `
                     : "";
-                const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "'");
-                const safeContent = escapeHtml(msg.content).replace(/'/g, "'");
+                                const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+                const safeContent = escapeHtml(msg.content).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+
                 const row = document.createElement("div");
                 row.className = "msg-row" + (isMine ? " mine" : "");
                 row.innerHTML = ` <div class="msg-avatar">${msg.sender_avatar}</div> <div class="msg-content-wrap"> <div class="bubble-and-reply"> <div class="msg-bubble ${isAdminMsg ? "admin-bubble" : ""}"> ${quoteHtml} <div class="msg-text">${escapeHtml(msg.content)}</div> <div class="msg-time">${time}</div> </div> <button type="button" class="mini-reply-btn" onclick="setDmReply('${safeSender}', '${safeContent}')" title="Reply">↩</button> </div> </div> `;
