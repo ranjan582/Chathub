@@ -1052,16 +1052,29 @@ function saveBlockedDmList() {
     localStorage.setItem("zonex_blocked_dms", JSON.stringify(blockedDmUserIds));
 }
 
+function isBlockedByPartner(partnerId) {
+    const partnerObj = allOnlineUsers.find((u) => u.id === partnerId);
+    return partnerObj && Array.isArray(partnerObj.blockedList) && partnerObj.blockedList.includes(currentUser.id);
+}
+
 function updateDmBlockUI() {
     if (!activeDmPartner) return;
-    const blocked = isDmUserBlocked(activeDmPartner.id);
+    const iBlockedThem = isDmUserBlocked(activeDmPartner.id);
+    const theyBlockedMe = isBlockedByPartner(activeDmPartner.id);
     const btn = document.getElementById("dm-block-toggle-btn");
     const notice = document.getElementById("dm-blocked-notice");
     const form = document.getElementById("dm-input-form");
 
-    if (blocked) {
+    if (iBlockedThem) {
         btn.innerText = "✅ Unblock";
         btn.classList.add("unblock");
+        notice.innerText = "🚫 Aapne is user ko DM ke liye block kiya hua hai. Message bhejne ke liye pehle Unblock karein.";
+        notice.style.display = "block";
+        form.style.display = "none";
+    } else if (theyBlockedMe) {
+        btn.innerText = "🚫 Block";
+        btn.classList.remove("unblock");
+        notice.innerText = "🚫 Is user ne aapko block kar diya hai. Aap inhe message nahi bhej sakte.";
         notice.style.display = "block";
         form.style.display = "none";
     } else {
@@ -1081,11 +1094,13 @@ function toggleBlockDmPartner() {
         if (!confirm(`Kya aap "${partnerName}" ko Unblock karna chahte hain?`)) return;
         blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
         saveBlockedDmList();
+        syncPresence();
         updateDmBlockUI();
     } else {
         if (!confirm(`Kya aap "${partnerName}" ko DM se Block karna chahte hain? Woh aapko message nahi bhej payega.`)) return;
         blockedDmUserIds.push(partnerId);
         saveBlockedDmList();
+        syncPresence();
         updateDmBlockUI();
     }
 }
@@ -1366,6 +1381,7 @@ function toggleBlockDmPartner() {
                     currentUser.id = permanentId;
                     currentUser.name = nameInput;
                     currentUser.typingTo = null;
+                    
 
                     let badgeHtml = "";
                     if (currentUser.isAdmin) {
@@ -1539,6 +1555,7 @@ function toggleBlockDmPartner() {
                                     dmStatusEl.innerText = "Last 15 messages saved";
                                 }
                             }
+                          updateDmBlockUI();
                         }
                     })
                     .on("presence", { event: "leave" }, ({ leftPresences }) => {
@@ -1906,6 +1923,8 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                         room: currentUser.currentRoom,
                         isTyping: currentUser.isTyping,
                         typingTo: currentUser.typingTo || null,
+                                                
+                        blockedList: blockedDmUserIds,
                     });
                 }
             }
