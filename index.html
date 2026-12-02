@@ -1425,6 +1425,13 @@ async function toggleBlockDmPartner() {
 
                     currentUser.isReserved = authRes.is_reserved;
                     currentUser.isAdmin = authRes.is_admin;
+                                        currentUser.isReserved = authRes.is_reserved;
+                    currentUser.isAdmin = authRes.is_admin;
+
+                    if (currentUser.isAdmin) {
+                        currentUser.avatar = "👑";
+                    }
+
 
                     const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, "_");
                     const permanentId = "user_" + safeIdSuffix;
