@@ -1021,10 +1021,9 @@
 
         <input type="text" id="report-custom-reason" placeholder="Apna kaaran yahan likhein..." style="display: none; width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 13px;" />
 
-        <label style="font-size: 12px; font-weight: 700; color: #334155;">2. Proof Message Chunein (Optional)</label>
-        <select id="report-proof-select" style="width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin: 5px 0 14px 0; font-size: 12px;">
-            <option value="">Last 5 messages (Auto Proof)</option>
-        </select>
+                <label style="font-size: 12px; font-weight: 700; color: #334155;">2. Proof Messages/Photos Chunein (Max 5) *</label>
+        <div id="report-proof-list" style="max-height: 150px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px; margin: 5px 0 14px 0; background: #f8fafc; display: flex; flex-direction: column; gap: 6px;"></div>
+
 
         <div style="display: flex; gap: 8px;">
             <button type="button" class="btn-primary" style="background: #64748b; width: 40%;" onclick="closeModal('dm-report-modal')">Cancel</button>
@@ -2531,7 +2530,7 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                     msgArea.scrollTop = msgArea.scrollHeight;
                 }
             }
-                        function reportDmPartner() {
+function reportDmPartner() {
     if (!activeDmPartner) return;
     const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
     document.getElementById("report-target-name").innerText = cleanName;
@@ -2539,29 +2538,55 @@ roomUserHistory[u.room][u.id].offlineAt = now;
     document.getElementById("report-custom-reason").style.display = "none";
     document.getElementById("report-custom-reason").value = "";
 
-    const proofSelect = document.getElementById("report-proof-select");
-    proofSelect.innerHTML = '<option value="AUTO_LAST_5">📋 Auto: Last 5 Chat Messages</option>';
+    const proofList = document.getElementById("report-proof-list");
+    proofList.innerHTML = "";
 
     const conv = dmConversations[activeDmPartner.id];
     if (conv && conv.messages.length > 0) {
-        const partnerMsgs = conv.messages.filter((m) => m.sender_id === activeDmPartner.id).slice(-8);
-        partnerMsgs.reverse().forEach((m) => {
-            const opt = document.createElement("option");
+        const recentMsgs = conv.messages.slice(-15).reverse();
+        recentMsgs.forEach((m) => {
+            const isPartner = m.sender_id === activeDmPartner.id;
+            const senderTag = isPartner ? cleanName : "You";
             const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+            
+            const proofValue = m.image_url 
+                ? `[${senderTag} Photo]: ${m.image_url}` 
+                : `[${senderTag}]: ${m.content}`;
+
+            const label = document.createElement("label");
+            label.style.cssText = "display:flex; align-items:center; gap:8px; background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0; font-size:12px; cursor:pointer;";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "report-proof-cb";
+            checkbox.value = proofValue;
+            checkbox.onchange = () => {
+                const checkedCount = document.querySelectorAll(".report-proof-cb:checked").length;
+                if (checkedCount > 5) {
+                    checkbox.checked = false;
+                    alert("⚠️ Aap ek baar mein maximum 5 messages/photos hi select kar sakte hain!");
+                }
+            };
+
+            const contentDiv = document.createElement("div");
+            contentDiv.style.cssText = "flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1e293b;";
+            
             if (m.image_url) {
-                opt.value = `IMAGE_PROOF:${m.image_url}`;
-                opt.innerText = `🖼️ [Photo Sent at ${timeStr}]`;
+                contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> 🖼️ <span style="color:#0f766e; font-weight:600;">Photo (${timeStr})</span>`;
             } else {
-                opt.value = m.content;
-                opt.innerText = `💬 "${m.content.substring(0, 40)}${m.content.length > 40 ? "..." : ""}"`;
+                contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> ${escapeHtml(m.content)}`;
             }
-            proofSelect.appendChild(opt);
+
+            label.appendChild(checkbox);
+            label.appendChild(contentDiv);
+            proofList.appendChild(label);
         });
+    } else {
+        proofList.innerHTML = '<div style="font-size:12px; color:#64748b; text-align:center; padding:10px;">Chat mein koi message nahi hai.</div>';
     }
 
     document.getElementById("dm-report-modal").classList.add("active");
 }
-
 
 function toggleCustomReportReason() {
     const val = document.getElementById("report-reason-select").value;
@@ -2581,20 +2606,13 @@ async function submitDmReport() {
         return;
     }
 
-    const proofChoice = document.getElementById("report-proof-select").value;
-    const conv = dmConversations[activeDmPartner.id];
-    let finalProof = "No messages in chat";
-
-    if (conv && conv.messages.length > 0) {
-        if (proofChoice === "AUTO_LAST_5") {
-            finalProof = conv.messages
-                .slice(-5)
-                .map((m) => `${m.sender_name}: ${m.content}`)
-                .join(" | ");
-        } else {
-            finalProof = `Selected Msg: "${proofChoice}"`;
-        }
+    const selectedBoxes = Array.from(document.querySelectorAll(".report-proof-cb:checked"));
+    if (selectedBoxes.length === 0) {
+        alert("⚠️ Kripya saboot (proof) ke liye kam se kam 1 message ya photo select karein!");
+        return;
     }
+
+    const finalProof = selectedBoxes.map((cb) => cb.value).join(" || ");
 
     const { error } = await supabaseClient.from("reports").insert([
         {
@@ -2610,9 +2628,10 @@ async function submitDmReport() {
     if (error) {
         alert("Report bhejne mein error aaya: " + error.message);
     } else {
-        alert(`✅ "${cleanName}" ki report proof ke saath Admin ko bhej di gayi hai!`);
+        alert(`✅ "${cleanName}" ki report (${selectedBoxes.length} selected proofs) Admin ko bhej di gayi hai!`);
     }
 }
+
 function escapeHtml(text) {
     if (!text) return "";
     const div = document.createElement("div");
