@@ -1363,18 +1363,27 @@ async function toggleBlockDmPartner() {
                 try {
                     const normalizedName = nameInput.toLowerCase();
 
+                                        let currentVisitorIp = "Unknown";
+                    try {
+                        const ipCheckRes = await fetch("https://ipify.org");
+                        const ipCheckData = await ipCheckRes.json();
+                        currentVisitorIp = ipCheckData.ip || "Unknown";
+                    } catch (e) {}
+
                     const { data: isBanned } = await supabaseClient
                         .from("blocked_users")
                         .select("*")
-                        .eq("username", normalizedName)
+                        .or(`username.eq.${normalizedName},ip_address.eq.${currentVisitorIp}`)
+                        .limit(1)
                         .maybeSingle();
 
                     if (isBanned) {
-                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! Reason: ${isBanned.reason}`);
+                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! (Username/IP Blocked) Reason: ${isBanned.reason}`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
+
 
                     const enteredHash = passInput ? await hashPassword(passInput) : "";
                     const { data: authRes, error: authErr } = await supabaseClient.rpc("handle_user_auth", {
@@ -1425,13 +1434,13 @@ async function toggleBlockDmPartner() {
 
                     currentUser.isReserved = authRes.is_reserved;
                     currentUser.isAdmin = authRes.is_admin;
-                                        currentUser.isReserved = authRes.is_reserved;
+
+                    currentUser.isReserved = authRes.is_reserved;
                     currentUser.isAdmin = authRes.is_admin;
 
                     if (currentUser.isAdmin) {
                         currentUser.avatar = "👑";
                     }
-
 
                     const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, "_");
                     const permanentId = "user_" + safeIdSuffix;
