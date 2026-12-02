@@ -1236,24 +1236,26 @@ async function toggleBlockDmPartner() {
                 });
                 renderRoomCards({});
                 setupPresence();
-                setInterval(() => {
+                  setInterval(() => {
                     if (document.getElementById("active-users-modal").classList.contains("active")) {
                         renderActiveUsersList();
                     }
-                    if (currentUser.name && presenceChannel) {
+                    if (currentUser.name) {
                         syncPresence();
                     }
-                }, 20000);
+                }, 10000);
             };
             document.addEventListener("visibilitychange", () => {
-                if (document.visibilityState === "visible") {
-                    setupPresence();
-                    if (currentUser.name) {
-                        setupPrivateDmListener();
-                        loadPastDmHistory();
+                if (document.visibilityState === "visible" && currentUser.name) {
+                    if (!isChannelSubscribed) {
+                        setupPresence();
+                    } else {
+                        syncPresence();
                     }
+                    setupPrivateDmListener();
                 }
             });
+
                               let pendingEnterAfterPolicy = false;
 
             function handlePreEnter() {
@@ -1336,7 +1338,7 @@ async function toggleBlockDmPartner() {
                 }
             }
 
-            async function enterLobby() {
+               async function enterLobby() {
                 const nameInput = document.getElementById("username-input").value.trim();
                 const passInput = document.getElementById("password-input").value.trim();
                 const loginBtn = document.getElementById("login-btn");
@@ -1363,35 +1365,50 @@ async function toggleBlockDmPartner() {
                 try {
                     const normalizedName = nameInput.toLowerCase();
 
-                                        let currentVisitorIp = "Unknown";
+                    // Tukdo mein IP URL (Copy-paste se bilkul kharab nahi hoga)
+                    const ipProto = "https:" + "//";
+                    const ipHost = "api" + "." + "ipify" + ".org";
+                    const ipParam = "?format" + "=json";
+                    const safeIpUrl = ipProto + ipHost + ipParam;
+
+                    // 1.5 second tak IP ka intezar karega taaki login fast rahe
+                    let currentVisitorIp = "Unknown";
                     try {
-                        const ipCheckRes = await fetch("https://ipify.org");
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 1500);
+                        const ipCheckRes = await fetch(safeIpUrl, { signal: controller.signal });
+                        clearTimeout(timer);
                         const ipCheckData = await ipCheckRes.json();
                         currentVisitorIp = ipCheckData.ip || "Unknown";
                     } catch (e) {}
 
-                    const { data: isBanned } = await supabaseClient
-                        .from("blocked_users")
-                        .select("*")
-                        .or(`username.eq.${normalizedName},ip_address.eq.${currentVisitorIp}`)
-                        .limit(1)
-                        .maybeSingle();
+                    const enteredHash = passInput ? await hashPassword(passInput) : "";
 
-                    if (isBanned) {
-                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! (Username/IP Blocked) Reason: ${isBanned.reason}`);
+                    // Ban check aur Auth check dono EK SAATH (Parallel) honge
+                    const [banRes, authQuery] = await Promise.all([
+                        supabaseClient
+                            .from("blocked_users")
+                            .select("reason")
+                            .or(`username.eq.${normalizedName},ip_address.eq.${currentVisitorIp}`)
+                            .limit(1)
+                            .maybeSingle(),
+                        supabaseClient.rpc("handle_user_auth", {
+                            p_mode: currentAuthMode,
+                            p_username: normalizedName,
+                            p_password_hash: enteredHash,
+                            p_avatar: currentUser.avatar
+                        })
+                    ]);
+
+                    if (banRes.data) {
+                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! (Username/IP Blocked) Reason: ${banRes.data.reason}`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
 
-
-                    const enteredHash = passInput ? await hashPassword(passInput) : "";
-                    const { data: authRes, error: authErr } = await supabaseClient.rpc("handle_user_auth", {
-                        p_mode: currentAuthMode,
-                        p_username: normalizedName,
-                        p_password_hash: enteredHash,
-                        p_avatar: currentUser.avatar
-                    });
+                    const authRes = authQuery.data;
+                    const authErr = authQuery.error;
 
                     if (authErr) {
                         alert("Database error: " + authErr.message);
@@ -1435,9 +1452,6 @@ async function toggleBlockDmPartner() {
                     currentUser.isReserved = authRes.is_reserved;
                     currentUser.isAdmin = authRes.is_admin;
 
-                    currentUser.isReserved = authRes.is_reserved;
-                    currentUser.isAdmin = authRes.is_admin;
-
                     if (currentUser.isAdmin) {
                         currentUser.avatar = "👑";
                     }
@@ -1458,7 +1472,6 @@ async function toggleBlockDmPartner() {
                     currentUser.id = permanentId;
                     currentUser.name = nameInput;
                     currentUser.typingTo = null;
-                    
 
                     let badgeHtml = "";
                     if (currentUser.isAdmin) {
@@ -1471,27 +1484,53 @@ async function toggleBlockDmPartner() {
                         `${escapeHtml(currentUser.name)}${badgeHtml}`;
                     document.getElementById("header-avatar").innerText = currentUser.avatar;
                     unlockAudio();
+
+                    // Turant Lobby kholein (No waiting!)
                     showScreen("lobby-screen");
-                                        await syncPresence();
+                    syncPresence();
                     setupPrivateDmListener();
-                    await loadPastDmHistory();
-                    await loadBlockedUsersFromDB();
+                    loadPastDmHistory();
+                    loadBlockedUsersFromDB();
 
+                    // Background IP Ban Guard: Agar network slow hone se IP pehle nahi mili thi, toh ab check karega
+                    if (currentVisitorIp === "Unknown") {
+                        fetch(safeIpUrl)
+                            .then((res) => res.json())
+                            .then(async (ipData) => {
+                                const lateIp = ipData.ip || "Unknown";
+                                if (lateIp !== "Unknown") {
+                                    const { data: lateBan } = await supabaseClient
+                                        .from("blocked_users")
+                                        .select("reason")
+                                        .eq("ip_address", lateIp)
+                                        .limit(1)
+                                        .maybeSingle();
 
-                    try {
-                        const ipRes = await fetch("https://" + "api.ipify.org?format=json");
-
-                        const ipData = await ipRes.json();
-                        await supabaseClient.rpc("log_user_activity", {
+                                    if (lateBan) {
+                                        alert(`🚫 Aapka IP Admin dwara ban kiya gaya hai! Reason: ${lateBan.reason}`);
+                                        logout();
+                                        return;
+                                    }
+                                    supabaseClient.rpc("log_user_activity", {
+                                        p_user_id: currentUser.id,
+                                        p_username: currentUser.name,
+                                        p_action: currentUser.isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
+                                        p_room: "lobby",
+                                        p_ip: lateIp,
+                                        p_agent: navigator.userAgent
+                                    }).then();
+                                }
+                            })
+                            .catch(() => {});
+                    } else {
+                        supabaseClient.rpc("log_user_activity", {
                             p_user_id: currentUser.id,
                             p_username: currentUser.name,
                             p_action: currentUser.isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
                             p_room: "lobby",
-                            p_ip: ipData.ip || "Unknown",
+                            p_ip: currentVisitorIp,
                             p_agent: navigator.userAgent
-                        });
-                    } catch (ipErr) {
-                        console.log("IP log skipped:", ipErr);
+                        }).then();
                     }
                 } catch (err) {
                     alert("Error: " + err.message);
@@ -1586,90 +1625,102 @@ async function toggleBlockDmPartner() {
                 }
             }
 
+                        let presenceRenderTimer = null;
+            let isChannelSubscribed = false;
+
             function setupPresence() {
-                if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
-              presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
-  
+                if (presenceChannel) {
+                    supabaseClient.removeChannel(presenceChannel);
+                    isChannelSubscribed = false;
+                }
+                presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
                     config: { presence: { key: currentUser.id } },
                 });
                 presenceChannel
                     .on("presence", { event: "sync" }, () => {
-                        const state = presenceChannel.presenceState();
-                        const users = Object.values(state).flat().filter(u => !u.isMonitor);
-
-                        allOnlineUsers = users;
-                        updateRoomUserTracking(users);
-                        document.getElementById("total-online-text").innerText = `${users.length} real user(s) online`;
-                        const roomCounts = {};
-                        const typingUsersInRoom = [];
-                        users.forEach((u) => {
-                            if (u.room && u.room !== "lobby") {
-                                roomCounts[u.room] = (roomCounts[u.room] || 0) + 1;
-                                if (u.room === currentRoom && u.isTyping && u.id !== currentUser.id) {
-                                    typingUsersInRoom.push(u.name);
-                                }
-                            }
-                        });
-                        renderRoomCards(roomCounts);
-                        if (currentRoom) {
-                            const inThisRoom = roomCounts[currentRoom] || 0;
-                            document.getElementById("room-online-count").innerText = inThisRoom;
-                            if (document.getElementById("active-users-modal").classList.contains("active")) {
-                                renderActiveUsersList();
-                            }
-                            const typingBar = document.getElementById("typing-indicator");
-                            if (typingUsersInRoom.length === 1) {
-                                typingBar.innerText = `${typingUsersInRoom[0]} is typing...`;
-                            } else if (typingUsersInRoom.length > 1) {
-                                typingBar.innerText = `${typingUsersInRoom.join(", ")} are typing...`;
-                            } else {
-                                typingBar.innerText = "";
-                            }
-                        }
-                        if (activeDmPartner) {
-                            const partnerObj = users.find((u) => u.id === activeDmPartner.id);
-                            const dmStatusEl = document.getElementById("dm-typing-status");
-                            if (dmStatusEl) {
-                                if (partnerObj && partnerObj.typingTo === currentUser.id) {
-                                    dmStatusEl.innerText = `${activeDmPartner.name} is typing...`;
-                                } else {
-                                    dmStatusEl.innerText = "Last 15 messages saved";
-                                }
-                            }
-                          updateDmBlockUI();
-                        }
+                        clearTimeout(presenceRenderTimer);
+                        presenceRenderTimer = setTimeout(() => {
+                            processPresenceState();
+                        }, 300);
                     })
                     .on("presence", { event: "leave" }, ({ leftPresences }) => {
                         const now = new Date().toISOString();
                         leftPresences.forEach((u) => {
-                            if (
-                                u.room &&
-                                u.room !== "lobby" &&
-                                roomUserHistory[u.room] &&
-                                roomUserHistory[u.room][u.id]
-                            ) {
-                           roomUserHistory[u.room][u.id].isOnline = false;
-roomUserHistory[u.room][u.id].offlineAt = now;
-}
-});
-})
-                        .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
-    if (payload.targetId === currentUser.id) {
-        alert("⚡ Aapko Admin dwara chat se Kick kar diya gaya hai!");
-        logout();
-    }
-})
-
+                            if (u.room && u.room !== "lobby" && roomUserHistory[u.room]?.[u.id]) {
+                                roomUserHistory[u.room][u.id].isOnline = false;
+                                roomUserHistory[u.room][u.id].offlineAt = now;
+                            }
+                        });
+                    })
+                    .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
+                        if (payload.targetId === currentUser.id) {
+                            alert("⚡ Aapko Admin dwara chat se Kick kar diya gaya hai!");
+                            logout();
+                        }
+                    })
                     .subscribe(async (status) => {
                         if (status === "SUBSCRIBED") {
+                            isChannelSubscribed = true;
                             await syncPresence();
                         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+                            isChannelSubscribed = false;
                             setTimeout(() => {
                                 if (currentUser.name) setupPresence();
-                            }, 3000);
+                            }, 2500);
                         }
                     });
             }
+
+            function processPresenceState() {
+                if (!presenceChannel) return;
+                const state = presenceChannel.presenceState();
+                const users = Object.values(state).flat().filter(u => !u.isMonitor);
+
+                allOnlineUsers = users;
+                updateRoomUserTracking(users);
+                document.getElementById("total-online-text").innerText = `${users.length} real user(s) online`;
+                const roomCounts = {};
+                const typingUsersInRoom = [];
+                users.forEach((u) => {
+                    if (u.room && u.room !== "lobby") {
+                        roomCounts[u.room] = (roomCounts[u.room] || 0) + 1;
+                        if (u.room === currentRoom && u.isTyping && u.id !== currentUser.id) {
+                            typingUsersInRoom.push(u.name);
+                        }
+                    }
+                });
+                if (document.getElementById("lobby-screen").classList.contains("active")) {
+                    renderRoomCards(roomCounts);
+                }
+                if (currentRoom) {
+                    const inThisRoom = roomCounts[currentRoom] || 0;
+                    document.getElementById("room-online-count").innerText = inThisRoom;
+                    if (document.getElementById("active-users-modal").classList.contains("active")) {
+                        renderActiveUsersList();
+                    }
+                    const typingBar = document.getElementById("typing-indicator");
+                    if (typingUsersInRoom.length === 1) {
+                        typingBar.innerText = `${typingUsersInRoom[0]} is typing...`;
+                    } else if (typingUsersInRoom.length > 1) {
+                        typingBar.innerText = `${typingUsersInRoom.join(", ")} are typing...`;
+                    } else {
+                        typingBar.innerText = "";
+                    }
+                }
+                if (activeDmPartner) {
+                    const partnerObj = users.find((u) => u.id === activeDmPartner.id);
+                    const dmStatusEl = document.getElementById("dm-typing-status");
+                    if (dmStatusEl) {
+                        if (partnerObj && partnerObj.typingTo === currentUser.id) {
+                            dmStatusEl.innerText = `${activeDmPartner.name} is typing...`;
+                        } else {
+                            dmStatusEl.innerText = "Last 15 messages saved";
+                        }
+                    }
+                    updateDmBlockUI();
+                }
+            }
+
             function setupPrivateDmListener() {
                 if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
                 dmSubscription = supabaseClient
@@ -2260,8 +2311,13 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                     closeModal(modalId);
                 }
             }
-            async function syncPresence() {
-                if (presenceChannel && currentUser.name) {
+                        async function syncPresence() {
+                if (!currentUser.name) return;
+                if (!presenceChannel || !isChannelSubscribed) {
+                    setupPresence();
+                    return;
+                }
+                try {
                     await presenceChannel.track({
                         id: currentUser.id,
                         name: currentUser.name,
@@ -2271,11 +2327,14 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                         room: currentUser.currentRoom,
                         isTyping: currentUser.isTyping,
                         typingTo: currentUser.typingTo || null,
-                                                
                         blockedList: blockedDmUserIds,
+                        lastPing: Date.now()
                     });
+                } catch (e) {
+                    setupPresence();
                 }
             }
+
             function handleTyping() {
                 if (!currentRoom) return;
                 if (!currentUser.isTyping) {
@@ -2314,14 +2373,52 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                 showScreen("login-screen");
                 setupPresence();
             }
-            async function openRoom(room) {
+                        async function openRoom(room) {
                 currentRoom = room.id;
                 currentUser.currentRoom = currentRoom;
                 currentUser.isTyping = false;
                 cancelRoomReply();
                 roomMessagesMap = {};
-                await syncPresence();
-                                await supabaseClient
+
+                document.getElementById("current-room-title").innerText = room.name;
+                document.getElementById("typing-indicator").innerText = "";
+                const msgArea = document.getElementById("messages-area");
+                msgArea.innerHTML =
+                    '<div style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Loading recent messages...</div>';
+                showScreen("chat-screen");
+
+                syncPresence();
+
+                const [msgRes, visitRes] = await Promise.all([
+                    supabaseClient
+                        .from("messages")
+                        .select("*")
+                        .eq("room", currentRoom)
+                        .order("created_at", { ascending: false })
+                        .limit(20),
+                    supabaseClient
+                        .from("room_visits")
+                        .select("*")
+                        .eq("room", currentRoom)
+                        .order("last_seen", { ascending: false })
+                        .limit(20)
+                ]);
+
+                msgArea.innerHTML = "";
+                if (msgRes.error) {
+                    msgArea.innerHTML = `<div style="color:red; text-align:center; font-size:13px; padding:10px;">Error loading: ${msgRes.error.message}</div>`;
+                } else if (msgRes.data && msgRes.data.length === 0) {
+                    msgArea.innerHTML =
+                        '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Abhi koi message nahi hai. Pehla message bhejein!</div>';
+                } else if (msgRes.data) {
+                    const recent20 = msgRes.data.reverse();
+                    recent20.forEach((msg) => {
+                        roomMessagesMap[msg.id] = msg;
+                        renderOrUpdateRoomMessage(msg);
+                    });
+                }
+
+                supabaseClient
                     .from("room_visits")
                     .upsert({
                         room: currentRoom,
@@ -2331,22 +2428,12 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                         is_admin: currentUser.isAdmin,
                         is_reserved: currentUser.isReserved,
                         last_seen: new Date().toISOString(),
-                    }, { onConflict: "room,user_id" });
+                    }, { onConflict: "room,user_id" })
+                    .then();
 
-                                const { data: pastVisits, error: visitErr } = await supabaseClient
-                    .from("room_visits")
-                    .select("*")
-                    .eq("room", currentRoom)
-                    .order("last_seen", { ascending: false })
-                    .limit(20);
-
-                if (visitErr) {
-                    console.error("Room visits error:", visitErr.message);
-                }
-
-                if (pastVisits) {
+                if (visitRes.data) {
                     if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
-                    pastVisits.forEach((v) => {
+                    visitRes.data.forEach((v) => {
                         const isCurrentlyOnline = allOnlineUsers.some(
                             (u) => u.id === v.user_id && u.room === currentRoom
                         );
@@ -2360,34 +2447,8 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                             offlineAt: v.last_seen,
                         };
                     });
-                    renderActiveUsersList();
                 }
 
-                document.getElementById("current-room-title").innerText = room.name;
-                document.getElementById("typing-indicator").innerText = "";
-                const msgArea = document.getElementById("messages-area");
-                msgArea.innerHTML =
-                    '<div style="text-align:center; color:#64748b; font-size:13px;">Loading recent messages...</div>';
-                showScreen("chat-screen");
-                const { data, error } = await supabaseClient
-                    .from("messages")
-                    .select("*")
-                    .eq("room", currentRoom)
-                    .order("created_at", { ascending: false })
-                    .limit(20);
-                msgArea.innerHTML = "";
-                if (error) {
-                    msgArea.innerHTML = `<div style="color:red; text-align:center; font-size:13px; padding:10px;">Error loading: ${error.message}</div>`;
-                } else if (data && data.length === 0) {
-                    msgArea.innerHTML =
-                        '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Abhi koi message nahi hai. Pehla message bhejein!</div>';
-                } else if (data) {
-                    const recent20 = data.reverse();
-                    recent20.forEach((msg) => {
-                        roomMessagesMap[msg.id] = msg;
-                        renderOrUpdateRoomMessage(msg);
-                    });
-                }
                 if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
                 messageSubscription = supabaseClient
                     .channel("room-messages-" + currentRoom)
@@ -2410,16 +2471,20 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                     )
                     .subscribe();
             }
-            async function backToLobby() {
+
+            function backToLobby() {
+                showScreen("lobby-screen");
+                cancelRoomReply();
+                const oldSub = messageSubscription;
+                messageSubscription = null;
                 currentRoom = "";
                 currentUser.currentRoom = "lobby";
                 currentUser.isTyping = false;
-                cancelRoomReply();
                 roomMessagesMap = {};
-                await syncPresence();
-                if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
-                showScreen("lobby-screen");
+                if (oldSub) supabaseClient.removeChannel(oldSub);
+                syncPresence();
             }
+
             function setRoomReply(sender, text) {
                 activeRoomReply = { sender, text };
                 document.getElementById("room-reply-sender").innerText = "Replying to " + sender;
