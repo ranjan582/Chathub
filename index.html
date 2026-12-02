@@ -1242,7 +1242,7 @@ if (isBanned) {
             function setupPresence() {
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
               presenceChannel = supabaseClient.channel("zonexchat-online-users", {
-  {
+  
                     config: { presence: { key: currentUser.id } },
                 });
                 presenceChannel
@@ -1300,10 +1300,11 @@ if (isBanned) {
                                 roomUserHistory[u.room] &&
                                 roomUserHistory[u.room][u.id]
                             ) {
-                                roomUserHistory[u.room][u.id].isOnline = false;
-                                roomUserHistory[u.room][u.id].offlineAt = now;
-                            }
-                        });
+                           roomUserHistory[u.room][u.id].isOnline = false;
+roomUserHistory[u.room][u.id].offlineAt = now;
+}
+});
+})
                         .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
     if (payload.targetId === currentUser.id) {
         alert("⚡ Aapko Admin dwara chat se Kick kar diya gaya hai!");
