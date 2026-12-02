@@ -277,7 +277,13 @@
       });
   }
 
+  let cachedLiveUsers = [];
+  let cachedLogs = [];
+
   function renderLiveUsers(users) {
+    cachedLiveUsers = users || [];
+    populateBanDropdown(cachedLogs, cachedLiveUsers);
+
     const container = document.getElementById('online-users-container');
     if (users.length === 0) {
       container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Abhi koi user online nahi hai.</p>';
@@ -360,13 +366,18 @@
       }
     });
 
-    selectEl.innerHTML = '<option value="">-- User Chunein (No Typing Mistake) --</option>';
-    uniqueUsers.forEach((info, key) => {
-      const opt = document.createElement('option');
-      opt.value = `${info.name}|||${info.ip}`;
-      opt.innerText = `${info.status} ${info.name} (IP: ${info.ip})`;
-      selectEl.appendChild(opt);
-    });
+        if (uniqueUsers.size === 0) {
+      selectEl.innerHTML = '<option value="">-- Abhi Koi User Available Nahi Hai --</option>';
+    } else {
+      selectEl.innerHTML = '<option value="">-- User Chunein (No Typing Mistake) --</option>';
+      uniqueUsers.forEach((info, key) => {
+        const opt = document.createElement('option');
+        opt.value = `${info.name}|||${info.ip}`;
+        opt.innerText = `${info.status} ${info.name} (IP: ${info.ip})`;
+        selectEl.appendChild(opt);
+      });
+    }
+
     if (currentVal) selectEl.value = currentVal;
   }
 
@@ -532,7 +543,10 @@
       </div>
     `).join('');
   }
-  function renderLogsData(data) {
+   function renderLogsData(data) {
+    cachedLogs = data || [];
+    populateBanDropdown(cachedLogs, cachedLiveUsers);
+
     const container = document.getElementById('logs-container');
     if (data.length === 0) {
       container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Abhi koi activity log nahi hai.</p>';
