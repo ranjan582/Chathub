@@ -3,7 +3,8 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-        <title>Chathub - Real-Time Live Chat</title>
+        <title>ZonexChat - Real-Time Live Chat</title>
+
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
         <style>
             :root {
@@ -685,7 +686,7 @@
             <!-- LOGIN SCREEN -->
             <div id="login-screen" class="screen active">
                 <div class="login-box">
-                    <div class="brand-title">Chathub</div>
+                    <div class="brand-title">Zonexchat</div>
                     <div class="subtitle">Apna Nickname aur Avatar chuno aur shuru ho jao!</div>
                     <div class="input-group">
                         <label>Apna Nickname Likhein *</label>
@@ -1048,6 +1049,18 @@
                 loginBtn.innerText = "Checking...";
                 try {
                     const normalizedName = nameInput.toLowerCase();
+                    const { data: isBanned } = await supabaseClient
+    .from("blocked_users")
+    .select("*")
+    .eq("username", normalizedName)
+    .maybeSingle();
+if (isBanned) {
+    alert(`🚫 Aapko Admin dwara ban kiya gaya hai! Reason: ${isBanned.reason}`);
+    loginBtn.disabled = false;
+    loginBtn.innerText = "Enter Chat";
+    return;
+}
+
                     const { data: existingUser, error: fetchErr } = await supabaseClient
                         .from("reserved_users")
                         .select("*")
@@ -1228,13 +1241,15 @@
             }
             function setupPresence() {
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
-                presenceChannel = supabaseClient.channel("chathub-online-users", {
+              presenceChannel = supabaseClient.channel("zonexchat-online-users", {
+  {
                     config: { presence: { key: currentUser.id } },
                 });
                 presenceChannel
                     .on("presence", { event: "sync" }, () => {
                         const state = presenceChannel.presenceState();
-                        const users = Object.values(state).flat();
+                        const users = Object.values(state).flat().filter(u => !u.isMonitor);
+
                         allOnlineUsers = users;
                         updateRoomUserTracking(users);
                         document.getElementById("total-online-text").innerText = `${users.length} real user(s) online`;
@@ -1289,10 +1304,13 @@
                                 roomUserHistory[u.room][u.id].offlineAt = now;
                             }
                         });
-                        if (document.getElementById("active-users-modal").classList.contains("active")) {
-                            renderActiveUsersList();
-                        }
-                    })
+                        .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
+    if (payload.targetId === currentUser.id) {
+        alert("⚡ Aapko Admin dwara chat se Kick kar diya gaya hai!");
+        logout();
+    }
+})
+
                     .subscribe(async (status) => {
                         if (status === "SUBSCRIBED") {
                             await syncPresence();
