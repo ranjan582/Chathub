@@ -173,11 +173,12 @@
   </div>
 
 <script>
-  const SUPABASE_URL = 'https://rcultukeifsrngazgezk.supabase.co';
+    const SUPABASE_URL = 'https://supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let presenceChannel = null;
+  let adminCreds = { username: '', hash: '' };
 
   async function hashPassword(password) {
     const msgBuffer = new TextEncoder().encode(password);
@@ -201,36 +202,35 @@
     btn.disabled = true;
     btn.innerText = 'Verifying...';
 
-    const { data, error } = await supabaseClient
-      .from('reserved_users')
-      .select('*')
-      .eq('username', username)
-      .eq('is_admin', true)
-      .maybeSingle();
-
-    if (error || !data) {
-      errEl.innerText = 'Admin account nahi mila!';
-      btn.disabled = false;
-      btn.innerText = 'Unlock Panel';
-      return;
-    }
-
     const hashed = await hashPassword(password);
-    if (hashed !== data.password_hash) {
-      errEl.innerText = '❌ Galat Admin Password!';
+    const { data, error } = await supabaseClient.rpc('admin_verify_and_fetch', {
+      p_admin_user: username,
+      p_admin_hash: hashed
+    });
+
+    if (error || !data || !data.success) {
+      errEl.innerText = '❌ Galat Admin Username ya Password!';
       btn.disabled = false;
       btn.innerText = 'Unlock Panel';
       return;
     }
 
+    adminCreds = { username, hash: hashed };
     document.getElementById('admin-login-screen').style.display = 'none';
     document.getElementById('admin-dashboard').style.display = 'block';
-    initAdminMonitor();
+    
+    renderReportsData(data.reports);
+    renderBlockedData(data.blocked);
+    renderLogsData(data.logs);
+    connectLivePresence();
   }
 
   function adminLogout() {
     if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+    adminCreds = { username: '', hash: '' };
     document.getElementById('admin-pass').value = '';
+    document.getElementById('admin-login-btn').disabled = false;
+    document.getElementById('admin-login-btn').innerText = 'Unlock Panel';
     document.getElementById('admin-dashboard').style.display = 'none';
     document.getElementById('admin-login-screen').style.display = 'flex';
   }
@@ -242,23 +242,9 @@
     btnEl.classList.add('active');
   }
 
-  function initAdminMonitor() {
-    connectLivePresence();
-    refreshAllData();
-
-    supabaseClient.channel('admin-reports-watch')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reports' }, () => {
-        loadReports();
-      })
-      .subscribe();
-  }
-
   function connectLivePresence() {
     if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
-
- presenceChannel = supabaseClient.channel('ZonexChat-online-users', {
-
-
+    presenceChannel = supabaseClient.channel('ZonexChat-online-users', {
       config: { presence: { key: 'admin_monitor_' + Date.now() } }
     });
 
@@ -312,14 +298,15 @@
       payload: { targetId: userId, targetName: userName }
     });
 
-    await supabaseClient.from('user_logs').insert([{
-      username: userName,
-      action: 'Kicked by Admin 👑',
-      room: 'admin-panel'
-    }]);
+    await supabaseClient.rpc('admin_perform_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action_type: 'KICK_LOG',
+      p_target: userName
+    });
 
     alert(`⚡ "${userName}" ko kick signal bhej diya gaya hai!`);
-    loadLogs();
+    refreshAllData();
   }
 
   async function banFromLive(userName, userId) {
@@ -342,70 +329,59 @@
   }
 
   async function blockUsernameInDb(username, reason) {
-    const cleanName = username.toLowerCase();
-    const { error } = await supabaseClient.from('blocked_users').upsert([{
-      username: cleanName,
-      reason: reason
-    }], { onConflict: 'username' });
+    const { data: ok } = await supabaseClient.rpc('admin_perform_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action_type: 'BAN',
+      p_target: username,
+      p_reason: reason
+    });
 
-    if (error) {
-      alert('Error blocking user: ' + error.message);
-    } else {
-      await supabaseClient.from('user_logs').insert([{
-        username: cleanName,
-        action: `Globally Banned (${reason})`,
-        room: 'admin-panel'
-      }]);
-      loadBlockedUsers();
-      loadLogs();
-    }
+    if (!ok) alert('Error blocking user!');
+    else refreshAllData();
   }
 
   async function unblockUser(username) {
     if (!confirm(`Kya aap "${username}" ko Unblock karna chahte hain?`)) return;
 
-    const { error } = await supabaseClient
-      .from('blocked_users')
-      .delete()
-      .eq('username', username);
+    await supabaseClient.rpc('admin_perform_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action_type: 'UNBLOCK',
+      p_target: username
+    });
+    refreshAllData();
+  }
 
-    if (!error) {
-      await supabaseClient.from('user_logs').insert([{
-        username: username,
-        action: 'Unbanned by Admin 👑',
-        room: 'admin-panel'
-      }]);
-      loadBlockedUsers();
-      loadLogs();
-    }
+  async function deleteReport(id) {
+    await supabaseClient.rpc('admin_perform_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action_type: 'DISMISS_REPORT',
+      p_target: String(id)
+    });
+    refreshAllData();
   }
 
   async function refreshAllData() {
-    loadReports();
-    loadBlockedUsers();
-    loadLogs();
+    const { data } = await supabaseClient.rpc('admin_verify_and_fetch', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash
+    });
+    if (data && data.success) {
+      renderReportsData(data.reports);
+      renderBlockedData(data.blocked);
+      renderLogsData(data.logs);
+    }
   }
 
-  async function loadReports() {
-    const { data, error } = await supabaseClient
-      .from('reports')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
+  function renderReportsData(data) {
     const container = document.getElementById('reports-container');
-    if (error || !data) {
-      container.innerHTML = '<p style="color: var(--muted);">Reports load nahi ho payi.</p>';
-      return;
-    }
-
     document.getElementById('stat-reports').innerText = data.length;
-
     if (data.length === 0) {
       container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Abhi tak koi report nahi aayi hai.</p>';
       return;
     }
-
     container.innerHTML = data.map(r => `
       <div class="list-item" style="align-items: flex-start;">
         <div style="flex: 1;">
@@ -425,27 +401,13 @@
     `).join('');
   }
 
-  async function deleteReport(id) {
-    await supabaseClient.from('reports').delete().eq('id', id);
-    loadReports();
-  }
-
-  async function loadBlockedUsers() {
-    const { data, error } = await supabaseClient
-      .from('blocked_users')
-      .select('*')
-      .order('blocked_at', { ascending: false });
-
+  function renderBlockedData(data) {
     const container = document.getElementById('blocked-users-container');
-    if (error || !data) return;
-
     document.getElementById('stat-blocked').innerText = data.length;
-
     if (data.length === 0) {
       container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Koi bhi user globally blocked nahi hai.</p>';
       return;
     }
-
     container.innerHTML = data.map(b => `
       <div class="list-item">
         <div>
@@ -456,17 +418,8 @@
       </div>
     `).join('');
   }
-
-  async function loadLogs() {
-    const { data, error } = await supabaseClient
-      .from('user_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
+  function renderLogsData(data) {
     const container = document.getElementById('logs-container');
-    if (error || !data) return;
-
     if (data.length === 0) {
       container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Abhi koi activity log nahi hai.</p>';
       return;
@@ -478,7 +431,7 @@
           <b>${escapeHtml(l.username)}</b> — <span style="color: #38bdf8;">${escapeHtml(l.action)}</span>
           ${l.room ? `<span class="badge badge-room">${escapeHtml(l.room)}</span>` : ''}
         </div>
-        <div style="font-size: 11px; color: var(--muted);">${new Date(l.created_at).toLocaleTimeString()}</div>
+        <div style="font-size: 11px; color: var(--muted);">${l.ip_address ? `IP: ${l.ip_address} • ` : ''}${new Date(l.created_at).toLocaleTimeString()}</div>
       </div>
     `).join('');
   }
@@ -489,6 +442,8 @@
     div.textContent = text;
     return div.innerHTML;
   }
+
+
 </script>
 
 </body>
