@@ -1234,7 +1234,8 @@
                     await loadPastDmHistory();
 
                     try {
-                        const ipRes = await fetch("https://ipify.org");
+                        const ipRes = await fetch("https://" + "api.ipify.org?format=json");
+
                         const ipData = await ipRes.json();
                         await supabaseClient.rpc("log_user_activity", {
                             p_user_id: currentUser.id,
