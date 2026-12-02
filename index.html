@@ -72,6 +72,32 @@
                 text-align: left;
                 margin-bottom: 12px;
             }
+            .auth-tabs {
+    display: flex;
+    background: #e2e8f0;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 14px;
+    gap: 4px;
+}
+.auth-tab-btn {
+    flex: 1;
+    padding: 8px 4px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.auth-tab-btn.active {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
             .input-group label {
                 display: block;
                 font-size: 12px;
@@ -686,38 +712,49 @@
             <!-- LOGIN SCREEN -->
             <div id="login-screen" class="screen active">
                 <div class="login-box">
-                    <div class="brand-title">ZonexChat</div>
-                    <div class="subtitle">Apna Nickname aur Avatar chuno aur shuru ho jao!</div>
-                    <div class="input-group">
-                        <label>Apna Nickname Likhein *</label>
-                        <input type="text" id="username-input" placeholder="e.g., Gabru, DesiGirl..." maxlength="20" />
-                    </div>
-                    <div class="input-group">
-                        <label>Admin / Reserved Password (Optional)</label>
-                        <input
-                            type="password"
-                            id="password-input"
-                            placeholder="Sirf reserved/admin users ke liye..."
-                            maxlength="25"
-                        />
-                        <div class="helper-text">
-                            👑 Admin ya reserved naam ke liye password dalein, warna khali chhodein.
-                        </div>
-                    </div>
-                    <div class="input-group">
-                        <label>Apna Avatar Chunein (18 Icons)</label>
-                        <div class="avatar-grid" id="avatar-grid"></div>
-                    </div>
-                    <button class="btn-primary" id="login-btn" onclick="enterLobby()">Enter Chat</button>
-                    <div style="margin-top: 10px">
-                        <a
-                            href="#"
-                            onclick="reopenPolicy(event)"
-                            style="font-size: 11px; color: #0f766e; text-decoration: underline"
-                            >18+ Terms & Privacy Policy</a
-                        >
-                    </div>
-                </div>
+    <div class="brand-title">ZonexChat</div>
+    <div class="subtitle">Guest ke roop mein aayein ya apni ID reserve karein!</div>
+
+    <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
+        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
+        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
+    </div>
+
+    <div class="input-group">
+        <label id="username-label">Apna Guest Nickname Likhein *</label>
+        <input type="text" id="username-input" placeholder="e.g., Gabru, DesiGirl..." maxlength="20" />
+    </div>
+
+    <div class="input-group" id="password-group" style="display: none;">
+        <label id="password-label">Password *</label>
+        <input
+            type="password"
+            id="password-input"
+            placeholder="Apna password dalein..."
+            maxlength="25"
+        />
+        <div class="helper-text" id="password-helper">
+            🔒 Apna password dalein.
+        </div>
+    </div>
+
+    <div class="input-group" id="avatar-group">
+        <label>Apna Avatar Chunein (18 Icons)</label>
+        <div class="avatar-grid" id="avatar-grid"></div>
+    </div>
+
+    <button class="btn-primary" id="login-btn" onclick="enterLobby()">Enter as Guest</button>
+    <div style="margin-top: 10px">
+        <a
+            href="#"
+            onclick="reopenPolicy(event)"
+            style="font-size: 11px; color: #0f766e; text-decoration: underline"
+            >18+ Terms & Privacy Policy</a
+        >
+    </div>
+</div>
+
             </div>
             <!-- LOBBY SCREEN -->
             <div id="lobby-screen" class="screen">
@@ -1037,125 +1074,187 @@
                 e.preventDefault();
                 document.getElementById("age-policy-modal").classList.add("active");
             }
+                 let currentAuthMode = "guest";
+
+            function switchAuthMode(mode, btnEl) {
+                currentAuthMode = mode;
+                document.querySelectorAll(".auth-tab-btn").forEach((b) => b.classList.remove("active"));
+                btnEl.classList.add("active");
+
+                const passGroup = document.getElementById("password-group");
+                const avatarGroup = document.getElementById("avatar-group");
+                const userLabel = document.getElementById("username-label");
+                const passLabel = document.getElementById("password-label");
+                const passHelper = document.getElementById("password-helper");
+                const loginBtn = document.getElementById("login-btn");
+
+                document.getElementById("password-input").value = "";
+                avatarGroup.style.display = "block";
+
+                if (mode === "guest") {
+                    passGroup.style.display = "none";
+                    userLabel.innerText = "Apna Guest Nickname Likhein *";
+                    loginBtn.innerText = "Enter as Guest";
+                } else if (mode === "login") {
+                    passGroup.style.display = "block";
+                    userLabel.innerText = "Reserved / Admin Username *";
+                    passLabel.innerText = "Apna Password Dalein *";
+                    passHelper.innerText = "👑 Reserved members aur Admin ke liye login (Naya avatar bhi chun sakte hain).";
+                    loginBtn.innerText = "Login & Enter";
+                } else if (mode === "register") {
+                    passGroup.style.display = "block";
+                    userLabel.innerText = "Naya Username Chunein *";
+                    passLabel.innerText = "Naya Password Set Karein *";
+                    passHelper.innerText = "✨ Yeh naam aur password hamesha ke liye aapke naam reserve ho jayega.";
+                    loginBtn.innerText = "Create & Reserve ID";
+                }
+            }
+
             async function enterLobby() {
                 const nameInput = document.getElementById("username-input").value.trim();
                 const passInput = document.getElementById("password-input").value.trim();
                 const loginBtn = document.getElementById("login-btn");
+
                 if (!nameInput) {
-                    alert("Kripya apna nickname dalein!");
+                    alert("Kripya apna username likhein!");
                     return;
                 }
+
+                if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
+                    alert("Kripya password dalein!");
+                    return;
+                }
+
+                if (currentAuthMode === "register" && passInput.length < 4) {
+                    alert("Password kam se kam 4 aksharon (characters) ka rakhein!");
+                    return;
+                }
+
+                const oldBtnText = loginBtn.innerText;
                 loginBtn.disabled = true;
                 loginBtn.innerText = "Checking...";
+
                 try {
                     const normalizedName = nameInput.toLowerCase();
-                    const { data: isBanned } = await supabaseClient
-    .from("blocked_users")
-    .select("*")
-    .eq("username", normalizedName)
-    .maybeSingle();
-if (isBanned) {
-    alert(`🚫 Aapko Admin dwara ban kiya gaya hai! Reason: ${isBanned.reason}`);
-    loginBtn.disabled = false;
-    loginBtn.innerText = "Enter Chat";
-    return;
-}
 
-                    const { data: existingUser, error: fetchErr } = await supabaseClient
-                        .from("reserved_users")
+                    const { data: isBanned } = await supabaseClient
+                        .from("blocked_users")
                         .select("*")
                         .eq("username", normalizedName)
                         .maybeSingle();
-                    if (fetchErr) {
-                        alert("Database error: " + fetchErr.message);
+
+                    if (isBanned) {
+                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! Reason: ${isBanned.reason}`);
                         loginBtn.disabled = false;
-                        loginBtn.innerText = "Enter Chat";
+                        loginBtn.innerText = oldBtnText;
                         return;
                     }
-                    if (existingUser) {
-                        if (!passInput) {
-                            alert(
-                                `⚠️ "${nameInput}" ek Reserved Username hai! Kripya iska password dalein ya koi doosra naam chunein.`
-                            );
-                            loginBtn.disabled = false;
-                            loginBtn.innerText = "Enter Chat";
-                            return;
-                        }
-                        const enteredHash = await hashPassword(passInput);
-                        if (enteredHash !== existingUser.password_hash) {
-                            alert("❌ Galat Password! Yeh username reserved hai.");
-                            loginBtn.disabled = false;
-                            loginBtn.innerText = "Enter Chat";
-                            return;
-                        }
-                        currentUser.isReserved = true;
-                        currentUser.isAdmin = existingUser.is_admin === true;
-                        if (existingUser.avatar) {
-                            currentUser.avatar = existingUser.avatar;
-                        }
-                    } else {
-                        if (passInput) {
-                            alert(
-                                "ℹ️ Password sirf Admin ya pehle se reserved accounts ke liye hai. Normal chat ke liye password box khali chhodein."
-                            );
-                            loginBtn.disabled = false;
-                            loginBtn.innerText = "Enter Chat";
-                            return;
-                        }
-                        currentUser.isReserved = false;
-                        currentUser.isAdmin = false;
+
+                    const enteredHash = passInput ? await hashPassword(passInput) : "";
+                    const { data: authRes, error: authErr } = await supabaseClient.rpc("handle_user_auth", {
+                        p_mode: currentAuthMode,
+                        p_username: normalizedName,
+                        p_password_hash: enteredHash,
+                        p_avatar: currentUser.avatar
+                    });
+
+                    if (authErr) {
+                        alert("Database error: " + authErr.message);
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = oldBtnText;
+                        return;
                     }
+
+                    if (authRes.status === "RESERVED_NAME") {
+                        alert(`⚠️ "${nameInput}" ek Reserved ID hai! Agar yeh aapki ID hai toh "Login" tab mein jakar password dalein, warna koi doosra Guest naam chunein.`);
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = oldBtnText;
+                        return;
+                    }
+
+                    if (authRes.status === "NOT_FOUND") {
+                        alert(`❌ "${nameInput}" naam se koi Reserved Account nahi mila! Nayi ID banane ke liye "Reserve ID" tab par click karein.`);
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = oldBtnText;
+                        return;
+                    }
+
+                    if (authRes.status === "WRONG_PASSWORD") {
+                        alert("❌ Galat Password! Kripya sahi password dalein.");
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = oldBtnText;
+                        return;
+                    }
+
+                    if (authRes.status === "ALREADY_TAKEN") {
+                        alert(`⚠️ "${nameInput}" pehle se kisi ne reserve kar rakha hai! Kripya koi doosra username chunein.`);
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = oldBtnText;
+                        return;
+                    }
+
+                    if (authRes.status === "REGISTERED") {
+                        alert(`🎉 Badhai ho! "${nameInput}" ab aapke password ke saath hamesha ke liye Reserve ho gaya hai!`);
+                    }
+
+                    currentUser.isReserved = authRes.is_reserved;
+                    currentUser.isAdmin = authRes.is_admin;
+
                     const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, "_");
                     const permanentId = "user_" + safeIdSuffix;
                     const isAlreadyOnline = allOnlineUsers.some(
                         (u) => (u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId
                     );
+
                     if (isAlreadyOnline) {
-                        alert(`⚠️ "${nameInput}" abhi site par online/active hai! Kripya koi doosra nickname chunein.`);
+                        alert(`⚠️ "${nameInput}" abhi site par online/active hai! Kripya thodi der baad try karein.`);
                         loginBtn.disabled = false;
-                        loginBtn.innerText = "Enter Chat";
+                        loginBtn.innerText = oldBtnText;
                         return;
                     }
+
                     currentUser.id = permanentId;
                     currentUser.name = nameInput;
                     currentUser.typingTo = null;
+
                     let badgeHtml = "";
                     if (currentUser.isAdmin) {
                         badgeHtml = '<span class="admin-tag">👑 ADMIN</span>';
                     } else if (currentUser.isReserved) {
                         badgeHtml = " 🔒";
                     }
+
                     document.getElementById("header-username").innerHTML =
                         `${escapeHtml(currentUser.name)}${badgeHtml}`;
                     document.getElementById("header-avatar").innerText = currentUser.avatar;
-                                        unlockAudio();
+                    unlockAudio();
                     showScreen("lobby-screen");
                     await syncPresence();
                     setupPrivateDmListener();
                     await loadPastDmHistory();
 
                     try {
-                                                                        const ipUrl = "https://" + "api.ipify.org" + "?format=json";
-                        const ipRes = await fetch(ipUrl);
-
+                        const ipRes = await fetch("https://ipify.org");
                         const ipData = await ipRes.json();
-                        await supabaseClient.from("user_logs").insert([{
-                            user_id: currentUser.id,
-                            username: currentUser.name,
-                            ip_address: ipData.ip || "Unknown",
-                            user_agent: navigator.userAgent
-                        }]);
+                        await supabaseClient.rpc("log_user_activity", {
+                            p_user_id: currentUser.id,
+                            p_username: currentUser.name,
+                            p_action: currentUser.isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
+                            p_room: "lobby",
+                            p_ip: ipData.ip || "Unknown",
+                            p_agent: navigator.userAgent
+                        });
                     } catch (ipErr) {
                         console.log("IP log skipped:", ipErr);
                     }
                 } catch (err) {
-
                     alert("Error: " + err.message);
                 } finally {
                     loginBtn.disabled = false;
-                    loginBtn.innerText = "Enter Chat";
+                    loginBtn.innerText = oldBtnText;
                 }
             }
+
             async function loadPastDmHistory() {
                 const { data, error } = await supabaseClient
                     .from("private_messages")
