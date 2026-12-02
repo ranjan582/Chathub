@@ -1042,15 +1042,24 @@
             let dmTypingTimeout = null;
             let allOnlineUsers = [];
             let roomUserHistory = {};
-            let blockedDmUserIds = JSON.parse(localStorage.getItem("zonex_blocked_dms") || "[]");
+            let blockedDmUserIds = [];
+
+async function loadBlockedUsersFromDB() {
+    if (!currentUser.id) return;
+    const { data, error } = await supabaseClient
+        .from("user_blocks")
+        .select("blocked_id")
+        .eq("blocker_id", currentUser.id);
+    if (!error && data) {
+        blockedDmUserIds = data.map((row) => row.blocked_id);
+        syncPresence();
+    }
+}
 
 function isDmUserBlocked(userId) {
     return blockedDmUserIds.includes(userId);
 }
 
-function saveBlockedDmList() {
-    localStorage.setItem("zonex_blocked_dms", JSON.stringify(blockedDmUserIds));
-}
 
 function isBlockedByPartner(partnerId) {
     const partnerObj = allOnlineUsers.find((u) => u.id === partnerId);
@@ -1085,23 +1094,33 @@ function updateDmBlockUI() {
     }
 }
 
-function toggleBlockDmPartner() {
+async function toggleBlockDmPartner() {
     if (!activeDmPartner) return;
     const partnerId = activeDmPartner.id;
     const partnerName = activeDmPartner.name;
 
     if (isDmUserBlocked(partnerId)) {
         if (!confirm(`Kya aap "${partnerName}" ko Unblock karna chahte hain?`)) return;
-        blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
-        saveBlockedDmList();
-        syncPresence();
-        updateDmBlockUI();
+        const { error } = await supabaseClient
+            .from("user_blocks")
+            .delete()
+            .eq("blocker_id", currentUser.id)
+            .eq("blocked_id", partnerId);
+        if (!error) {
+            blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
+            syncPresence();
+            updateDmBlockUI();
+        }
     } else {
         if (!confirm(`Kya aap "${partnerName}" ko DM se Block karna chahte hain? Woh aapko message nahi bhej payega.`)) return;
-        blockedDmUserIds.push(partnerId);
-        saveBlockedDmList();
-        syncPresence();
-        updateDmBlockUI();
+        const { error } = await supabaseClient
+            .from("user_blocks")
+            .upsert([{ blocker_id: currentUser.id, blocked_id: partnerId }], { onConflict: "blocker_id,blocked_id" });
+        if (!error) {
+            blockedDmUserIds.push(partnerId);
+            syncPresence();
+            updateDmBlockUI();
+        }
     }
 }
 
@@ -1395,9 +1414,11 @@ function toggleBlockDmPartner() {
                     document.getElementById("header-avatar").innerText = currentUser.avatar;
                     unlockAudio();
                     showScreen("lobby-screen");
-                    await syncPresence();
+                                        await syncPresence();
                     setupPrivateDmListener();
                     await loadPastDmHistory();
+                    await loadBlockedUsersFromDB();
+
 
                     try {
                         const ipRes = await fetch("https://" + "api.ipify.org?format=json");
@@ -1475,7 +1496,7 @@ function toggleBlockDmPartner() {
                     roomList.appendChild(card);
                 });
             }
-            function updateRoomUserTracking(users) {
+                        function updateRoomUserTracking(users) {
                 const now = new Date().toISOString();
                 const activeByRoom = {};
                 rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
@@ -1483,6 +1504,7 @@ function toggleBlockDmPartner() {
                     if (u.room && u.room !== "lobby") {
                         if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
                         activeByRoom[u.room].add(u.id);
+                        const existing = roomUserHistory[u.room][u.id];
                         roomUserHistory[u.room][u.id] = {
                             id: u.id,
                             name: u.name,
@@ -1490,7 +1512,7 @@ function toggleBlockDmPartner() {
                             isAdmin: u.isAdmin,
                             isReserved: u.isReserved,
                             isOnline: true,
-                            offlineAt: null,
+                            offlineAt: existing ? existing.offlineAt : now,
                         };
                     }
                 });
@@ -1505,6 +1527,7 @@ function toggleBlockDmPartner() {
                     }
                 }
             }
+
             function setupPresence() {
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
               presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
@@ -1985,12 +2008,17 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                         last_seen: new Date().toISOString(),
                     }, { onConflict: "room,user_id" });
 
-                const { data: pastVisits } = await supabaseClient
+                                const { data: pastVisits, error: visitErr } = await supabaseClient
                     .from("room_visits")
                     .select("*")
                     .eq("room", currentRoom)
                     .order("last_seen", { ascending: false })
                     .limit(20);
+
+                if (visitErr) {
+                    console.error("Room visits error:", visitErr.message);
+                }
+
                 if (pastVisits) {
                     if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
                     pastVisits.forEach((v) => {
@@ -2006,12 +2034,10 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                             isOnline: isCurrentlyOnline,
                             offlineAt: v.last_seen,
                         };
-                                     
                     });
                     renderActiveUsersList();
                 }
 
-         
                 document.getElementById("current-room-title").innerText = room.name;
                 document.getElementById("typing-indicator").innerText = "";
                 const msgArea = document.getElementById("messages-area");
