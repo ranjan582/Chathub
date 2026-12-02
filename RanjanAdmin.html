@@ -98,8 +98,9 @@
       <div style="font-size: 40px; margin-bottom: 8px;">👑</div>
       <h1>Admin Control Center</h1>
       <p>Sirf Authorized Admin ke liye. Apna password dalein.</p>
-      <input type="text" id="admin-user" value="admin" placeholder="Admin Username">
-      <input type="password" id="admin-pass" placeholder="Admin Password">
+            <input type="text" id="admin-user" value="" placeholder="Admin Username" autocomplete="off">
+      <input type="password" id="admin-pass" placeholder="Admin Password" autocomplete="new-password">
+
       <button class="btn btn-gold" id="admin-login-btn" onclick="verifyAdmin()">Unlock Panel</button>
       <p id="login-error" style="color: #ef4444; margin-top: 10px; margin-bottom: 0;"></p>
     </div>
@@ -153,17 +154,20 @@
       <div id="reports-container">Loading reports...</div>
     </div>
 
-    <!-- TAB 3: GLOBAL BLOCK / UNBLOCK -->
+        <!-- TAB 3: GLOBAL BLOCK / UNBLOCK -->
     <div id="blocked-tab" class="panel">
-      <h3 style="margin-bottom: 12px; font-size: 15px;">Kisi User ko Globally Ban Karein</h3>
+      <h3 style="margin-bottom: 12px; font-size: 15px;">Kisi User ko Globally Ban Karein (Select User + IP Ban)</h3>
       <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
-        <input type="text" id="manual-ban-user" placeholder="Username likhein (e.g., Gabru)" style="flex: 1; min-width: 180px; margin-bottom: 0;">
-        <input type="text" id="manual-ban-reason" placeholder="Ban Reason (Optional)" style="flex: 1; min-width: 180px; margin-bottom: 0;">
-        <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Block User</button>
+        <select id="manual-ban-user-select" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+          <option value="">-- User Chunein (Live / Recent) --</option>
+        </select>
+        <input type="text" id="manual-ban-reason" placeholder="Ban Reason (e.g., Abusive / Spam)" style="flex: 1; min-width: 180px; margin-bottom: 0;">
+        <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Ban User & IP</button>
       </div>
       <h4 style="margin-bottom: 10px; font-size: 13px; color: var(--muted);">Blocked Users List:</h4>
       <div id="blocked-users-container">Loading blocked users...</div>
     </div>
+
 
     <!-- TAB 4: ACTIVITY LOGS -->
     <div id="logs-tab" class="panel">
@@ -171,9 +175,19 @@
       <div id="logs-container">Loading logs...</div>
     </div>
   </div>
+<!-- ADMIN PROOF IMAGE VIEWER MODAL -->
+<div id="admin-proof-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92); z-index:9999; justify-content:center; align-items:center; padding:16px;" onclick="closeAdminProofModal()">
+  <div style="text-align:center; max-width:95%; max-height:90%;" onclick="event.stopPropagation()">
+    <img id="admin-proof-img" src="" style="max-width:100%; max-height:75vh; border-radius:10px; border:2px solid #f59e0b; box-shadow:0 4px 20px rgba(0,0,0,0.6);" />
+    <div style="margin-top:12px; display:flex; justify-content:center; gap:12px;">
+      <a id="admin-proof-download" href="" download="reported_proof.jpg" target="_blank" class="btn btn-success">⬇️ Save Proof Photo</a>
+      <button type="button" class="btn btn-danger" onclick="closeAdminProofModal()">✖ Close</button>
+    </div>
+  </div>
+</div>
 
 <script>
-    const SUPABASE_URL = "https://" + "rcultukeifsrngazgezk.supabase.co";
+ const SUPABASE_URL = "https://" + "rcultukeifsrngazgezk.supabase.co";
 
   const SUPABASE_ANON_KEY = 'sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -318,25 +332,91 @@
     await kickUser(userId, userName);
   }
 
-  async function manualGlobalBan() {
-    const userInput = document.getElementById('manual-ban-user');
-    const reasonInput = document.getElementById('manual-ban-reason');
-    const username = userInput.value.trim();
-    if (!username) return alert('Username likhein!');
+    let recentUserIpMap = {};
 
-    await blockUsernameInDb(username, reasonInput.value.trim() || 'Blocked by Admin');
-    userInput.value = '';
+  function populateBanDropdown(logs = [], liveUsers = []) {
+    const selectEl = document.getElementById('manual-ban-user-select');
+    if (!selectEl) return;
+    const currentVal = selectEl.value;
+    const uniqueUsers = new Map();
+
+    // Live users ko add karein
+    liveUsers.forEach(u => {
+      if (!u.isAdmin && u.name) {
+        uniqueUsers.set(u.name.toLowerCase(), { name: u.name, ip: recentUserIpMap[u.name.toLowerCase()] || 'Unknown', status: '🟢 Online' });
+      }
+    });
+
+    // Activity logs se recent users aur unka IP nikalein
+    logs.forEach(l => {
+      if (l.username) {
+        const key = l.username.toLowerCase();
+        if (l.ip_address && l.ip_address !== 'Unknown') {
+          recentUserIpMap[key] = l.ip_address;
+        }
+        if (!uniqueUsers.has(key)) {
+          uniqueUsers.set(key, { name: l.username, ip: recentUserIpMap[key] || 'Unknown', status: '⚫ Recent' });
+        }
+      }
+    });
+
+    selectEl.innerHTML = '<option value="">-- User Chunein (No Typing Mistake) --</option>';
+    uniqueUsers.forEach((info, key) => {
+      const opt = document.createElement('option');
+      opt.value = `${info.name}|||${info.ip}`;
+      opt.innerText = `${info.status} ${info.name} (IP: ${info.ip})`;
+      selectEl.appendChild(opt);
+    });
+    if (currentVal) selectEl.value = currentVal;
+  }
+
+  async function manualGlobalBan() {
+    const selectEl = document.getElementById('manual-ban-user-select');
+    const reasonInput = document.getElementById('manual-ban-reason');
+    if (!selectEl.value) return alert('Kripya list mein se pehle koi User chunein!');
+
+    const [username, userIp] = selectEl.value.split('|||');
+    const reason = reasonInput.value.trim() || 'Blocked by Admin';
+
+    if (!confirm(`Kya aap "${username}" (IP: ${userIp}) ko hamesha ke liye Ban karna chahte hain?`)) return;
+
+    await blockUsernameInDb(username, reason, userIp);
+    selectEl.value = '';
     reasonInput.value = '';
   }
 
-  async function blockUsernameInDb(username, reason) {
+  async function blockUsernameInDb(username, reason, explicitIp = null) {
+        const cleanName = username.trim().toLowerCase();
+    let targetIp = explicitIp || recentUserIpMap[cleanName] || 'Unknown';
+
+    if (targetIp === 'Unknown') {
+      const { data: logMatch } = await supabaseClient
+        .from('activity_logs')
+        .select('ip_address')
+        .ilike('username', cleanName)
+        .neq('ip_address', 'Unknown')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (logMatch && logMatch.ip_address) targetIp = logMatch.ip_address;
+    }
+
+
     const { data: ok } = await supabaseClient.rpc('admin_perform_action', {
       p_admin_user: adminCreds.username,
       p_admin_hash: adminCreds.hash,
       p_action_type: 'BAN',
-      p_target: username,
+      p_target: cleanName,
       p_reason: reason
     });
+
+    // IP Address ko bhi database mein save karna taaki naye naam se bhi na aa sake
+    if (targetIp && targetIp !== 'Unknown') {
+      await supabaseClient
+        .from('blocked_users')
+        .update({ ip_address: targetIp })
+        .eq('username', cleanName);
+    }
 
     if (!ok) alert('Error blocking user!');
     else refreshAllData();
@@ -376,6 +456,39 @@
     }
   }
 
+    function openAdminProofModal(url) {
+    document.getElementById('admin-proof-img').src = url;
+    document.getElementById('admin-proof-download').href = url;
+    document.getElementById('admin-proof-modal').style.display = 'flex';
+  }
+
+  function closeAdminProofModal() {
+    document.getElementById('admin-proof-modal').style.display = 'none';
+  }
+
+  function formatProofItems(proofText) {
+    if (!proofText) return '';
+    const items = proofText.split(' || ');
+    return items.map(item => {
+      const urlMatch = item.match(/(https?:\/\/[^\s]+)/);
+      if (urlMatch && (item.includes('Photo]:') || item.includes('IMAGE_PROOF:'))) {
+        const cleanUrl = escapeHtml(urlMatch[0]);
+        const labelText = escapeHtml(item.replace(urlMatch[0], '').replace('IMAGE_PROOF:', '').trim());
+        return `
+          <div style="margin-top:6px; padding:6px; background:#0f172a; border-radius:6px; border:1px solid #334155;">
+            <div style="font-size:11px; color:#38bdf8; margin-bottom:4px;">🖼️ ${labelText || 'Reported Photo'}</div>
+            <img src="${cleanUrl}" onclick="openAdminProofModal('${cleanUrl}')" style="max-width:140px; max-height:140px; border-radius:6px; cursor:pointer; display:block; border:1px solid #475569;" onerror="this.outerHTML='<span style=\\'color:#94a3b8; font-size:11px;\\'>⏳ Photo expired (24h limit)</span>'" />
+            <div style="margin-top:5px; display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" style="background:#0f766e; color:white;" onclick="openAdminProofModal('${cleanUrl}')">🔍 View</button>
+              <a href="${cleanUrl}" download="proof_photo.jpg" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none;">⬇️ Save</a>
+            </div>
+          </div>
+        `;
+      }
+      return `<div style="padding:3px 0; border-bottom:1px dashed #334155;">• ${escapeHtml(item)}</div>`;
+    }).join('');
+  }
+
   function renderReportsData(data) {
     const container = document.getElementById('reports-container');
     document.getElementById('stat-reports').innerText = data.length;
@@ -385,13 +498,13 @@
     }
     container.innerHTML = data.map(r => `
       <div class="list-item" style="align-items: flex-start;">
-        <div style="flex: 1;">
+        <div style="flex: 1; min-width: 240px;">
           <div style="font-size: 14px; font-weight: 700;">
             🚨 Reported: <span style="color: #ef4444;">${escapeHtml(r.reported_user)}</span>
             <span style="font-size: 11px; color: var(--muted); font-weight: 400;">(by ${escapeHtml(r.reporter_name)} in ${escapeHtml(r.room || 'Chat')})</span>
           </div>
           <div style="font-size: 12px; color: #fbbf24; margin-top: 3px;">Reason: <b>${escapeHtml(r.reason)}</b></div>
-          ${r.message_proof ? `<div class="proof-box">Message Proof: "${escapeHtml(r.message_proof)}"</div>` : ''}
+          ${r.message_proof ? `<div class="proof-box"><div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">Selected Proofs:</div>${formatProofItems(r.message_proof)}</div>` : ''}
           <div style="font-size: 10px; color: var(--muted); margin-top: 5px;">${new Date(r.created_at).toLocaleString()}</div>
         </div>
         <div style="display: flex; gap: 6px;">
