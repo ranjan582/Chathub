@@ -686,7 +686,7 @@
             <!-- LOGIN SCREEN -->
             <div id="login-screen" class="screen active">
                 <div class="login-box">
-                    <div class="brand-title">Zonexchat</div>
+                    <div class="brand-title">ZonexChat</div>
                     <div class="subtitle">Apna Nickname aur Avatar chuno aur shuru ho jao!</div>
                     <div class="input-group">
                         <label>Apna Nickname Likhein *</label>
@@ -1241,7 +1241,7 @@ if (isBanned) {
             }
             function setupPresence() {
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
-              presenceChannel = supabaseClient.channel("zonexchat-online-users", {
+              presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
   
                     config: { presence: { key: currentUser.id } },
                 });
