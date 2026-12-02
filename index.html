@@ -654,6 +654,29 @@
             .policy-box li {
                 margin-bottom: 6px;
             }
+            .btn-block-dm {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn-block-dm.unblock {
+    background: #22c55e;
+}
+.dm-blocked-banner {
+    background: #fee2e2;
+    color: #b91c1c;
+    text-align: center;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-top: 1px solid #fca5a5;
+}
+
         </style>
     </head>
     <body oncontextmenu="return false;" onclick="closeAllEmojiPickers()">
@@ -781,7 +804,9 @@
                         <button class="icon-btn" onclick="openDmInbox()">
                             📩 <span class="badge-count" id="lobby-dm-badge" style="display: none">0</span>
                         </button>
-                        <button class="btn-sm" onclick="logout()">Logout</button>
+                        
+<button class="btn-sm" onclick="logout()">Logout</button>
+
                     </div>
                 </div>
                 <div class="room-list" id="room-list"></div>
@@ -881,7 +906,13 @@
                                 </div>
                             </div>
                         </div>
-                        <button class="btn-sm" onclick="closePrivateChat()">✖</button>
+                       <div style="display: flex; align-items: center; gap: 6px;">
+    <button type="button" class="btn-block-dm" style="background: #f59e0b;" onclick="reportDmPartner()">🚩 Report</button>
+    <button type="button" class="btn-block-dm" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner()">🚫 Block</button>
+    <button class="btn-sm" onclick="closePrivateChat()">✖</button>
+</div>
+
+
                     </div>
                     <div class="messages-area" id="dm-messages-area"></div>
                     <!-- DM REPLY PREVIEW BAR -->
@@ -912,7 +943,11 @@
                             ✖
                         </button>
                     </div>
-                    <form class="chat-input-area" onsubmit="sendPrivateMessage(event)">
+                    <div id="dm-blocked-notice" class="dm-blocked-banner" style="display: none;">
+    🚫 Aapne is user ko DM ke liye block kiya hua hai. Message bhejne ke liye pehle Unblock karein.
+</div>
+<form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
+
                         <input
                             type="text"
                             id="dm-message-input"
@@ -925,6 +960,36 @@
                 </div>
             </div>
         </div>
+        <div id="dm-report-modal" class="modal-overlay center-modal" style="z-index: 200;">
+    <div class="warning-card" style="max-width: 360px;">
+        <h3 style="color: #dc2626; margin-bottom: 6px;">🚩 Report User</h3>
+        <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
+            Reporting: <b id="report-target-name">User</b>
+        </p>
+
+        <label style="font-size: 12px; font-weight: 700; color: #334155;">1. Kaaran (Reason) Chunein *</label>
+        <select id="report-reason-select" onchange="toggleCustomReportReason()" style="width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin: 5px 0 10px 0; font-size: 13px;">
+            <option value="Abusive / Gali-galoch">🤬 Abusive / Gali-galoch</option>
+            <option value="Spam / Fake Promotion">📢 Spam / Fake Promotion</option>
+            <option value="Harassment / Dhamki">⚠️ Harassment / Dhamki</option>
+            <option value="18+ Inappropriate Content">🔞 Inappropriate Content</option>
+            <option value="other">✍️ Other (Khud likhein...)</option>
+        </select>
+
+        <input type="text" id="report-custom-reason" placeholder="Apna kaaran yahan likhein..." style="display: none; width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 13px;" />
+
+        <label style="font-size: 12px; font-weight: 700; color: #334155;">2. Proof Message Chunein (Optional)</label>
+        <select id="report-proof-select" style="width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin: 5px 0 14px 0; font-size: 12px;">
+            <option value="">Last 5 messages (Auto Proof)</option>
+        </select>
+
+        <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-primary" style="background: #64748b; width: 40%;" onclick="closeModal('dm-report-modal')">Cancel</button>
+            <button type="button" class="btn-primary" style="background: #dc2626; width: 60%;" onclick="submitDmReport()">Submit Report</button>
+        </div>
+    </div>
+</div>
+
         <script>
             const SUPABASE_URL = "https://rcultukeifsrngazgezk.supabase.co";
             const SUPABASE_ANON_KEY = "sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_";
@@ -977,6 +1042,54 @@
             let dmTypingTimeout = null;
             let allOnlineUsers = [];
             let roomUserHistory = {};
+            let blockedDmUserIds = JSON.parse(localStorage.getItem("zonex_blocked_dms") || "[]");
+
+function isDmUserBlocked(userId) {
+    return blockedDmUserIds.includes(userId);
+}
+
+function saveBlockedDmList() {
+    localStorage.setItem("zonex_blocked_dms", JSON.stringify(blockedDmUserIds));
+}
+
+function updateDmBlockUI() {
+    if (!activeDmPartner) return;
+    const blocked = isDmUserBlocked(activeDmPartner.id);
+    const btn = document.getElementById("dm-block-toggle-btn");
+    const notice = document.getElementById("dm-blocked-notice");
+    const form = document.getElementById("dm-input-form");
+
+    if (blocked) {
+        btn.innerText = "✅ Unblock";
+        btn.classList.add("unblock");
+        notice.style.display = "block";
+        form.style.display = "none";
+    } else {
+        btn.innerText = "🚫 Block";
+        btn.classList.remove("unblock");
+        notice.style.display = "none";
+        form.style.display = "flex";
+    }
+}
+
+function toggleBlockDmPartner() {
+    if (!activeDmPartner) return;
+    const partnerId = activeDmPartner.id;
+    const partnerName = activeDmPartner.name;
+
+    if (isDmUserBlocked(partnerId)) {
+        if (!confirm(`Kya aap "${partnerName}" ko Unblock karna chahte hain?`)) return;
+        blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
+        saveBlockedDmList();
+        updateDmBlockUI();
+    } else {
+        if (!confirm(`Kya aap "${partnerName}" ko DM se Block karna chahte hain? Woh aapko message nahi bhej payega.`)) return;
+        blockedDmUserIds.push(partnerId);
+        saveBlockedDmList();
+        updateDmBlockUI();
+    }
+}
+
             function formatDateAndTime(isoOrTimestamp) {
                 if (!isoOrTimestamp) return "Recently";
                 const d = new Date(isoOrTimestamp);
@@ -1474,6 +1587,8 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                         (payload) => {
                             const msg = payload.new;
                             const senderId = msg.sender_id;
+                    if (isDmUserBlocked(senderId)) return;
+        
                             if (!dmConversations[senderId]) {
                                 dmConversations[senderId] = {
                                     id: senderId,
@@ -1635,6 +1750,8 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                 document.getElementById("dm-partner-avatar").innerText = partnerAvatar;
                 document.getElementById("dm-partner-name").innerText = partnerName;
                 document.getElementById("dm-typing-status").innerText = "Last 15 messages saved";
+                updateDmBlockUI();
+
                 const dmArea = document.getElementById("dm-messages-area");
                 dmArea.innerHTML = "";
                 dmConversations[partnerId].messages.forEach(appendDmBubble);
@@ -2059,11 +2176,89 @@ roomUserHistory[u.room][u.id].offlineAt = now;
                     msgArea.scrollTop = msgArea.scrollHeight;
                 }
             }
-            function escapeHtml(text) {
-                const div = document.createElement("div");
-                div.textContent = text;
-                return div.innerHTML;
-            }
+            function reportDmPartner() {
+    if (!activeDmPartner) return;
+    const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
+    document.getElementById("report-target-name").innerText = cleanName;
+    document.getElementById("report-reason-select").value = "Abusive / Gali-galoch";
+    document.getElementById("report-custom-reason").style.display = "none";
+    document.getElementById("report-custom-reason").value = "";
+
+    // Proof dropdown mein samne wale ke recent messages bharna
+    const proofSelect = document.getElementById("report-proof-select");
+    proofSelect.innerHTML = '<option value="AUTO_LAST_5">📋 Auto: Last 5 Chat Messages</option>';
+
+    const conv = dmConversations[activeDmPartner.id];
+    if (conv && conv.messages.length > 0) {
+        const partnerMsgs = conv.messages.filter((m) => m.sender_id === activeDmPartner.id).slice(-8);
+        partnerMsgs.reverse().forEach((m) => {
+            const opt = document.createElement("option");
+            opt.value = m.content;
+            opt.innerText = `💬 "${m.content.substring(0, 40)}${m.content.length > 40 ? "..." : ""}"`;
+            proofSelect.appendChild(opt);
+        });
+    }
+
+    document.getElementById("dm-report-modal").classList.add("active");
+}
+
+function toggleCustomReportReason() {
+    const val = document.getElementById("report-reason-select").value;
+    const customInput = document.getElementById("report-custom-reason");
+    customInput.style.display = val === "other" ? "block" : "none";
+}
+
+async function submitDmReport() {
+    if (!activeDmPartner) return;
+    const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
+    const selectVal = document.getElementById("report-reason-select").value;
+    const customVal = document.getElementById("report-custom-reason").value.trim();
+
+    const finalReason = selectVal === "other" ? customVal : selectVal;
+    if (!finalReason) {
+        alert("Kripya report karne ka kaaran likhein!");
+        return;
+    }
+
+    const proofChoice = document.getElementById("report-proof-select").value;
+    const conv = dmConversations[activeDmPartner.id];
+    let finalProof = "No messages in chat";
+
+    if (conv && conv.messages.length > 0) {
+        if (proofChoice === "AUTO_LAST_5") {
+            finalProof = conv.messages
+                .slice(-5)
+                .map((m) => `${m.sender_name}: ${m.content}`)
+                .join(" | ");
+        } else {
+            finalProof = `Selected Msg: "${proofChoice}"`;
+        }
+    }
+
+    const { error } = await supabaseClient.from("reports").insert([
+        {
+            reported_user: cleanName,
+            reporter_name: currentUser.name,
+            room: "Private DM",
+            reason: finalReason,
+            message_proof: finalProof
+        }
+    ]);
+
+    closeModal("dm-report-modal");
+    if (error) {
+        alert("Report bhejne mein error aaya: " + error.message);
+    } else {
+        alert(`✅ "${cleanName}" ki report proof ke saath Admin ko bhej di gayi hai!`);
+    }
+}
+function escapeHtml(text) {
+    if (!text) return "";
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
         </script>
     </body>
 </html>
