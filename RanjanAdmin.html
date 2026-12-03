@@ -463,13 +463,15 @@
       p_reason: reason
     });
 
-    // IP Address ko bhi database mein save karna taaki naye naam se bhi na aa sake
     if (targetIp && targetIp !== 'Unknown') {
-      await supabaseClient
-        .from('blocked_users')
-        .update({ ip_address: targetIp })
-        .eq('username', cleanName);
-    }
+   await supabaseClient.rpc('admin_secure_action', {
+     p_admin_user: adminCreds.username,
+     p_admin_hash: adminCreds.hash,
+     p_action: 'UPDATE_BAN_IP',
+     p_payload: { username: cleanName, ip_address: targetIp }
+   });
+ }
+
 
     if (!ok) alert('Error blocking user!');
     else refreshAllData();
@@ -664,64 +666,65 @@
   }
 
   // 1. GROUP CHATS MONITOR & SELECTOR
+    let adminGroupCache = [];
   async function loadGroupChatsForAdmin() {
     const container = document.getElementById('admin-group-list');
     container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading group messages...</p>';
 
-    const { data, error } = await supabaseClient
-      .from('messages')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const { data: res, error } = await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'FETCH_GROUPS'
+    });
 
-    if (error || !data || data.length === 0) {
-      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Koi group message nahi mila.</p>';
+    if (error || !res || !res.success || !res.data || res.data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No group messages found.</p>';
       return;
     }
 
-    container.innerHTML = data.map(m => {
-      const safeSender = escapeHtml(m.username);
-      const safeRoom = escapeHtml(m.room);
-      const safeContent = escapeHtml(m.content);
-      return `
-        <div class="list-item">
-          <div style="flex: 1; min-width: 220px;">
-            <div style="font-size: 13px; font-weight: 700;">
-              ${m.avatar || '👤'} ${safeSender}
-              <span class="badge badge-room">Room: ${safeRoom}</span>
-            </div>
-            <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${safeContent}</div>
-            <div style="font-size: 10px; color: var(--muted); margin-top: 3px;">${new Date(m.created_at).toLocaleString()}</div>
+    adminGroupCache = res.data;
+    container.innerHTML = adminGroupCache.map((m, idx) => `
+      <div class="list-item">
+        <div style="flex: 1; min-width: 220px;">
+          <div style="font-size: 13px; font-weight: 700;">
+            ${m.avatar || '👤'} ${escapeHtml(m.username)}
+            <span class="badge badge-room">Room: ${escapeHtml(m.room)}</span>
           </div>
-          <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;"
-            onclick="saveToEvidenceBox('Group', '${safeRoom}', '${safeSender}', 'Group_User', '${safeContent.replace(/'/g, "\\'")}', '', '${m.created_at}')">
-            ⭐ Save
-          </button>
+          <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${escapeHtml(m.content)}</div>
+          <div style="font-size: 10px; color: var(--muted); margin-top: 3px;">${new Date(m.created_at).toLocaleString()}</div>
         </div>
-      `;
-    }).join('');
+        <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;" onclick="saveGroupByIndex(${idx})">
+          ⭐ Save
+        </button>
+      </div>
+    `).join('');
+  }
+
+  function saveGroupByIndex(idx) {
+    const m = adminGroupCache[idx];
+    if (!m) return;
+    saveToEvidenceBox('Group', m.room, m.username, 'Group_User', m.content, '', m.created_at);
   }
 
   // 2. DM CHATS & PHOTOS MONITOR & SELECTOR
+    let adminDmCache = [];
   async function loadDmChatsForAdmin() {
     const container = document.getElementById('admin-dm-list');
     container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading DMs & photos...</p>';
 
-    const { data, error } = await supabaseClient
-      .from('private_messages')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
+    const { data: res, error } = await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'FETCH_DMS'
+    });
 
-    if (error || !data || data.length === 0) {
-      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Koi DM ya photo nahi mili.</p>';
+    if (error || !res || !res.success || !res.data || res.data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No private messages or photos found.</p>';
       return;
     }
 
-    container.innerHTML = data.map(d => {
-      const safeSender = escapeHtml(d.sender_name);
-      const safeReceiver = escapeHtml(d.receiver_name || 'User');
-      const safeContent = escapeHtml(d.content || '');
+    adminDmCache = res.data;
+    container.innerHTML = adminDmCache.map((d, idx) => {
       const imgUrl = d.image_url ? escapeHtml(d.image_url) : '';
       const imgPreview = imgUrl
         ? `<div style="margin-top:6px;"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')" style="max-width:120px; max-height:120px; border-radius:6px; cursor:pointer; border:1px solid #475569;" /></div>`
@@ -731,15 +734,14 @@
         <div class="list-item" style="align-items: flex-start;">
           <div style="flex: 1; min-width: 220px;">
             <div style="font-size: 13px; font-weight: 700;">
-              ${d.sender_avatar || '👤'} ${safeSender} ➡️ <span style="color:#38bdf8;">${safeReceiver}</span>
+              ${d.sender_avatar || '👤'} ${escapeHtml(d.sender_name)} ➡️ <span style="color:#38bdf8;">${escapeHtml(d.receiver_name || 'User')}</span>
             </div>
             <div style="font-size: 11px; color: var(--muted);">Sender ID: ${escapeHtml(d.sender_id)}</div>
-            <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${safeContent}</div>
+            <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${escapeHtml(d.content || '')}</div>
             ${imgPreview}
             <div style="font-size: 10px; color: var(--muted); margin-top: 3px;">${new Date(d.created_at).toLocaleString()}</div>
           </div>
-          <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;"
-            onclick="saveToEvidenceBox('DM', 'To: ${safeReceiver}', '${safeSender}', '${escapeHtml(d.sender_id)}', '${safeContent.replace(/'/g, "\\'")}', '${imgUrl}', '${d.created_at}')">
+          <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;" onclick="saveDmByIndex(${idx})">
             ⭐ Save
           </button>
         </div>
@@ -747,22 +749,32 @@
     }).join('');
   }
 
+  function saveDmByIndex(idx) {
+    const d = adminDmCache[idx];
+    if (!d) return;
+    saveToEvidenceBox('DM', 'To: ' + (d.receiver_name || 'User'), d.sender_name, d.sender_id, d.content || '', d.image_url || '', d.created_at);
+  }
   // SAVE SELECTED ITEM TO SAVED BOX
   async function saveToEvidenceBox(chatType, roomOrPartner, senderName, userId, content, imageUrl, originalTime) {
-    const { error } = await supabaseClient.from('saved_evidence').insert([{
-      chat_type: chatType,
-      room_or_partner: roomOrPartner,
-      sender_name: senderName,
-      user_id: userId,
-      content: content,
-      image_url: imageUrl || null,
-      original_time: originalTime
-    }]);
+    const { data: res, error } = await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'SAVE_EVIDENCE',
+      p_payload: {
+        chat_type: chatType,
+        room_or_partner: roomOrPartner,
+        sender_name: senderName,
+        user_id: userId,
+        content: content,
+        image_url: imageUrl || '',
+        original_time: originalTime
+      }
+    });
 
-    if (error) {
-      alert('❌ Save Error: ' + error.message);
+    if (error || !res || !res.success) {
+      alert('❌ Save Error: ' + (error?.message || res?.error));
     } else {
-      alert('✅ Selected item Saved Box mein surakshit ho gaya hai!');
+      alert('✅ Selected item has been saved to Saved Box!');
     }
   }
 
@@ -771,26 +783,25 @@
     const container = document.getElementById('admin-saved-list');
     container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading Saved Box...</p>';
 
-    const { data, error } = await supabaseClient
-      .from('saved_evidence')
-      .select('*')
-      .order('saved_at', { ascending: false });
+    const { data: res, error } = await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'FETCH_SAVED'
+    });
 
-    if (error || !data || data.length === 0) {
-      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Saved Box abhi khali hai. Group ya DM tab se kuch select karke save karein.</p>';
+    if (error || !res || !res.success || !res.data || res.data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Saved Box is currently empty.</p>';
       return;
     }
 
-    container.innerHTML = data.map(item => {
+    container.innerHTML = res.data.map(item => {
       const imgUrl = item.image_url ? escapeHtml(item.image_url) : '';
-         const imgHtml = imgUrl
+      const imgHtml = imgUrl
         ? `<div style="margin-top:6px;"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}', '${item.id}')" style="max-width:140px; max-height:140px; border-radius:6px; cursor:pointer; border:1px solid #f59e0b;" /></div>`
         : '';
 
-
       return `
         <div class="list-item" data-saved-id="${item.id}" style="align-items: flex-start; border-left: 3px solid #f59e0b;">
-
           <div style="flex: 1; min-width: 230px;">
             <div style="font-size: 14px; font-weight: 700; color: #f59e0b;">
               [${escapeHtml(item.chat_type)}] ${escapeHtml(item.sender_name)}
@@ -804,10 +815,9 @@
             </div>
             ${imgHtml}
           </div>
-                    <button class="btn btn-warning btn-sm" onclick="deselectFromSavedBox('${item.id}')">
+          <button class="btn btn-warning btn-sm" onclick="deselectFromSavedBox('${item.id}')">
             ↩️ Deselect
           </button>
-
           <button class="btn btn-danger btn-sm" onclick="deleteFromSavedBox('${item.id}', '${imgUrl}')">
             🗑️ Delete
           </button>
@@ -817,17 +827,15 @@
   }
 
   // PERMANENT DELETE FROM SAVED BOX & STORAGE
-    let pendingDeleteTimer = null;
+  let pendingDeleteTimer = null;
   let pendingDeleteData = null;
 
   async function deleteFromSavedBox(id, imageUrl) {
-    // Agar pehle se koi delete pending hai toh use turant finalize karein
     if (pendingDeleteData) {
       clearTimeout(pendingDeleteTimer);
       await executePermanentDelete(pendingDeleteData.id, pendingDeleteData.imageUrl);
     }
 
-    // Card ko screen se turant chhupayein (lekin 10 second tak asli delete rokein)
     pendingDeleteData = { id, imageUrl };
     const cardEl = document.querySelector(`[data-saved-id="${id}"]`);
     if (cardEl) cardEl.style.display = 'none';
@@ -835,7 +843,6 @@
     const toast = document.getElementById('admin-undo-toast');
     toast.style.display = 'flex';
 
-    // 10 second baad asli delete hoga
     pendingDeleteTimer = setTimeout(async () => {
       toast.style.display = 'none';
       if (pendingDeleteData) {
@@ -864,14 +871,24 @@
         await supabaseClient.storage.from('chat-images').remove([fileName]);
       }
     }
-    await supabaseClient.from('saved_evidence').delete().eq('id', id);
+    await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'DELETE_SAVED',
+      p_payload: { id: id }
+    });
     loadSavedEvidence();
   }
 
-    async function deselectFromSavedBox(id) {
-    if (!confirm('Kya aap ise Saved Box se Deselect karna chahte hain?')) return;
-    const { error } = await supabaseClient.from('saved_evidence').delete().eq('id', id);
-    if (!error) loadSavedEvidence();
+  async function deselectFromSavedBox(id) {
+    if (!confirm('Remove this item from Saved Box?')) return;
+    await supabaseClient.rpc('admin_secure_action', {
+      p_admin_user: adminCreds.username,
+      p_admin_hash: adminCreds.hash,
+      p_action: 'DELETE_SAVED',
+      p_payload: { id: id }
+    });
+    loadSavedEvidence();
   }
 
 
