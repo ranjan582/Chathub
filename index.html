@@ -1444,6 +1444,15 @@
                     loginBtn.innerText = "Create & Reserve ID";
                 }
             }
+            
+function getOrCreateDeviceToken() {
+    let token = localStorage.getItem("zonex_device_token");
+    if (!token) {
+        token = "dev_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now().toString(36);
+        localStorage.setItem("zonex_device_token", token);
+    }
+    return token;
+}
 
             async function enterLobby() {
                 const nameInput = document.getElementById("username-input").value.trim();
@@ -1485,13 +1494,19 @@
 
                     const enteredHash = passInput ? await hashPassword(passInput) : "";
 
-                    const [banRes, authQuery] = await Promise.all([
-                        supabaseClient
-                            .from("blocked_users")
-                            .select("reason")
-                            .or(`username.eq.${normalizedName},ip_address.eq.${currentVisitorIp}`)
-                            .limit(1)
-                            .maybeSingle(),
+                                    let banFilter = `username.eq.${normalizedName}`;
+                 if (currentVisitorIp && currentVisitorIp !== "Unknown") {
+                     banFilter += `,ip_address.eq.${currentVisitorIp}`;
+                 }
+
+                 const [banRes, authQuery] = await Promise.all([
+                     supabaseClient
+                         .from("blocked_users")
+                         .select("reason")
+                         .or(banFilter)
+                         .limit(1)
+                         .maybeSingle(),
+
                         supabaseClient.rpc("handle_user_auth", {
                             p_mode: currentAuthMode,
                             p_username: normalizedName,
@@ -1544,6 +1559,26 @@
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
+                                     // Device Lock Check for Guest Users
+                 if (currentAuthMode === "guest") {
+                     const deviceToken = getOrCreateDeviceToken();
+                     const { data: isDeviceAllowed, error: devErr } = await supabaseClient.rpc("verify_guest_device", {
+                         p_username: normalizedName,
+                         p_device_token: deviceToken
+                     });
+
+                     if (devErr || !isDeviceAllowed) {
+                         alert(`The guest nickname "${nameInput}" is already linked to another device. Please choose a different nickname or register a permanent ID.`);
+                         loginBtn.disabled = false;
+                         loginBtn.innerText = oldBtnText;
+                         return;
+                     }
+                 }
+
+                 if (authRes.status === "REGISTERED") {
+                     alert(`Success! Your username "${nameInput}" has been permanently reserved.`);
+                 }
+
 
                     if (authRes.status === "REGISTERED") {
                         alert(`🎉 Congratulations! "${nameInput}" is now permanently reserved with your password!`);
