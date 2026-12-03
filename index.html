@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-        <title>ZonexChat - Real-Time Live Chat</title>
+        <title>ZonexChat - Real-Time Live Social Chat</title>
 
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+        <script src="https://jsdelivr.net"></script>
         <style>
             :root {
                 --primary: #0f766e;
@@ -73,31 +73,30 @@
                 margin-bottom: 12px;
             }
             .auth-tabs {
-    display: flex;
-    background: #e2e8f0;
-    border-radius: 10px;
-    padding: 4px;
-    margin-bottom: 14px;
-    gap: 4px;
-}
-.auth-tab-btn {
-    flex: 1;
-    padding: 8px 4px;
-    border: none;
-    background: transparent;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #475569;
-    cursor: pointer;
-    transition: 0.2s;
-}
-.auth-tab-btn.active {
-    background: var(--primary);
-    color: white;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-}
-
+                display: flex;
+                background: #e2e8f0;
+                border-radius: 10px;
+                padding: 4px;
+                margin-bottom: 14px;
+                gap: 4px;
+            }
+            .auth-tab-btn {
+                flex: 1;
+                padding: 8px 4px;
+                border: none;
+                background: transparent;
+                border-radius: 8px;
+                font-size: 12px;
+                font-weight: 700;
+                color: #475569;
+                cursor: pointer;
+                transition: 0.2s;
+            }
+            .auth-tab-btn.active {
+                background: var(--primary);
+                color: white;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+            }
             .input-group label {
                 display: block;
                 font-size: 12px;
@@ -230,7 +229,8 @@
                 min-width: 17px;
                 text-align: center;
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-            } /* ADMIN BADGE STYLING */
+            }
+            /* ADMIN BADGE STYLING */
             .admin-tag {
                 background: linear-gradient(135deg, #f59e0b, #d97706);
                 color: #ffffff;
@@ -343,7 +343,7 @@
             }
             .msg-row.mine .bubble-and-reply {
                 flex-direction: row-reverse;
-            } /* NO COPY PROTECTION */
+            }
             .msg-bubble {
                 background: white;
                 padding: 7px 11px;
@@ -383,7 +383,8 @@
                 color: #64748b;
                 text-align: right;
                 margin-top: 2px;
-            } /* TINY REPLY ARROW NEXT TO BUBBLE */
+            }
+            /* TINY REPLY ARROW NEXT TO BUBBLE */
             .mini-reply-btn {
                 width: 22px;
                 height: 22px;
@@ -404,7 +405,8 @@
                 background: #ffffff;
                 color: var(--primary);
                 transform: scale(1.1);
-            } /* REPLY QUOTE BOX INSIDE MESSAGE */
+            }
+            /* REPLY QUOTE BOX INSIDE MESSAGE */
             .reply-quote {
                 background: rgba(0, 0, 0, 0.06);
                 border-left: 3px solid var(--primary);
@@ -423,7 +425,8 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 max-width: 190px;
-            } /* REACTIONS DISPLAY PILLS */
+            }
+            /* REACTIONS DISPLAY PILLS */
             .reactions-row {
                 display: flex;
                 flex-wrap: wrap;
@@ -441,7 +444,8 @@
                 align-items: center;
                 gap: 2px;
                 box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-            } /* EMOJI PICKER POPUP ON TAP */
+            }
+            /* EMOJI PICKER POPUP ON TAP */
             .emoji-picker-popup {
                 position: absolute;
                 top: -36px;
@@ -467,7 +471,8 @@
             }
             .emoji-choice:hover {
                 transform: scale(1.25);
-            } /* REPLY PREVIEW BANNER ABOVE INPUT */
+            }
+            /* REPLY PREVIEW BANNER ABOVE INPUT */
             .reply-preview-bar {
                 background: #f1f5f9;
                 border-top: 1px solid #cbd5e1;
@@ -520,7 +525,8 @@
                 align-items: center;
                 justify-content: center;
                 flex-shrink: 0;
-            } /* MODALS */
+            }
+            /* MODALS */
             .modal-overlay {
                 display: none;
                 position: absolute;
@@ -634,6 +640,22 @@
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
+                transition: height 0.25s ease, border-radius 0.25s ease;
+            }
+            .dm-chat-sheet.fullscreen {
+                height: 100%;
+                border-radius: 0;
+            }
+            .dm-status-text {
+                font-size: 11px;
+                color: rgba(255, 255, 255, 0.85);
+                font-weight: 600;
+                transition: 0.2s;
+            }
+            .dm-status-text.typing-active {
+                color: #99f6e4;
+                font-style: italic;
+                font-weight: 700;
             }
             .policy-box {
                 background: #f8fafc;
@@ -655,97 +677,89 @@
                 margin-bottom: 6px;
             }
             .btn-block-dm {
-    background: #ef4444;
-    color: white;
-    border: none;
-    padding: 5px 9px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-}
-.btn-block-dm.unblock {
-    background: #22c55e;
-}
-.dm-blocked-banner {
-    background: #fee2e2;
-    color: #b91c1c;
-    text-align: center;
-    padding: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    border-top: 1px solid #fca5a5;
-}
-.dm-media-btn {
-    background: #e2e8f0;
-    color: #334155;
-    border: none;
-    border-radius: 50%;
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.dm-media-btn:hover {
-    background: #cbd5e1;
-}
-.chat-img-preview {
-    max-width: 210px;
-    max-height: 240px;
-    border-radius: 8px;
-    margin-top: 4px;
-    cursor: pointer;
-    display: block;
-    object-fit: cover;
-}
-.img-expired-box {
-    background: rgba(0,0,0,0.06);
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 11px;
-    color: #64748b;
-    font-style: italic;
-    margin-top: 4px;
-}
-
-
+                background: #ef4444;
+                color: white;
+                border: none;
+                padding: 5px 9px;
+                border-radius: 6px;
+                font-size: 11px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .btn-block-dm.unblock {
+                background: #22c55e;
+            }
+            .dm-blocked-banner {
+                background: #fee2e2;
+                color: #b91c1c;
+                text-align: center;
+                padding: 10px;
+                font-size: 12px;
+                font-weight: 700;
+                border-top: 1px solid #fca5a5;
+            }
+            .dm-media-btn {
+                background: #e2e8f0;
+                color: #334155;
+                border: none;
+                border-radius: 50%;
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+            }
+            .dm-media-btn:hover {
+                background: #cbd5e1;
+            }
+            .chat-img-preview {
+                max-width: 210px;
+                max-height: 240px;
+                border-radius: 8px;
+                margin-top: 4px;
+                cursor: pointer;
+                display: block;
+                object-fit: cover;
+            }
+            .img-expired-box {
+                background: rgba(0, 0, 0, 0.06);
+                padding: 8px 10px;
+                border-radius: 8px;
+                font-size: 11px;
+                color: #64748b;
+                font-style: italic;
+                margin-top: 4px;
+            }
         </style>
     </head>
-    <body oncontextmenu="return false;" onclick="closeAllEmojiPickers()">
+    <body onclick="closeAllEmojiPickers()">
         <div class="app-container">
-            <!-- 18+ AGE & PRIVACY POLICY MODAL -->
+            <!-- COMMUNITY GUIDELINES & PRIVACY POLICY MODAL -->
             <div id="age-policy-modal" class="modal-overlay center-modal" style="z-index: 999">
-
                 <div class="warning-card">
                     <div style="text-align: center; margin-bottom: 10px">
-                        <span style="font-size: 36px">🔞</span>
-                        <h2 style="color: #dc2626; font-size: 20px; margin-top: 4px">18+ Age & Privacy Notice</h2>
-                        <p style="font-size: 12px; color: #64748b">Aage badhne se pehle kripya dhyan se padhein</p>
+                        <span style="font-size: 36px">🛡️</span>
+                        <h2 style="color: #0f766e; font-size: 20px; margin-top: 4px">Community Guidelines & Privacy</h2>
+                        <p style="font-size: 12px; color: #64748b">Please read our rules carefully before entering</p>
                     </div>
                     <div class="policy-box">
-                        <strong>1. Age Restriction (18+ Only):</strong>
+                        <strong>1. Safe & Respectful Community:</strong>
                         <p>
-                            Yeh chat platform sirf 18 saal ya usse zyada umar ke logon ke liye hai. Agar aap 18+ nahi
-                            hain, toh kripya site band kar dein.
+                            ZonexChat is a friendly social chat platform. Please treat all members with respect and kindness.
                         </p>
-                        <strong style="display: block; margin-top: 8px">2. Privacy Policy & Data Logging:</strong>
+                        <strong style="display: block; margin-top: 8px">2. Privacy Policy & Safety Rules:</strong>
                         <ul>
                             <li>
-                                <strong>IP Address & Device Logs:</strong> Suraksha (security), spam rokne aur kanooni
-                                palan ke liye aapka <strong>IP address, connection time aur chat logs</strong> record
-                                kiye ja sakte hain.
+                                <strong>Security & Activity Logs:</strong> To prevent spam and ensure platform safety, your <strong>IP address, connection time, and chat logs</strong> may be recorded.
                             </li>
                             <li>
-                                <strong>No Personal Info:</strong> Apna mobile number, bank details ya ghar ka pata kisi
-                                anjaan vyakti ke saath share na karein.
+                                <strong>Protect Personal Info:</strong> Never share your phone number, bank details, or home address with strangers.
                             </li>
                             <li>
-                                <strong>Zero Tolerance:</strong> Kisi bhi tarah ki illegal activity, dhamki ya
-                                harassment par aapka IP block kiya ja sakta hai.
+                                <strong>Zero Tolerance Policy:</strong> Abusive language, spam, threats, or inappropriate behavior will result in a permanent account and IP ban.
                             </li>
                         </ul>
                     </div>
@@ -762,64 +776,62 @@
                     >
                         <input type="checkbox" id="agree-checkbox" style="margin-top: 3px; width: 16px; height: 16px" />
                         <span
-                            >Main confirm karta/karti hoon ki meri umar <strong>18+ saal</strong> hai aur mujhe
-                            <strong>Privacy Policy (IP & Data Logging)</strong> manzoor hai.</span
+                            >I confirm that I have read and agree to the <strong>Community Guidelines & Privacy Policy</strong>.</span
                         >
                     </label>
-        <div style="display: flex; gap: 8px;">
-    <button type="button" class="btn-primary" style="background: #64748b; width: 35%;" onclick="closePolicyModal()">Cancel</button>
-    <button type="button" class="btn-primary" style="width: 65%;" onclick="acceptTermsAndEnter()">I Agree & Enter (18+)</button>
-</div>
-
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn-primary" style="background: #64748b; width: 35%;" onclick="closePolicyModal()">Cancel</button>
+                        <button type="button" class="btn-primary" style="width: 65%;" onclick="acceptTermsAndEnter()">I Agree & Enter</button>
+                    </div>
                 </div>
             </div>
+
             <!-- LOGIN SCREEN -->
             <div id="login-screen" class="screen active">
                 <div class="login-box">
-    <div class="brand-title">ZonexChat</div>
-    <div class="subtitle">Guest ke roop mein aayein ya apni ID reserve karein!</div>
+                    <div class="brand-title">ZonexChat</div>
+                    <div class="subtitle">Join as a Guest or reserve your permanent ID!</div>
 
-    <div class="auth-tabs">
-        <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
-        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
-        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
-    </div>
+                    <div class="auth-tabs">
+                        <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
+                        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
+                        <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
+                    </div>
 
-    <div class="input-group">
-        <label id="username-label">Apna Guest Nickname Likhein *</label>
-        <input type="text" id="username-input" placeholder="e.g., Gabru, DesiGirl..." maxlength="20" />
-    </div>
+                    <div class="input-group">
+                        <label id="username-label">Enter Your Guest Nickname *</label>
+                        <input type="text" id="username-input" placeholder="e.g., Alex, StarGirl..." maxlength="20" />
+                    </div>
 
-    <div class="input-group" id="password-group" style="display: none;">
-        <label id="password-label">Password *</label>
-        <input
-            type="password"
-            id="password-input"
-            placeholder="Apna password dalein..."
-            maxlength="25"
-        />
-        <div class="helper-text" id="password-helper">
-            🔒 Apna password dalein.
-        </div>
-    </div>
+                    <div class="input-group" id="password-group" style="display: none;">
+                        <label id="password-label">Password *</label>
+                        <input
+                            type="password"
+                            id="password-input"
+                            placeholder="Enter your password..."
+                            maxlength="25"
+                        />
+                        <div class="helper-text" id="password-helper">
+                            🔒 Enter your account password.
+                        </div>
+                    </div>
 
-    <div class="input-group" id="avatar-group">
-        <label>Apna Avatar Chunein (18 Icons)</label>
-        <div class="avatar-grid" id="avatar-grid"></div>
-    </div>
+                    <div class="input-group" id="avatar-group">
+                        <label>Choose Your Avatar (18 Icons)</label>
+                        <div class="avatar-grid" id="avatar-grid"></div>
+                    </div>
 
-    <button class="btn-primary" id="login-btn" onclick="handlePreEnter()">Enter as Guest</button>
+                    <button class="btn-primary" id="login-btn" onclick="handlePreEnter()">Enter as Guest</button>
 
-    <div style="margin-top: 10px">
-        <a
-            href="#"
-            onclick="reopenPolicy(event)"
-            style="font-size: 11px; color: #0f766e; text-decoration: underline"
-            >18+ Terms & Privacy Policy</a
-        >
-    </div>
-</div>
-
+                    <div style="margin-top: 10px">
+                        <a
+                            href="#"
+                            onclick="reopenPolicy(event)"
+                            style="font-size: 11px; color: #0f766e; text-decoration: underline"
+                            >Community Guidelines & Privacy Policy</a
+                        >
+                    </div>
+                </div>
             </div>
             <!-- LOBBY SCREEN -->
             <div id="lobby-screen" class="screen">
@@ -840,13 +852,12 @@
                         <button class="icon-btn" onclick="openDmInbox()">
                             📩 <span class="badge-count" id="lobby-dm-badge" style="display: none">0</span>
                         </button>
-                        
-<button class="btn-sm" onclick="logout()">Logout</button>
-
+                        <button class="btn-sm" onclick="logout()">Logout</button>
                     </div>
                 </div>
                 <div class="room-list" id="room-list"></div>
             </div>
+
             <!-- ROOM CHAT SCREEN -->
             <div id="chat-screen" class="screen">
                 <div class="header">
@@ -931,24 +942,23 @@
             </div>
             <!-- PRIVATE DM CHAT MODAL -->
             <div id="private-chat-modal" class="modal-overlay" onclick="closeModalOnBg(event, 'private-chat-modal')">
-                <div class="dm-chat-sheet">
+                <div class="dm-chat-sheet" id="dm-chat-sheet-box">
                     <div class="modal-header">
-                        <div style="display: flex; align-items: center; gap: 8px">
-                            <span id="dm-partner-avatar">😎</span>
-                            <div>
-                                <div id="dm-partner-name" style="font-size: 15px">User</div>
-                                <div id="dm-typing-status" style="font-size: 11px; color: #fde047; font-weight: 600">
+                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                            <span id="dm-partner-avatar" style="font-size: 20px;">😎</span>
+                            <div style="min-width: 0;">
+                                <div id="dm-partner-name" style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">User</div>
+                                <div id="dm-typing-status" class="dm-status-text">
                                     Last 15 messages saved
                                 </div>
                             </div>
                         </div>
-                       <div style="display: flex; align-items: center; gap: 6px;">
-    <button type="button" class="btn-block-dm" style="background: #f59e0b;" onclick="reportDmPartner()">🚩 Report</button>
-    <button type="button" class="btn-block-dm" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner()">🚫 Block</button>
-    <button class="btn-sm" onclick="closePrivateChat()">✖</button>
-</div>
-
-
+                        <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                            <button type="button" class="btn-block-dm" style="background: #f59e0b;" onclick="reportDmPartner()">🚩 Report</button>
+                            <button type="button" class="btn-block-dm" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner()">🚫 Block</button>
+                            <button type="button" class="btn-sm" id="dm-fullscreen-btn" onclick="toggleDmFullScreen()" title="Toggle Full Screen" style="font-size: 14px; padding: 5px 8px;">⤢</button>
+                            <button type="button" class="btn-sm" onclick="closePrivateChat()">✖</button>
+                        </div>
                     </div>
                     <div class="messages-area" id="dm-messages-area"></div>
                     <!-- DM REPLY PREVIEW BAR -->
@@ -980,92 +990,73 @@
                         </button>
                     </div>
                     <div id="dm-blocked-notice" class="dm-blocked-banner" style="display: none;">
-    🚫 Aapne is user ko DM ke liye block kiya hua hai. Message bhejne ke liye pehle Unblock karein.
-</div>
-<form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
-    <input type="file" id="dm-gallery-input" accept="image/*" style="display: none;" onchange="handleDmImageSelect(event)" />
-    
-    <button type="button" class="dm-media-btn" onclick="openLiveCamera()" title="Live Camera" style="background:#e2e8f0; border:none; border-radius:50%; width:36px; height:36px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">📷</button>
-    
-    <button type="button" class="dm-media-btn" onclick="document.getElementById('dm-gallery-input').click()" title="Gallery" style="background:#e2e8f0; border:none; border-radius:50%; width:36px; height:36px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">🖼️</button>
-
-    <input
-        type="text"
-        id="dm-message-input"
-        placeholder="Message ya photo..."
-        autocomplete="off"
-        oninput="handleDmTyping()"
-        style="min-width: 0;"
-    />
-    <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
-</form>
-
+                        🚫 You have blocked this user from sending DMs. Unblock them first to send a message.
+                    </div>
+                    <form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
+                        <input type="file" id="dm-gallery-input" accept="image/*" style="display: none;" onchange="handleDmImageSelect(event)" />
+                        <button type="button" class="dm-media-btn" onclick="openLiveCamera()" title="Live Camera">📷</button>
+                        <button type="button" class="dm-media-btn" onclick="document.getElementById('dm-gallery-input').click()" title="Gallery">🖼️</button>
+                        <input
+                            type="text"
+                            id="dm-message-input"
+                            placeholder="Type a message or send photo..."
+                            autocomplete="off"
+                            oninput="handleDmTyping()"
+                            style="min-width: 0;"
+                        />
+                        <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
+                    </form>
                 </div>
             </div>
         </div>
+        <!-- REPORT USER MODAL -->
         <div id="dm-report-modal" class="modal-overlay center-modal" style="z-index: 200;">
-    <div class="warning-card" style="max-width: 360px;">
-        <h3 style="color: #dc2626; margin-bottom: 6px;">🚩 Report User</h3>
-        <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
-            Reporting: <b id="report-target-name">User</b>
-        </p>
+            <div class="warning-card" style="max-width: 360px;">
+                <h3 style="color: #dc2626; margin-bottom: 6px;">🚩 Report User</h3>
+                <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
+                    Reporting: <b id="report-target-name">User</b>
+                </p>
 
-        <label style="font-size: 12px; font-weight: 700; color: #334155;">1. Kaaran (Reason) Chunein *</label>
-        <select id="report-reason-select" onchange="toggleCustomReportReason()" style="width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin: 5px 0 10px 0; font-size: 13px;">
-            <option value="Abusive / Gali-galoch">🤬 Abusive / Gali-galoch</option>
-            <option value="Spam / Fake Promotion">📢 Spam / Fake Promotion</option>
-            <option value="Harassment / Dhamki">⚠️ Harassment / Dhamki</option>
-            <option value="18+ Inappropriate Content">🔞 Inappropriate Content</option>
-            <option value="other">✍️ Other (Khud likhein...)</option>
-        </select>
+                <label style="font-size: 12px; font-weight: 700; color: #334155;">1. Select Reason *</label>
+                <select id="report-reason-select" onchange="toggleCustomReportReason()" style="width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin: 5px 0 10px 0; font-size: 13px;">
+                    <option value="Abusive Language">🤬 Abusive Language</option>
+                    <option value="Spam / Fake Promotion">📢 Spam / Fake Promotion</option>
+                    <option value="Harassment / Threats">⚠️ Harassment / Threats</option>
+                    <option value="Inappropriate Content">⚠️ Inappropriate Content</option>
+                    <option value="other">✍️ Other (Specify below...)</option>
+                </select>
 
-        <input type="text" id="report-custom-reason" placeholder="Apna kaaran yahan likhein..." style="display: none; width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 13px;" />
+                <input type="text" id="report-custom-reason" placeholder="Write your reason here..." style="display: none; width: 100%; padding: 9px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; font-size: 13px;" />
 
-                <label style="font-size: 12px; font-weight: 700; color: #334155;">2. Proof Messages/Photos Chunein (Max 5) *</label>
-        <div id="report-proof-list" style="max-height: 150px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px; margin: 5px 0 14px 0; background: #f8fafc; display: flex; flex-direction: column; gap: 6px;"></div>
+                <label style="font-size: 12px; font-weight: 700; color: #334155;">2. Select Proof Messages/Photos (Max 5) *</label>
+                <div id="report-proof-list" style="max-height: 150px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px; margin: 5px 0 14px 0; background: #f8fafc; display: flex; flex-direction: column; gap: 6px;"></div>
 
-
-        <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn-primary" style="background: #64748b; width: 40%;" onclick="closeModal('dm-report-modal')">Cancel</button>
-            <button type="button" class="btn-primary" style="background: #dc2626; width: 60%;" onclick="submitDmReport()">Submit Report</button>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-primary" style="background: #64748b; width: 40%;" onclick="closeModal('dm-report-modal')">Cancel</button>
+                    <button type="button" class="btn-primary" style="background: #dc2626; width: 60%;" onclick="submitDmReport()">Submit Report</button>
+                </div>
+            </div>
         </div>
-    </div>
-</div>
 
         <script>
-            const SUPABASE_URL = "https://rcultukeifsrngazgezk.supabase.co";
+            const SUPABASE_URL = "https://supabase.co";
             const SUPABASE_ANON_KEY = "sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_";
             const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
             const avatars = [
-                "😎",
-                "🤠",
-                "🥳",
-                "😈",
-                "👻",
-                "🤖",
-                "🦊",
-                "🐯",
-                "🦁",
-                "🐼",
-                "🐨",
-                "🐵",
-                "👸",
-                "🤴",
-                "🥷",
-                "🧙‍♂️",
-                "💃",
-                "🕺",
+                "😎", "🤠", "🥳", "😈", "👻", "🤖",
+                "🦊", "🐯", "🦁", "🐼", "🐨", "🐵",
+                "👸", "🤴", "🥷", "🧙‍♂️", "💃", "🕺",
             ];
             const reactionEmojis = ["❤️", "😂", "👍", "😮", "🔥"];
             const rooms = [
-                { id: "bakhchodi", name: "1. Bakhchodi", icon: "🤣", desc: "Full masti aur non-stop bakaiti" },
-                { id: "naughty", name: "2. Naughty", icon: "😈", desc: "Thodi shararat, thodi masti" },
-                { id: "hindi", name: "3. Hindi", icon: "🇮🇳", desc: "Shuddh Hindi aur desi baatein" },
+                { id: "masti", name: "1. Masti & Fun", icon: "🤣", desc: "Non-stop comedy, jokes, and good vibes" },
+                { id: "chitchat", name: "2. Chit-Chat", icon: "💬", desc: "Casual conversations with friends" },
+                { id: "hindi", name: "3. Hindi", icon: "🇮🇳", desc: "Pure Hindi and desi conversations" },
                 { id: "english", name: "4. English", icon: "🌐", desc: "Global talks & English chat" },
-                { id: "haryanvi", name: "5. Haryanvi", icon: "🚜", desc: "Ram Ram saare bhaiya ne!" },
-                { id: "sweet", name: "6. Sweet", icon: "🍭", desc: "Pyaari aur meethi baatein" },
-                { id: "tharki", name: "7. Tharki", icon: "👀", desc: "Late night adult humour & fun" },
-                { id: "lovely", name: "8. Lovely", icon: "💖", desc: "Dosti, pyaar aur dil ki baatein" },
+                { id: "haryanvi", name: "5. Haryanvi", icon: "🚜", desc: "Ram Ram to all brothers & friends!" },
+                { id: "sweet", name: "6. Sweet", icon: "🍭", desc: "Sweet, polite, and friendly talks" },
+                { id: "nightowls", name: "7. Night Owls", icon: "🦉", desc: "Late night friendship & hangouts" },
+                { id: "lovely", name: "8. Lovely", icon: "💖", desc: "Friendship, care, and heart-to-heart talks" },
             ];
             let currentUser = {
                 id: "user_" + Math.random().toString(36).substr(2, 9),
@@ -1085,86 +1076,97 @@
             let allOnlineUsers = [];
             let roomUserHistory = {};
             let blockedDmUserIds = [];
+            function toggleDmFullScreen() {
+                const sheet = document.getElementById("dm-chat-sheet-box");
+                const btn = document.getElementById("dm-fullscreen-btn");
+                sheet.classList.toggle("fullscreen");
+                if (sheet.classList.contains("fullscreen")) {
+                    btn.innerText = "⤡";
+                    btn.title = "Exit Full Screen";
+                } else {
+                    btn.innerText = "⤢";
+                    btn.title = "Full Screen";
+                }
+            }
 
-async function loadBlockedUsersFromDB() {
-    if (!currentUser.id) return;
-    const { data, error } = await supabaseClient
-        .from("user_blocks")
-        .select("blocked_id")
-        .eq("blocker_id", currentUser.id);
-    if (!error && data) {
-        blockedDmUserIds = data.map((row) => row.blocked_id);
-        syncPresence();
-    }
-}
+            async function loadBlockedUsersFromDB() {
+                if (!currentUser.id) return;
+                const { data, error } = await supabaseClient
+                    .from("user_blocks")
+                    .select("blocked_id")
+                    .eq("blocker_id", currentUser.id);
+                if (!error && data) {
+                    blockedDmUserIds = data.map((row) => row.blocked_id);
+                    syncPresence(true);
+                }
+            }
 
-function isDmUserBlocked(userId) {
-    return blockedDmUserIds.includes(userId);
-}
+            function isDmUserBlocked(userId) {
+                return blockedDmUserIds.includes(userId);
+            }
 
+            function isBlockedByPartner(partnerId) {
+                const partnerObj = allOnlineUsers.find((u) => u.id === partnerId);
+                return partnerObj && Array.isArray(partnerObj.blockedList) && partnerObj.blockedList.includes(currentUser.id);
+            }
 
-function isBlockedByPartner(partnerId) {
-    const partnerObj = allOnlineUsers.find((u) => u.id === partnerId);
-    return partnerObj && Array.isArray(partnerObj.blockedList) && partnerObj.blockedList.includes(currentUser.id);
-}
+            function updateDmBlockUI() {
+                if (!activeDmPartner) return;
+                const iBlockedThem = isDmUserBlocked(activeDmPartner.id);
+                const theyBlockedMe = isBlockedByPartner(activeDmPartner.id);
+                const btn = document.getElementById("dm-block-toggle-btn");
+                const notice = document.getElementById("dm-blocked-notice");
+                const form = document.getElementById("dm-input-form");
 
-function updateDmBlockUI() {
-    if (!activeDmPartner) return;
-    const iBlockedThem = isDmUserBlocked(activeDmPartner.id);
-    const theyBlockedMe = isBlockedByPartner(activeDmPartner.id);
-    const btn = document.getElementById("dm-block-toggle-btn");
-    const notice = document.getElementById("dm-blocked-notice");
-    const form = document.getElementById("dm-input-form");
+                if (iBlockedThem) {
+                    btn.innerText = "✅ Unblock";
+                    btn.classList.add("unblock");
+                    notice.innerText = "🚫 You have blocked this user from sending DMs. Unblock them first to send a message.";
+                    notice.style.display = "block";
+                    form.style.display = "none";
+                } else if (theyBlockedMe) {
+                    btn.innerText = "🚫 Block";
+                    btn.classList.remove("unblock");
+                    notice.innerText = "🚫 This user has blocked you. You cannot send messages to them.";
+                    notice.style.display = "block";
+                    form.style.display = "none";
+                } else {
+                    btn.innerText = "🚫 Block";
+                    btn.classList.remove("unblock");
+                    notice.style.display = "none";
+                    form.style.display = "flex";
+                }
+            }
 
-    if (iBlockedThem) {
-        btn.innerText = "✅ Unblock";
-        btn.classList.add("unblock");
-        notice.innerText = "🚫 Aapne is user ko DM ke liye block kiya hua hai. Message bhejne ke liye pehle Unblock karein.";
-        notice.style.display = "block";
-        form.style.display = "none";
-    } else if (theyBlockedMe) {
-        btn.innerText = "🚫 Block";
-        btn.classList.remove("unblock");
-        notice.innerText = "🚫 Is user ne aapko block kar diya hai. Aap inhe message nahi bhej sakte.";
-        notice.style.display = "block";
-        form.style.display = "none";
-    } else {
-        btn.innerText = "🚫 Block";
-        btn.classList.remove("unblock");
-        notice.style.display = "none";
-        form.style.display = "flex";
-    }
-}
+            async function toggleBlockDmPartner() {
+                if (!activeDmPartner) return;
+                const partnerId = activeDmPartner.id;
+                const partnerName = activeDmPartner.name;
 
-async function toggleBlockDmPartner() {
-    if (!activeDmPartner) return;
-    const partnerId = activeDmPartner.id;
-    const partnerName = activeDmPartner.name;
-
-    if (isDmUserBlocked(partnerId)) {
-        if (!confirm(`Kya aap "${partnerName}" ko Unblock karna chahte hain?`)) return;
-        const { error } = await supabaseClient
-            .from("user_blocks")
-            .delete()
-            .eq("blocker_id", currentUser.id)
-            .eq("blocked_id", partnerId);
-        if (!error) {
-            blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
-            syncPresence();
-            updateDmBlockUI();
-        }
-    } else {
-        if (!confirm(`Kya aap "${partnerName}" ko DM se Block karna chahte hain? Woh aapko message nahi bhej payega.`)) return;
-        const { error } = await supabaseClient
-            .from("user_blocks")
-            .upsert([{ blocker_id: currentUser.id, blocked_id: partnerId }], { onConflict: "blocker_id,blocked_id" });
-        if (!error) {
-            blockedDmUserIds.push(partnerId);
-            syncPresence();
-            updateDmBlockUI();
-        }
-    }
-}
+                if (isDmUserBlocked(partnerId)) {
+                    if (!confirm(`Do you want to unblock "${partnerName}"?`)) return;
+                    const { error } = await supabaseClient
+                        .from("user_blocks")
+                        .delete()
+                        .eq("blocker_id", currentUser.id)
+                        .eq("blocked_id", partnerId);
+                    if (!error) {
+                        blockedDmUserIds = blockedDmUserIds.filter((id) => id !== partnerId);
+                        syncPresence(true);
+                        updateDmBlockUI();
+                    }
+                } else {
+                    if (!confirm(`Do you want to block "${partnerName}" from DMs? They will not be able to message you.`)) return;
+                    const { error } = await supabaseClient
+                        .from("user_blocks")
+                        .upsert([{ blocker_id: currentUser.id, blocked_id: partnerId }], { onConflict: "blocker_id,blocked_id" });
+                    if (!error) {
+                        blockedDmUserIds.push(partnerId);
+                        syncPresence(true);
+                        updateDmBlockUI();
+                    }
+                }
+            }
 
             function formatDateAndTime(isoOrTimestamp) {
                 if (!isoOrTimestamp) return "Recently";
@@ -1173,6 +1175,7 @@ async function toggleBlockDmPartner() {
                 const timeStr = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                 return `${dateStr}, ${timeStr}`;
             }
+
             let activeDmPartner = null;
             let dmConversations = {};
             let activeRoomReply = null;
@@ -1196,7 +1199,7 @@ async function toggleBlockDmPartner() {
                 try {
                     unlockAudio();
                     const now = audioCtx.currentTime;
-                    const notes = [659.25, 880]; // Sweet E5 -> A5 chime
+                    const notes = [659.25, 880];
                     notes.forEach((freq, idx) => {
                         const osc = audioCtx.createOscillator();
                         const gain = audioCtx.createGain();
@@ -1212,16 +1215,14 @@ async function toggleBlockDmPartner() {
                     });
                 } catch (e) {}
             }
-
-            document.addEventListener("copy", (e) => e.preventDefault());
             async function hashPassword(password) {
                 const msgBuffer = new TextEncoder().encode(password);
                 const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
                 const hashArray = Array.from(new Uint8Array(hashBuffer));
                 return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
             }
+
             window.onload = () => {
-                
                 const grid = document.getElementById("avatar-grid");
                 avatars.forEach((icon, index) => {
                     const div = document.createElement("div");
@@ -1236,42 +1237,56 @@ async function toggleBlockDmPartner() {
                 });
                 renderRoomCards({});
                 setupPresence();
-                  setInterval(() => {
+
+                // Keep connection alive without forcing duplicate .track() spikes
+                setInterval(() => {
                     if (document.getElementById("active-users-modal").classList.contains("active")) {
                         renderActiveUsersList();
                     }
                     if (currentUser.name) {
-                        syncPresence();
+                        if (!isChannelSubscribed) {
+                            setupPresence();
+                        } else if (presenceChannel) {
+                            presenceChannel.send({
+                                type: "broadcast",
+                                event: "heartbeat",
+                                payload: { id: currentUser.id }
+                            }).catch(() => {});
+                        }
                     }
-                }, 10000);
+                }, 15000);
             };
+
             document.addEventListener("visibilitychange", () => {
                 if (document.visibilityState === "visible" && currentUser.name) {
-                    if (!isChannelSubscribed) {
-                        setupPresence();
-                    } else {
-                        syncPresence();
-                    }
+                    setupPresence();
                     setupPrivateDmListener();
                 }
             });
 
-                              let pendingEnterAfterPolicy = false;
+            window.addEventListener("online", () => {
+                if (currentUser.name) {
+                    setupPresence();
+                    setupPrivateDmListener();
+                }
+            });
+
+            let pendingEnterAfterPolicy = false;
 
             function handlePreEnter() {
                 const nameInput = document.getElementById("username-input").value.trim();
                 const passInput = document.getElementById("password-input").value.trim();
 
                 if (!nameInput) {
-                    alert("Kripya apna username likhein!");
+                    alert("Please enter your username!");
                     return;
                 }
                 if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
-                    alert("Kripya password dalein!");
+                    alert("Please enter your password!");
                     return;
                 }
                 if (currentAuthMode === "register" && passInput.length < 4) {
-                    alert("Password kam se kam 4 aksharon (characters) ka rakhein!");
+                    alert("Password must be at least 4 characters long!");
                     return;
                 }
 
@@ -1287,7 +1302,7 @@ async function toggleBlockDmPartner() {
             function acceptTermsAndEnter() {
                 const checkbox = document.getElementById("agree-checkbox");
                 if (!checkbox.checked) {
-                    alert("Aage badhne ke liye pehle checkbox par tick karein ki aap 18+ hain aur Privacy Policy se sahmat hain.");
+                    alert("Please check the box to confirm that you agree to our Community Guidelines & Privacy Policy.");
                     return;
                 }
                 unlockAudio();
@@ -1297,12 +1312,12 @@ async function toggleBlockDmPartner() {
                     enterLobby();
                 }
             }
-    
+
             function reopenPolicy(e) {
                 e.preventDefault();
                 document.getElementById("age-policy-modal").classList.add("active");
             }
-                 let currentAuthMode = "guest";
+            let currentAuthMode = "guest";
 
             function switchAuthMode(mode, btnEl) {
                 currentAuthMode = mode;
@@ -1321,57 +1336,51 @@ async function toggleBlockDmPartner() {
 
                 if (mode === "guest") {
                     passGroup.style.display = "none";
-                    userLabel.innerText = "Apna Guest Nickname Likhein *";
+                    userLabel.innerText = "Enter Your Guest Nickname *";
                     loginBtn.innerText = "Enter as Guest";
                 } else if (mode === "login") {
                     passGroup.style.display = "block";
                     userLabel.innerText = "Reserved / Admin Username *";
-                    passLabel.innerText = "Apna Password Dalein *";
-                    passHelper.innerText = "👑 Reserved members aur Admin ke liye login (Naya avatar bhi chun sakte hain).";
+                    passLabel.innerText = "Enter Your Password *";
+                    passHelper.innerText = "👑 Login for Reserved members and Admin (You can also pick a new avatar).";
                     loginBtn.innerText = "Login & Enter";
                 } else if (mode === "register") {
                     passGroup.style.display = "block";
-                    userLabel.innerText = "Naya Username Chunein *";
-                    passLabel.innerText = "Naya Password Set Karein *";
-                    passHelper.innerText = "✨ Yeh naam aur password hamesha ke liye aapke naam reserve ho jayega.";
+                    userLabel.innerText = "Choose a New Username *";
+                    passLabel.innerText = "Set a New Password *";
+                    passHelper.innerText = "✨ This username and password will be permanently reserved for you.";
                     loginBtn.innerText = "Create & Reserve ID";
                 }
             }
 
-               async function enterLobby() {
+            async function enterLobby() {
                 const nameInput = document.getElementById("username-input").value.trim();
                 const passInput = document.getElementById("password-input").value.trim();
                 const loginBtn = document.getElementById("login-btn");
 
                 if (!nameInput) {
-                    alert("Kripya apna username likhein!");
+                    alert("Please enter your username!");
                     return;
                 }
-
                 if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
-                    alert("Kripya password dalein!");
+                    alert("Please enter your password!");
                     return;
                 }
-
                 if (currentAuthMode === "register" && passInput.length < 4) {
-                    alert("Password kam se kam 4 aksharon (characters) ka rakhein!");
+                    alert("Password must be at least 4 characters long!");
                     return;
                 }
 
                 const oldBtnText = loginBtn.innerText;
                 loginBtn.disabled = true;
                 loginBtn.innerText = "Checking...";
-
                 try {
                     const normalizedName = nameInput.toLowerCase();
-
-                    // Tukdo mein IP URL (Copy-paste se bilkul kharab nahi hoga)
                     const ipProto = "https:" + "//";
                     const ipHost = "api" + "." + "ipify" + ".org";
                     const ipParam = "?format" + "=json";
                     const safeIpUrl = ipProto + ipHost + ipParam;
 
-                    // 1.5 second tak IP ka intezar karega taaki login fast rahe
                     let currentVisitorIp = "Unknown";
                     try {
                         const controller = new AbortController();
@@ -1384,7 +1393,6 @@ async function toggleBlockDmPartner() {
 
                     const enteredHash = passInput ? await hashPassword(passInput) : "";
 
-                    // Ban check aur Auth check dono EK SAATH (Parallel) honge
                     const [banRes, authQuery] = await Promise.all([
                         supabaseClient
                             .from("blocked_users")
@@ -1401,7 +1409,7 @@ async function toggleBlockDmPartner() {
                     ]);
 
                     if (banRes.data) {
-                        alert(`🚫 Aapko Admin dwara ban kiya gaya hai! (Username/IP Blocked) Reason: ${banRes.data.reason}`);
+                        alert(`🚫 You have been banned by the Admin! (Username/IP Blocked) Reason: ${banRes.data.reason}`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
@@ -1418,37 +1426,36 @@ async function toggleBlockDmPartner() {
                     }
 
                     if (authRes.status === "RESERVED_NAME") {
-                        alert(`⚠️ "${nameInput}" ek Reserved ID hai! Agar yeh aapki ID hai toh "Login" tab mein jakar password dalein, warna koi doosra Guest naam chunein.`);
+                        alert(`⚠️ "${nameInput}" is a Reserved ID! If this is your account, switch to the "Login" tab and enter your password, or choose another Guest nickname.`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
 
                     if (authRes.status === "NOT_FOUND") {
-                        alert(`❌ "${nameInput}" naam se koi Reserved Account nahi mila! Nayi ID banane ke liye "Reserve ID" tab par click karein.`);
+                        alert(`❌ No Reserved Account found with the name "${nameInput}"! Click on the "Reserve ID" tab to register a new account.`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
 
                     if (authRes.status === "WRONG_PASSWORD") {
-                        alert("❌ Galat Password! Kripya sahi password dalein.");
+                        alert("❌ Incorrect Password! Please enter the correct password.");
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
 
                     if (authRes.status === "ALREADY_TAKEN") {
-                        alert(`⚠️ "${nameInput}" pehle se kisi ne reserve kar rakha hai! Kripya koi doosra username chunein.`);
+                        alert(`⚠️ "${nameInput}" is already reserved by someone else! Please choose a different username.`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
 
                     if (authRes.status === "REGISTERED") {
-                        alert(`🎉 Badhai ho! "${nameInput}" ab aapke password ke saath hamesha ke liye Reserve ho gaya hai!`);
+                        alert(`🎉 Congratulations! "${nameInput}" is now permanently reserved with your password!`);
                     }
-
                     currentUser.isReserved = authRes.is_reserved;
                     currentUser.isAdmin = authRes.is_admin;
 
@@ -1463,7 +1470,7 @@ async function toggleBlockDmPartner() {
                     );
 
                     if (isAlreadyOnline) {
-                        alert(`⚠️ "${nameInput}" abhi site par online/active hai! Kripya thodi der baad try karein.`);
+                        alert(`⚠️ "${nameInput}" is currently online/active on the site! Please try again later.`);
                         loginBtn.disabled = false;
                         loginBtn.innerText = oldBtnText;
                         return;
@@ -1480,19 +1487,16 @@ async function toggleBlockDmPartner() {
                         badgeHtml = " 🔒";
                     }
 
-                    document.getElementById("header-username").innerHTML =
-                        `${escapeHtml(currentUser.name)}${badgeHtml}`;
+                    document.getElementById("header-username").innerHTML = `${escapeHtml(currentUser.name)}${badgeHtml}`;
                     document.getElementById("header-avatar").innerText = currentUser.avatar;
                     unlockAudio();
 
-                    // Turant Lobby kholein (No waiting!)
                     showScreen("lobby-screen");
-                    syncPresence();
+                    syncPresence(true);
                     setupPrivateDmListener();
                     loadPastDmHistory();
                     loadBlockedUsersFromDB();
 
-                    // Background IP Ban Guard: Agar network slow hone se IP pehle nahi mili thi, toh ab check karega
                     if (currentVisitorIp === "Unknown") {
                         fetch(safeIpUrl)
                             .then((res) => res.json())
@@ -1507,7 +1511,7 @@ async function toggleBlockDmPartner() {
                                         .maybeSingle();
 
                                     if (lateBan) {
-                                        alert(`🚫 Aapka IP Admin dwara ban kiya gaya hai! Reason: ${lateBan.reason}`);
+                                        alert(`🚫 Your IP has been banned by the Admin! Reason: ${lateBan.reason}`);
                                         logout();
                                         return;
                                     }
@@ -1539,7 +1543,6 @@ async function toggleBlockDmPartner() {
                     loginBtn.innerText = oldBtnText;
                 }
             }
-
             async function loadPastDmHistory() {
                 const { data, error } = await supabaseClient
                     .from("private_messages")
@@ -1581,6 +1584,7 @@ async function toggleBlockDmPartner() {
                 });
                 updateDmBadges();
             }
+
             function renderRoomCards(roomCounts) {
                 const roomList = document.getElementById("room-list");
                 roomList.innerHTML = "";
@@ -1593,7 +1597,35 @@ async function toggleBlockDmPartner() {
                     roomList.appendChild(card);
                 });
             }
-                        function updateRoomUserTracking(users) {
+
+            let roomTypingMap = {};
+            let dmPartnerTypingTimer = null;
+
+            function updateRoomTypingUI() {
+                const typingBar = document.getElementById("typing-indicator");
+                if (!typingBar || !currentRoom) return;
+                const names = Object.values(roomTypingMap);
+                if (names.length === 1) {
+                    typingBar.innerText = `${names[0]} is typing...`;
+                } else if (names.length > 1) {
+                    typingBar.innerText = `${names.join(", ")} are typing...`;
+                } else {
+                    typingBar.innerText = "";
+                }
+            }
+
+            function showDmPartnerTyping(partnerName) {
+                const dmStatusEl = document.getElementById("dm-typing-status");
+                if (!dmStatusEl) return;
+                dmStatusEl.innerText = `${partnerName} is typing...`;
+                dmStatusEl.classList.add("typing-active");
+                clearTimeout(dmPartnerTypingTimer);
+                dmPartnerTypingTimer = setTimeout(() => {
+                    dmStatusEl.innerText = "Last 15 messages saved";
+                    dmStatusEl.classList.remove("typing-active");
+                }, 2500);
+            }
+            function updateRoomUserTracking(users) {
                 const now = new Date().toISOString();
                 const activeByRoom = {};
                 rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
@@ -1625,7 +1657,7 @@ async function toggleBlockDmPartner() {
                 }
             }
 
-                        let presenceRenderTimer = null;
+            let presenceRenderTimer = null;
             let isChannelSubscribed = false;
 
             function setupPresence() {
@@ -1633,15 +1665,16 @@ async function toggleBlockDmPartner() {
                     supabaseClient.removeChannel(presenceChannel);
                     isChannelSubscribed = false;
                 }
+                const presenceKey = currentUser.name ? currentUser.id : "guest_viewer_" + Math.random().toString(36).substr(2, 6);
                 presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
-                    config: { presence: { key: currentUser.id } },
+                    config: { presence: { key: presenceKey } },
                 });
                 presenceChannel
                     .on("presence", { event: "sync" }, () => {
                         clearTimeout(presenceRenderTimer);
                         presenceRenderTimer = setTimeout(() => {
                             processPresenceState();
-                        }, 300);
+                        }, 150);
                     })
                     .on("presence", { event: "leave" }, ({ leftPresences }) => {
                         const now = new Date().toISOString();
@@ -1650,43 +1683,72 @@ async function toggleBlockDmPartner() {
                                 roomUserHistory[u.room][u.id].isOnline = false;
                                 roomUserHistory[u.room][u.id].offlineAt = now;
                             }
+                            if (roomTypingMap[u.id]) {
+                                delete roomTypingMap[u.id];
+                                updateRoomTypingUI();
+                            }
                         });
+                    })
+                    .on("broadcast", { event: "typing_signal" }, ({ payload }) => {
+                        if (!payload || payload.senderId === currentUser.id) return;
+                        if (payload.type === "room" && payload.room === currentRoom) {
+                            if (payload.isTyping) {
+                                roomTypingMap[payload.senderId] = payload.senderName;
+                            } else {
+                                delete roomTypingMap[payload.senderId];
+                            }
+                            updateRoomTypingUI();
+                        } else if (payload.type === "dm" && payload.targetId === currentUser.id) {
+                            if (activeDmPartner && activeDmPartner.id === payload.senderId && payload.isTyping) {
+                                showDmPartnerTyping(payload.senderName);
+                            }
+                        }
                     })
                     .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
                         if (payload.targetId === currentUser.id) {
-                            alert("⚡ Aapko Admin dwara chat se Kick kar diya gaya hai!");
+                            alert("⚡ You have been kicked from the chat by the Admin!");
                             logout();
                         }
                     })
                     .subscribe(async (status) => {
                         if (status === "SUBSCRIBED") {
                             isChannelSubscribed = true;
-                            await syncPresence();
+                            if (currentUser.name) {
+                                await syncPresence(true);
+                            }
                         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
                             isChannelSubscribed = false;
                             setTimeout(() => {
-                                if (currentUser.name) setupPresence();
-                            }, 2500);
+                                setupPresence();
+                            }, 2000);
                         }
                     });
             }
-
             function processPresenceState() {
                 if (!presenceChannel) return;
                 const state = presenceChannel.presenceState();
-                const users = Object.values(state).flat().filter(u => !u.isMonitor);
+                const users = Object.values(state).flat().filter((u) => !u.isMonitor && u.name);
+
+                // Ensure logged-in user is never dropped from their own live count
+                if (currentUser.name && !users.some((u) => u.id === currentUser.id)) {
+                    users.push({
+                        id: currentUser.id,
+                        name: currentUser.name,
+                        avatar: currentUser.avatar,
+                        isReserved: currentUser.isReserved,
+                        isAdmin: currentUser.isAdmin,
+                        room: currentUser.currentRoom,
+                        blockedList: blockedDmUserIds,
+                    });
+                }
 
                 allOnlineUsers = users;
                 updateRoomUserTracking(users);
                 document.getElementById("total-online-text").innerText = `${users.length} real user(s) online`;
                 const roomCounts = {};
-                const typingUsersInRoom = [];
                 users.forEach((u) => {
                     if (u.room && u.room !== "lobby") {
                         roomCounts[u.room] = (roomCounts[u.room] || 0) + 1;
-                        if (u.room === currentRoom && u.isTyping && u.id !== currentUser.id) {
-                            typingUsersInRoom.push(u.name);
-                        }
                     }
                 });
                 if (document.getElementById("lobby-screen").classList.contains("active")) {
@@ -1698,25 +1760,8 @@ async function toggleBlockDmPartner() {
                     if (document.getElementById("active-users-modal").classList.contains("active")) {
                         renderActiveUsersList();
                     }
-                    const typingBar = document.getElementById("typing-indicator");
-                    if (typingUsersInRoom.length === 1) {
-                        typingBar.innerText = `${typingUsersInRoom[0]} is typing...`;
-                    } else if (typingUsersInRoom.length > 1) {
-                        typingBar.innerText = `${typingUsersInRoom.join(", ")} are typing...`;
-                    } else {
-                        typingBar.innerText = "";
-                    }
                 }
                 if (activeDmPartner) {
-                    const partnerObj = users.find((u) => u.id === activeDmPartner.id);
-                    const dmStatusEl = document.getElementById("dm-typing-status");
-                    if (dmStatusEl) {
-                        if (partnerObj && partnerObj.typingTo === currentUser.id) {
-                            dmStatusEl.innerText = `${activeDmPartner.name} is typing...`;
-                        } else {
-                            dmStatusEl.innerText = "Last 15 messages saved";
-                        }
-                    }
                     updateDmBlockUI();
                 }
             }
@@ -1736,8 +1781,8 @@ async function toggleBlockDmPartner() {
                         (payload) => {
                             const msg = payload.new;
                             const senderId = msg.sender_id;
-                    if (isDmUserBlocked(senderId)) return;
-        
+                            if (isDmUserBlocked(senderId)) return;
+
                             if (!dmConversations[senderId]) {
                                 dmConversations[senderId] = {
                                     id: senderId,
@@ -1760,6 +1805,11 @@ async function toggleBlockDmPartner() {
                                     dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
                             }
                             if (activeDmPartner && activeDmPartner.id === senderId) {
+                                const dmStatusEl = document.getElementById("dm-typing-status");
+                                if (dmStatusEl) {
+                                    dmStatusEl.innerText = "Last 15 messages saved";
+                                    dmStatusEl.classList.remove("typing-active");
+                                }
                                 const dmArea = document.getElementById("dm-messages-area");
                                 dmArea.innerHTML = "";
                                 dmConversations[senderId].messages.forEach(appendDmBubble);
@@ -1788,10 +1838,12 @@ async function toggleBlockDmPartner() {
                     }
                 );
             }
+
             function openActiveUsersModal() {
                 renderActiveUsersList();
                 document.getElementById("active-users-modal").classList.add("active");
             }
+
             function renderActiveUsersList() {
                 const listEl = document.getElementById("active-users-list");
                 listEl.innerHTML = "";
@@ -1804,7 +1856,7 @@ async function toggleBlockDmPartner() {
                     .slice(0, 10);
                 if (onlineUsers.length === 0 && offlineUsers.length === 0) {
                     listEl.innerHTML =
-                        '<div style="text-align:center; color:#64748b; padding:15px;">Abhi koi user record nahi hai.</div>';
+                        '<div style="text-align:center; color:#64748b; padding:15px;">No user records available right now.</div>';
                     return;
                 }
                 if (onlineUsers.length > 0) {
@@ -1841,20 +1893,20 @@ async function toggleBlockDmPartner() {
                         const item = document.createElement("div");
                         item.className = "user-list-item offline-item";
                         item.innerHTML = ` <div style="display:flex; align-items:center; gap:10px;"> <span style="font-size:22px; filter: grayscale(60%);">${u.avatar}</span> <div> <div style="font-weight:700; font-size:14px; color:#475569;"> ${escapeHtml(u.name)} ${roleBadge} </div> <div style="font-size:11px; color:#64748b;">● Offline • ${dateTimeText}</div> </div> </div> <button class="dm-btn offline-dm-btn" onclick="startPrivateChat('${u.id}', '${escapeHtml(u.name)}', '${u.avatar}')">💬 Message</button> `;
-                                         listEl.appendChild(item);
+                        listEl.appendChild(item);
                     });
 
                     const etcNote = document.createElement("div");
                     etcNote.style.cssText = "text-align:center; font-size:12px; font-weight:700; color:#64748b; padding:6px 0;";
-                    etcNote.innerText = "... & many more (etc.)";
+                    etcNote.innerText = "... & many more";
                     listEl.appendChild(etcNote);
                 }
             }
-       
             function openDmInbox() {
                 renderDmInbox();
                 document.getElementById("dm-inbox-modal").classList.add("active");
             }
+
             function renderDmInbox() {
                 const inboxEl = document.getElementById("dm-inbox-list");
                 inboxEl.innerHTML = "";
@@ -1863,7 +1915,7 @@ async function toggleBlockDmPartner() {
                 );
                 if (convList.length === 0) {
                     inboxEl.innerHTML =
-                        '<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">Abhi tak kisi ne private message nahi bheja hai.</div>';
+                        '<div style="text-align:center; color:#64748b; padding:20px; font-size:13px;">No private messages received yet.</div>';
                     return;
                 }
                 convList.forEach((conv) => {
@@ -1879,6 +1931,7 @@ async function toggleBlockDmPartner() {
                     inboxEl.appendChild(item);
                 });
             }
+
             function startPrivateChat(partnerId, partnerName, partnerAvatar) {
                 closeModal("active-users-modal");
                 closeModal("dm-inbox-modal");
@@ -1898,7 +1951,9 @@ async function toggleBlockDmPartner() {
                 updateDmBadges();
                 document.getElementById("dm-partner-avatar").innerText = partnerAvatar;
                 document.getElementById("dm-partner-name").innerText = partnerName;
-                document.getElementById("dm-typing-status").innerText = "Last 15 messages saved";
+                const statusEl = document.getElementById("dm-typing-status");
+                statusEl.innerText = "Last 15 messages saved";
+                statusEl.classList.remove("typing-active");
                 updateDmBlockUI();
 
                 const dmArea = document.getElementById("dm-messages-area");
@@ -1909,23 +1964,34 @@ async function toggleBlockDmPartner() {
             }
             function closePrivateChat() {
                 activeDmPartner = null;
-                currentUser.typingTo = null;
-                syncPresence();
                 cancelDmReply();
+                const sheet = document.getElementById("dm-chat-sheet-box");
+                const btn = document.getElementById("dm-fullscreen-btn");
+                if (sheet) sheet.classList.remove("fullscreen");
+                if (btn) btn.innerText = "⤢";
                 closeModal("private-chat-modal");
             }
+
+            let lastDmTypingSent = 0;
             function handleDmTyping() {
-                if (!activeDmPartner) return;
-                if (currentUser.typingTo !== activeDmPartner.id) {
-                    currentUser.typingTo = activeDmPartner.id;
-                    syncPresence();
+                if (!activeDmPartner || !presenceChannel || !isChannelSubscribed) return;
+                const now = Date.now();
+                if (now - lastDmTypingSent > 1000) {
+                    lastDmTypingSent = now;
+                    presenceChannel.send({
+                        type: "broadcast",
+                        event: "typing_signal",
+                        payload: {
+                            type: "dm",
+                            senderId: currentUser.id,
+                            senderName: currentUser.name,
+                            targetId: activeDmPartner.id,
+                            isTyping: true
+                        }
+                    }).catch(() => {});
                 }
-                clearTimeout(dmTypingTimeout);
-                dmTypingTimeout = setTimeout(() => {
-                    currentUser.typingTo = null;
-                    syncPresence();
-                }, 1500);
             }
+
             function setDmReply(sender, text) {
                 activeDmReply = { sender, text };
                 document.getElementById("dm-reply-sender").innerText = "Replying to " + sender;
@@ -1933,10 +1999,12 @@ async function toggleBlockDmPartner() {
                 document.getElementById("dm-reply-preview").classList.add("active");
                 document.getElementById("dm-message-input").focus();
             }
+
             function cancelDmReply() {
                 activeDmReply = null;
                 document.getElementById("dm-reply-preview").classList.remove("active");
             }
+
             function getFormattedSenderName() {
                 if (currentUser.isAdmin) {
                     return `${currentUser.name} 👑 [ADMIN]`;
@@ -1946,6 +2014,7 @@ async function toggleBlockDmPartner() {
                 }
                 return currentUser.name;
             }
+
             async function sendPrivateMessage(e) {
                 e.preventDefault();
                 if (!activeDmPartner) return;
@@ -1956,11 +2025,7 @@ async function toggleBlockDmPartner() {
                 const replyData = activeDmReply ? { ...activeDmReply } : null;
                 cancelDmReply();
                 input.value = "";
-                clearTimeout(dmTypingTimeout);
-                if (currentUser.typingTo) {
-                    currentUser.typingTo = null;
-                    syncPresence();
-                }
+                lastDmTypingSent = 0;
                 btn.disabled = true;
                 const nowIso = new Date().toISOString();
                 const formattedName = getFormattedSenderName();
@@ -2012,12 +2077,12 @@ async function toggleBlockDmPartner() {
                 input.focus();
                 if (error) alert("DM Send Error: " + error.message);
             }
-                        let cameraStream = null;
-            let currentFacingMode = "user"; // Default front camera (selfie), flip se back camera hoga
+            let cameraStream = null;
+            let currentFacingMode = "user";
 
             async function openLiveCamera() {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    alert("Aapka browser direct camera support nahi karta. Kripya Gallery (🖼️) ka use karein.");
+                    alert("Your browser does not support direct camera access. Please use Gallery (🖼️) instead.");
                     return;
                 }
                 document.getElementById("live-camera-modal").classList.add("active");
@@ -2037,7 +2102,7 @@ async function toggleBlockDmPartner() {
                     videoEl.srcObject = cameraStream;
                 } catch (err) {
                     closeLiveCamera();
-                    alert("Camera permission denied ya camera busy hai: " + err.message);
+                    alert("Camera permission denied or camera is busy: " + err.message);
                 }
             }
 
@@ -2054,7 +2119,7 @@ async function toggleBlockDmPartner() {
                 document.getElementById("live-camera-modal").classList.remove("active");
             }
 
-                        let pendingPhotoBlob = null;
+            let pendingPhotoBlob = null;
 
             function showPhotoConfirmModal(blob) {
                 pendingPhotoBlob = blob;
@@ -2078,7 +2143,6 @@ async function toggleBlockDmPartner() {
                 cancelPhotoSend();
                 await uploadAndSendDmBlob(blobToSend, customCaption);
             }
-
             async function captureAndSendPhoto() {
                 const videoEl = document.getElementById("live-camera-video");
                 if (!videoEl.videoWidth) return;
@@ -2110,12 +2174,11 @@ async function toggleBlockDmPartner() {
                 );
             }
 
-                                  function openFullImage(url) {
+            function openFullImage(url) {
                 document.getElementById("full-preview-img").src = url;
                 document.getElementById("image-viewer-modal").classList.add("active");
             }
- 
-            // 75% Smart Compression (Max 1080px width)
+
             function compressImageFile(file) {
                 return new Promise((resolve, reject) => {
                     const reader = new FileReader();
@@ -2154,13 +2217,12 @@ async function toggleBlockDmPartner() {
                 });
             }
 
-            // 24 ghante se purani images ko automatic delete karne ka function
             async function autoCleanupOldImages() {
                 try {
                     const { data: files } = await supabaseClient.storage.from("chat-images").list();
                     if (!files || files.length === 0) return;
 
-                    const cutoffTime = Date.now() - 24 * 60 * 60 * 1000; // 24 hours
+                    const cutoffTime = Date.now() - 24 * 60 * 60 * 1000;
                     const oldFiles = files
                         .filter((f) => f.created_at && new Date(f.created_at).getTime() < cutoffTime)
                         .map((f) => f.name);
@@ -2172,16 +2234,15 @@ async function toggleBlockDmPartner() {
                     console.log("Cleanup skipped:", e);
                 }
             }
-
-                         async function handleDmImageSelect(e) {
+            async function handleDmImageSelect(e) {
                 const file = e.target.files[0];
                 e.target.value = "";
                 if (!file || !activeDmPartner) return;
                 const compressedBlob = await compressImageFile(file);
                 showPhotoConfirmModal(compressedBlob);
             }
-           
-                async function uploadAndSendDmBlob(compressedBlob, customCaption = "") {
+
+            async function uploadAndSendDmBlob(compressedBlob, customCaption = "") {
                 if (!activeDmPartner) return;
                 const sendBtn = document.getElementById("dm-send-btn");
                 const input = document.getElementById("dm-message-input");
@@ -2257,7 +2318,7 @@ async function toggleBlockDmPartner() {
                         },
                     ]);
                 } catch (err) {
-                    alert("Photo send karne mein error aaya: " + err.message);
+                    alert("Error sending photo: " + err.message);
                 } finally {
                     input.placeholder = oldPlaceholder;
                     input.disabled = false;
@@ -2276,7 +2337,7 @@ async function toggleBlockDmPartner() {
                 const quoteHtml = msg.reply_to_text
                     ? ` <div class="reply-quote"> <div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div> <div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div> </div> `
                     : "";
-                
+
                 let imageHtml = "";
                 if (msg.image_url) {
                     const isExpired = msg.created_at && (Date.now() - new Date(msg.created_at).getTime() > 24 * 60 * 60 * 1000);
@@ -2297,60 +2358,90 @@ async function toggleBlockDmPartner() {
                 dmArea.appendChild(row);
                 dmArea.scrollTop = dmArea.scrollHeight;
             }
-
             function closeModal(modalId) {
                 document.getElementById(modalId).classList.remove("active");
             }
+
             function closeModalOnBg(e, modalId) {
                 if (e.target.id === modalId) {
                     if (modalId === "private-chat-modal") {
-                        activeDmPartner = null;
-                        currentUser.typingTo = null;
-                        syncPresence();
+                        closePrivateChat();
+                        return;
                     }
                     closeModal(modalId);
                 }
             }
-                        async function syncPresence() {
+
+            let lastTrackedState = "";
+            async function syncPresence(force = false) {
                 if (!currentUser.name) return;
                 if (!presenceChannel || !isChannelSubscribed) {
                     setupPresence();
                     return;
                 }
+                const payload = {
+                    id: currentUser.id,
+                    name: currentUser.name,
+                    avatar: currentUser.avatar,
+                    isReserved: currentUser.isReserved,
+                    isAdmin: currentUser.isAdmin,
+                    room: currentUser.currentRoom,
+                    blockedList: blockedDmUserIds
+                };
+                const stateStr = JSON.stringify(payload);
+                if (!force && stateStr === lastTrackedState) return;
+                lastTrackedState = stateStr;
+
                 try {
-                    await presenceChannel.track({
-                        id: currentUser.id,
-                        name: currentUser.name,
-                        avatar: currentUser.avatar,
-                        isReserved: currentUser.isReserved,
-                        isAdmin: currentUser.isAdmin,
-                        room: currentUser.currentRoom,
-                        isTyping: currentUser.isTyping,
-                        typingTo: currentUser.typingTo || null,
-                        blockedList: blockedDmUserIds,
-                        lastPing: Date.now()
-                    });
+                    await presenceChannel.track(payload);
                 } catch (e) {
+                    lastTrackedState = "";
                     setupPresence();
                 }
             }
 
+            let lastRoomTypingSent = 0;
             function handleTyping() {
-                if (!currentRoom) return;
-                if (!currentUser.isTyping) {
-                    currentUser.isTyping = true;
-                    syncPresence();
+                if (!currentRoom || !presenceChannel || !isChannelSubscribed) return;
+                const now = Date.now();
+                if (now - lastRoomTypingSent > 1000) {
+                    lastRoomTypingSent = now;
+                    presenceChannel.send({
+                        type: "broadcast",
+                        event: "typing_signal",
+                        payload: {
+                            type: "room",
+                            room: currentRoom,
+                            senderId: currentUser.id,
+                            senderName: currentUser.name,
+                            isTyping: true
+                        }
+                    }).catch(() => {});
                 }
                 clearTimeout(typingTimeout);
                 typingTimeout = setTimeout(() => {
-                    currentUser.isTyping = false;
-                    syncPresence();
-                }, 1500);
+                    lastRoomTypingSent = 0;
+                    if (presenceChannel && isChannelSubscribed) {
+                        presenceChannel.send({
+                            type: "broadcast",
+                            event: "typing_signal",
+                            payload: {
+                                type: "room",
+                                room: currentRoom,
+                                senderId: currentUser.id,
+                                senderName: currentUser.name,
+                                isTyping: false
+                            }
+                        }).catch(() => {});
+                    }
+                }, 1800);
             }
+
             function showScreen(screenId) {
                 document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
                 document.getElementById(screenId).classList.add("active");
             }
+
             function logout() {
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
                 if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
@@ -2360,23 +2451,23 @@ async function toggleBlockDmPartner() {
                 currentUser.isAdmin = false;
                 currentUser.avatar = avatars[0];
                 currentRoom = "";
-                currentUser.isTyping = false;
-                currentUser.typingTo = null;
+                lastTrackedState = "";
+                roomTypingMap = {};
                 dmConversations = {};
                 roomUserHistory = {};
                 updateDmBadges();
                 document.getElementById("username-input").value = "";
                 document.getElementById("password-input").value = "";
                 document.getElementById("agree-checkbox").checked = false;
-            document.getElementById("age-policy-modal").classList.remove("active");
-    
+                document.getElementById("age-policy-modal").classList.remove("active");
+
                 showScreen("login-screen");
                 setupPresence();
             }
-                        async function openRoom(room) {
+            async function openRoom(room) {
                 currentRoom = room.id;
                 currentUser.currentRoom = currentRoom;
-                currentUser.isTyping = false;
+                roomTypingMap = {};
                 cancelRoomReply();
                 roomMessagesMap = {};
 
@@ -2387,7 +2478,7 @@ async function toggleBlockDmPartner() {
                     '<div style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Loading recent messages...</div>';
                 showScreen("chat-screen");
 
-                syncPresence();
+                syncPresence(true);
 
                 const [msgRes, visitRes] = await Promise.all([
                     supabaseClient
@@ -2409,7 +2500,7 @@ async function toggleBlockDmPartner() {
                     msgArea.innerHTML = `<div style="color:red; text-align:center; font-size:13px; padding:10px;">Error loading: ${msgRes.error.message}</div>`;
                 } else if (msgRes.data && msgRes.data.length === 0) {
                     msgArea.innerHTML =
-                        '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Abhi koi message nahi hai. Pehla message bhejein!</div>';
+                        '<div id="empty-msg" style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">No messages yet. Be the first to say hello!</div>';
                 } else if (msgRes.data) {
                     const recent20 = msgRes.data.reverse();
                     recent20.forEach((msg) => {
@@ -2471,7 +2562,6 @@ async function toggleBlockDmPartner() {
                     )
                     .subscribe();
             }
-
             function backToLobby() {
                 showScreen("lobby-screen");
                 cancelRoomReply();
@@ -2479,10 +2569,10 @@ async function toggleBlockDmPartner() {
                 messageSubscription = null;
                 currentRoom = "";
                 currentUser.currentRoom = "lobby";
-                currentUser.isTyping = false;
+                roomTypingMap = {};
                 roomMessagesMap = {};
                 if (oldSub) supabaseClient.removeChannel(oldSub);
-                syncPresence();
+                syncPresence(true);
             }
 
             function setRoomReply(sender, text) {
@@ -2492,10 +2582,12 @@ async function toggleBlockDmPartner() {
                 document.getElementById("room-reply-preview").classList.add("active");
                 document.getElementById("message-input").focus();
             }
+
             function cancelRoomReply() {
                 activeRoomReply = null;
                 document.getElementById("room-reply-preview").classList.remove("active");
             }
+
             async function sendMessage(e) {
                 e.preventDefault();
                 const input = document.getElementById("message-input");
@@ -2506,9 +2598,19 @@ async function toggleBlockDmPartner() {
                 cancelRoomReply();
                 input.value = "";
                 clearTimeout(typingTimeout);
-                if (currentUser.isTyping) {
-                    currentUser.isTyping = false;
-                    syncPresence();
+                lastRoomTypingSent = 0;
+                if (presenceChannel && isChannelSubscribed) {
+                    presenceChannel.send({
+                        type: "broadcast",
+                        event: "typing_signal",
+                        payload: {
+                            type: "room",
+                            room: currentRoom,
+                            senderId: currentUser.id,
+                            senderName: currentUser.name,
+                            isTyping: false
+                        }
+                    }).catch(() => {});
                 }
                 btn.disabled = true;
                 const { error } = await supabaseClient
@@ -2531,6 +2633,7 @@ async function toggleBlockDmPartner() {
                     input.value = text;
                 }
             }
+
             function toggleEmojiPicker(e, msgId) {
                 e.stopPropagation();
                 const picker = document.getElementById("picker-" + msgId);
@@ -2540,9 +2643,11 @@ async function toggleBlockDmPartner() {
                     picker.style.display = "flex";
                 }
             }
+
             function closeAllEmojiPickers() {
                 document.querySelectorAll(".emoji-picker-popup").forEach((el) => (el.style.display = "none"));
             }
+
             async function addReaction(e, msgId, emoji) {
                 e.stopPropagation();
                 closeAllEmojiPickers();
@@ -2561,6 +2666,7 @@ async function toggleBlockDmPartner() {
                 renderOrUpdateRoomMessage(msg);
                 await supabaseClient.from("messages").update({ reactions: currentReactions }).eq("id", msgId);
             }
+
             function renderOrUpdateRoomMessage(msg) {
                 const msgArea = document.getElementById("messages-area");
                 const myDisplayName = getFormattedSenderName();
@@ -2590,7 +2696,7 @@ async function toggleBlockDmPartner() {
                             `<span class="emoji-choice" onclick="addReaction(event, '${msg.id}', '${em}')">${em}</span>`
                     )
                     .join("");
-                                const safeSender = escapeHtml(msg.username).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+                const safeSender = escapeHtml(msg.username).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
                 const safeContent = escapeHtml(msg.content).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
 
                 let senderDisplayHtml = escapeHtml(msg.username);
@@ -2611,152 +2717,153 @@ async function toggleBlockDmPartner() {
                     msgArea.scrollTop = msgArea.scrollHeight;
                 }
             }
-function reportDmPartner() {
-    if (!activeDmPartner) return;
-    const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
-    document.getElementById("report-target-name").innerText = cleanName;
-    document.getElementById("report-reason-select").value = "Abusive / Gali-galoch";
-    document.getElementById("report-custom-reason").style.display = "none";
-    document.getElementById("report-custom-reason").value = "";
+            function reportDmPartner() {
+                if (!activeDmPartner) return;
+                const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
+                document.getElementById("report-target-name").innerText = cleanName;
+                document.getElementById("report-reason-select").value = "Abusive Language";
+                document.getElementById("report-custom-reason").style.display = "none";
+                document.getElementById("report-custom-reason").value = "";
 
-    const proofList = document.getElementById("report-proof-list");
-    proofList.innerHTML = "";
+                const proofList = document.getElementById("report-proof-list");
+                proofList.innerHTML = "";
 
-    const conv = dmConversations[activeDmPartner.id];
-    if (conv && conv.messages.length > 0) {
-        const recentMsgs = conv.messages.slice(-15).reverse();
-        recentMsgs.forEach((m) => {
-            const isPartner = m.sender_id === activeDmPartner.id;
-            const senderTag = isPartner ? cleanName : "You";
-            const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-            
-            const proofValue = m.image_url 
-                ? `[${senderTag} Photo]: ${m.image_url}` 
-                : `[${senderTag}]: ${m.content}`;
+                const conv = dmConversations[activeDmPartner.id];
+                if (conv && conv.messages.length > 0) {
+                    const recentMsgs = conv.messages.slice(-15).reverse();
+                    recentMsgs.forEach((m) => {
+                        const isPartner = m.sender_id === activeDmPartner.id;
+                        const senderTag = isPartner ? cleanName : "You";
+                        const timeStr = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
-            const label = document.createElement("label");
-            label.style.cssText = "display:flex; align-items:center; gap:8px; background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0; font-size:12px; cursor:pointer;";
+                        const proofValue = m.image_url
+                            ? `[${senderTag} Photo]: ${m.image_url}`
+                            : `[${senderTag}]: ${m.content}`;
 
-            const checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.className = "report-proof-cb";
-            checkbox.value = proofValue;
-            checkbox.onchange = () => {
-                const checkedCount = document.querySelectorAll(".report-proof-cb:checked").length;
-                if (checkedCount > 5) {
-                    checkbox.checked = false;
-                    alert("⚠️ Aap ek baar mein maximum 5 messages/photos hi select kar sakte hain!");
+                        const label = document.createElement("label");
+                        label.style.cssText = "display:flex; align-items:center; gap:8px; background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0; font-size:12px; cursor:pointer;";
+
+                        const checkbox = document.createElement("input");
+                        checkbox.type = "checkbox";
+                        checkbox.className = "report-proof-cb";
+                        checkbox.value = proofValue;
+                        checkbox.onchange = () => {
+                            const checkedCount = document.querySelectorAll(".report-proof-cb:checked").length;
+                            if (checkedCount > 5) {
+                                checkbox.checked = false;
+                                alert("⚠️ You can select a maximum of 5 messages/photos at once!");
+                            }
+                        };
+
+                        const contentDiv = document.createElement("div");
+                        contentDiv.style.cssText = "flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1e293b;";
+
+                        if (m.image_url) {
+                            contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> 🖼️ <span style="color:#0f766e; font-weight:600;">Photo (${timeStr})</span>`;
+                        } else {
+                            contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> ${escapeHtml(m.content)}`;
+                        }
+
+                        label.appendChild(checkbox);
+                        label.appendChild(contentDiv);
+                        proofList.appendChild(label);
+                    });
+                } else {
+                    proofList.innerHTML = '<div style="font-size:12px; color:#64748b; text-align:center; padding:10px;">No messages in this chat yet.</div>';
                 }
-            };
 
-            const contentDiv = document.createElement("div");
-            contentDiv.style.cssText = "flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1e293b;";
-            
-            if (m.image_url) {
-                contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> 🖼️ <span style="color:#0f766e; font-weight:600;">Photo (${timeStr})</span>`;
-            } else {
-                contentDiv.innerHTML = `<b>${escapeHtml(senderTag)}:</b> ${escapeHtml(m.content)}`;
+                document.getElementById("dm-report-modal").classList.add("active");
             }
 
-            label.appendChild(checkbox);
-            label.appendChild(contentDiv);
-            proofList.appendChild(label);
-        });
-    } else {
-        proofList.innerHTML = '<div style="font-size:12px; color:#64748b; text-align:center; padding:10px;">Chat mein koi message nahi hai.</div>';
-    }
+            function toggleCustomReportReason() {
+                const val = document.getElementById("report-reason-select").value;
+                const customInput = document.getElementById("report-custom-reason");
+                customInput.style.display = val === "other" ? "block" : "none";
+            }
 
-    document.getElementById("dm-report-modal").classList.add("active");
-}
+            async function submitDmReport() {
+                if (!activeDmPartner) return;
+                const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
+                const selectVal = document.getElementById("report-reason-select").value;
+                const customVal = document.getElementById("report-custom-reason").value.trim();
 
-function toggleCustomReportReason() {
-    const val = document.getElementById("report-reason-select").value;
-    const customInput = document.getElementById("report-custom-reason");
-    customInput.style.display = val === "other" ? "block" : "none";
-}
+                const finalReason = selectVal === "other" ? customVal : selectVal;
+                if (!finalReason) {
+                    alert("Please enter a reason for reporting!");
+                    return;
+                }
 
-async function submitDmReport() {
-    if (!activeDmPartner) return;
-    const cleanName = activeDmPartner.name.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
-    const selectVal = document.getElementById("report-reason-select").value;
-    const customVal = document.getElementById("report-custom-reason").value.trim();
+                const selectedBoxes = Array.from(document.querySelectorAll(".report-proof-cb:checked"));
+                if (selectedBoxes.length === 0) {
+                    alert("⚠️ Please select at least 1 message or photo as proof!");
+                    return;
+                }
 
-    const finalReason = selectVal === "other" ? customVal : selectVal;
-    if (!finalReason) {
-        alert("Kripya report karne ka kaaran likhein!");
-        return;
-    }
+                const finalProof = selectedBoxes.map((cb) => cb.value).join(" || ");
 
-    const selectedBoxes = Array.from(document.querySelectorAll(".report-proof-cb:checked"));
-    if (selectedBoxes.length === 0) {
-        alert("⚠️ Kripya saboot (proof) ke liye kam se kam 1 message ya photo select karein!");
-        return;
-    }
+                const { error } = await supabaseClient.from("reports").insert([
+                    {
+                        reported_user: cleanName,
+                        reporter_name: currentUser.name,
+                        room: "Private DM",
+                        reason: finalReason,
+                        message_proof: finalProof
+                    }
+                ]);
 
-    const finalProof = selectedBoxes.map((cb) => cb.value).join(" || ");
+                closeModal("dm-report-modal");
+                if (error) {
+                    alert("Error submitting report: " + error.message);
+                } else {
+                    alert(`✅ Report against "${cleanName}" (${selectedBoxes.length} selected proofs) has been sent to the Admin!`);
+                }
+            }
 
-    const { error } = await supabaseClient.from("reports").insert([
-        {
-            reported_user: cleanName,
-            reporter_name: currentUser.name,
-            room: "Private DM",
-            reason: finalReason,
-            message_proof: finalProof
-        }
-    ]);
-
-    closeModal("dm-report-modal");
-    if (error) {
-        alert("Report bhejne mein error aaya: " + error.message);
-    } else {
-        alert(`✅ "${cleanName}" ki report (${selectedBoxes.length} selected proofs) Admin ko bhej di gayi hai!`);
-    }
-}
-
-function escapeHtml(text) {
-    if (!text) return "";
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-}
-
+            function escapeHtml(text) {
+                if (!text) return "";
+                const div = document.createElement("div");
+                div.textContent = text;
+                return div.innerHTML;
+            }
         </script>
-  <!-- FULL SCREEN IMAGE VIEWER MODAL -->
-<div id="image-viewer-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);" onclick="closeModal('image-viewer-modal')">
-    <div style="text-align: center; max-width: 95%; max-height: 90%;" onclick="event.stopPropagation()">
-        <img id="full-preview-img" src="" oncontextmenu="return false;" style="max-width: 100%; max-height: 75vh; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;" />
-        <div style="margin-top: 12px; display: flex; justify-content: center;">
-            <button type="button" class="btn-primary" style="width: auto; padding: 8px 24px; font-size: 13px; background: #ef4444;" onclick="closeModal('image-viewer-modal')">✖ Close</button>
-        </div>
-    </div>
-</div>
 
-<!-- LIVE CAMERA CAPTURE MODAL -->
-<div id="live-camera-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.95);">
-    <div style="width: 100%; max-width: 380px; text-align: center; padding: 12px;">
-        <div style="color: white; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-            <span>📷 Live Camera</span>
-            <button type="button" class="btn-sm" onclick="switchCameraFacing()">🔄 Flip</button>
+        <!-- FULL SCREEN IMAGE VIEWER MODAL -->
+        <div id="image-viewer-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);" onclick="closeModal('image-viewer-modal')">
+            <div style="text-align: center; max-width: 95%; max-height: 90%;" onclick="event.stopPropagation()">
+                <img id="full-preview-img" src="" style="max-width: 100%; max-height: 75vh; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);" />
+                <div style="margin-top: 12px; display: flex; justify-content: center;">
+                    <button type="button" class="btn-primary" style="width: auto; padding: 8px 24px; font-size: 13px; background: #ef4444;" onclick="closeModal('image-viewer-modal')">✖ Close</button>
+                </div>
+            </div>
         </div>
-        <video id="live-camera-video" autoplay playsinline style="width: 100%; max-height: 60vh; border-radius: 12px; background: #000; object-fit: cover;"></video>
-        <div style="margin-top: 14px; display: flex; justify-content: center; gap: 12px;">
-            <button type="button" class="btn-primary" style="background: #ef4444; width: 35%;" onclick="closeLiveCamera()">✖ Cancel</button>
-            <button type="button" class="btn-primary" style="background: #22c55e; width: 65%;" onclick="captureAndSendPhoto()">📸 Click & Send</button>
+
+        <!-- LIVE CAMERA CAPTURE MODAL -->
+        <div id="live-camera-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.95);">
+            <div style="width: 100%; max-width: 380px; text-align: center; padding: 12px;">
+                <div style="color: white; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <span>📷 Live Camera</span>
+                    <button type="button" class="btn-sm" onclick="switchCameraFacing()">🔄 Flip</button>
+                </div>
+                <video id="live-camera-video" autoplay playsinline style="width: 100%; max-height: 60vh; border-radius: 12px; background: #000; object-fit: cover;"></video>
+                <div style="margin-top: 14px; display: flex; justify-content: center; gap: 12px;">
+                    <button type="button" class="btn-primary" style="background: #ef4444; width: 35%;" onclick="closeLiveCamera()">✖ Cancel</button>
+                    <button type="button" class="btn-primary" style="background: #22c55e; width: 65%;" onclick="captureAndSendPhoto()">📸 Capture & Send</button>
+                </div>
+            </div>
         </div>
-    </div>
-</div>
-<!-- PHOTO SEND CONFIRMATION MODAL -->
-<div id="photo-confirm-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);">
-    <div style="width: 100%; max-width: 360px; background: #1e293b; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-        <div style="color: white; font-weight: 700; font-size: 15px; margin-bottom: 10px;">🖼️ Send Photo Preview</div>
-        <img id="confirm-preview-img" src="" style="max-width: 100%; max-height: 55vh; border-radius: 10px; object-fit: contain; background: #000;" />
-        <input type="text" id="confirm-photo-caption" placeholder="Caption likhein (optional)..." style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 13px; margin-top: 10px; outline: none;" />
-        <div style="margin-top: 12px; display: flex; gap: 10px;">
-            <button type="button" class="btn-primary" style="background: #ef4444; width: 40%; margin-top: 0;" onclick="cancelPhotoSend()">✖ Cancel</button>
-            <button type="button" class="btn-primary" id="confirm-send-photo-btn" style="background: #22c55e; width: 60%; margin-top: 0;" onclick="confirmAndSendPhoto()">➤ Send Photo</button>
+
+        <!-- PHOTO SEND CONFIRMATION MODAL -->
+        <div id="photo-confirm-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);">
+            <div style="width: 100%; max-width: 360px; background: #1e293b; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+                <div style="color: white; font-weight: 700; font-size: 15px; margin-bottom: 10px;">🖼️ Send Photo Preview</div>
+                <img id="confirm-preview-img" src="" style="max-width: 100%; max-height: 55vh; border-radius: 10px; object-fit: contain; background: #000;" />
+                <input type="text" id="confirm-photo-caption" placeholder="Write a caption (optional)..." style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 13px; margin-top: 10px; outline: none;" />
+                <div style="margin-top: 12px; display: flex; gap: 10px;">
+                    <button type="button" class="btn-primary" style="background: #ef4444; width: 40%; margin-top: 0;" onclick="cancelPhotoSend()">✖ Cancel</button>
+                    <button type="button" class="btn-primary" id="confirm-send-photo-btn" style="background: #22c55e; width: 60%; margin-top: 0;" onclick="confirmAndSendPhoto()">➤ Send Photo</button>
+                </div>
+            </div>
         </div>
-    </div>
-</div>
 
     </body>
 </html>
