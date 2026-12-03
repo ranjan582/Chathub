@@ -4,10 +4,10 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
         <title>ZonexChat - Real-Time Live Social Chat</title>
+        
+        <style>
+            :root {
 
-               <script src="https://jsdelivr.net"></script>
-         
-               :root {
                 --primary: #0f766e;
                 --accent: #f97316;
                 --bg: #f0fdfa;
@@ -1039,10 +1039,20 @@
         </div>
 
         <script>
-            const SUPABASE_URL = "https://" + "rcultukeifsrngazgezk" + ".supabase.co";
-
+                        const SUPABASE_URL = "https://" + "rcultukeifsrngazgezk" + ".supabase.co";
             const SUPABASE_ANON_KEY = "sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_";
-            const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            let supabaseClient = null;
+
+            (function loadSupabaseAndStart() {
+                const s = document.createElement("script");
+                s.src = "https://" + "cdn.jsdelivr.net/npm/" + "@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js";
+                s.onload = () => {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    if (typeof setupPresence === "function") setupPresence();
+                };
+                document.head.appendChild(s);
+            })();
+
             const avatars = [
                 "😎", "🤠", "🥳", "😈", "👻", "🤖",
                 "🦊", "🐯", "🦁", "🐼", "🐨", "🐵",
@@ -1237,7 +1247,7 @@
                     grid.appendChild(div);
                 });
                 renderRoomCards({});
-                setupPresence();
+                
 
                 // Keep connection alive without forcing duplicate .track() spikes
                 setInterval(() => {
