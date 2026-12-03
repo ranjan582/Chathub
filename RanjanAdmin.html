@@ -140,7 +140,12 @@
       <button class="tab-btn" onclick="switchTab('reports-tab', this)">🚩 User Reports</button>
       <button class="tab-btn" onclick="switchTab('blocked-tab', this)">🚫 Global Ban / Unblock</button>
       <button class="tab-btn" onclick="switchTab('logs-tab', this)">📜 Activity Logs</button>
+            <button class="tab-btn" onclick="switchTab('group-monitor-tab', this); loadGroupChatsForAdmin();">💬 Group Monitor</button>
+      <button class="tab-btn" onclick="switchTab('dm-monitor-tab', this); loadDmChatsForAdmin();">📩 DM & Pics Monitor</button>
+      <button class="tab-btn" onclick="switchTab('saved-box-tab', this); loadSavedEvidence();">⭐ Saved Box</button>
+
     </div>
+    
 
     <!-- TAB 1: LIVE USERS -->
     <div id="live-users" class="panel active">
@@ -175,16 +180,53 @@
       <div id="logs-container">Loading logs...</div>
     </div>
   </div>
+      <!-- TAB 5: GROUP CHAT SELECTOR -->
+    <div id="group-monitor-tab" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size: 15px;">💬 Recent Group Chats (Select karke Save karein)</h3>
+        <button class="btn btn-success btn-sm" onclick="loadGroupChatsForAdmin()">🔄 Reload</button>
+      </div>
+      <div id="admin-group-list">Loading group messages...</div>
+    </div>
+
+    <!-- TAB 6: DM CHAT & PIC SELECTOR -->
+    <div id="dm-monitor-tab" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size: 15px;">📩 Recent Private DMs & Photos (Select karke Save karein)</h3>
+        <button class="btn btn-success btn-sm" onclick="loadDmChatsForAdmin()">🔄 Reload</button>
+      </div>
+      <div id="admin-dm-list">Loading DMs & photos...</div>
+    </div>
+
+    <!-- TAB 7: SAVED BOX (EVIDENCE VAULT + MANUAL DELETE) -->
+    <div id="saved-box-tab" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size: 15px;">⭐ Saved Box (Chuninda Chats, Pics & User Info)</h3>
+        <button class="btn btn-success btn-sm" onclick="loadSavedEvidence()">🔄 Reload</button>
+      </div>
+      <div id="admin-saved-list">Loading saved items...</div>
+    </div>
+    <!-- RECYCLE / UNDO DELETE TOAST BANNER -->
+<div id="admin-undo-toast" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:white; border:2px solid #f59e0b; padding:12px 18px; border-radius:12px; box-shadow:0 8px 25px rgba(0,0,0,0.7); z-index:99999; align-items:center; gap:12px; font-size:13px;">
+  <span id="admin-undo-text">🗑️ Item deleted! (10s)</span>
+  <button type="button" class="btn btn-success btn-sm" onclick="undoLastDelete()">♻️ Undo</button>
+</div>
+
+
 <!-- ADMIN PROOF IMAGE VIEWER MODAL -->
 <div id="admin-proof-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92); z-index:9999; justify-content:center; align-items:center; padding:16px;" onclick="closeAdminProofModal()">
   <div style="text-align:center; max-width:95%; max-height:90%;" onclick="event.stopPropagation()">
-    <img id="admin-proof-img" src="" style="max-width:100%; max-height:75vh; border-radius:10px; border:2px solid #f59e0b; box-shadow:0 4px 20px rgba(0,0,0,0.6);" />
-    <div style="margin-top:12px; display:flex; justify-content:center; gap:12px;">
-      <a id="admin-proof-download" href="" download="reported_proof.jpg" target="_blank" class="btn btn-success">⬇️ Save Proof Photo</a>
+    <div style="overflow:auto; max-height:72vh; border-radius:10px; border:2px solid #f59e0b; background:#000;">
+      <img id="admin-proof-img" src="" onclick="toggleProofZoom()" style="max-width:100%; max-height:70vh; transition: transform 0.25s ease; cursor:zoom-in; display:block; margin:auto;" />
+    </div>
+    <div style="margin-top:12px; display:flex; justify-content:center; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-warning" onclick="toggleProofZoom()">🔍 Zoom In / Out</button>
+      <button type="button" class="btn btn-success" id="admin-modal-save-btn" onclick="saveCurrentModalProof()">⭐ Save to Saved Box</button>
       <button type="button" class="btn btn-danger" onclick="closeAdminProofModal()">✖ Close</button>
     </div>
   </div>
 </div>
+
 
 <script>
  const SUPABASE_URL = "https://" + "rcultukeifsrngazgezk.supabase.co";
@@ -467,13 +509,63 @@
     }
   }
 
-    function openAdminProofModal(url) {
-    document.getElementById('admin-proof-img').src = url;
-    document.getElementById('admin-proof-download').href = url;
+  
+
+    let currentModalImgUrl = '';
+  let currentSavedItemId = '';
+  let isProofZoomed = false;
+
+  function openAdminProofModal(url, savedId = '') {
+    currentModalImgUrl = url;
+    currentSavedItemId = savedId;
+    isProofZoomed = false;
+    const imgEl = document.getElementById('admin-proof-img');
+    const saveBtn = document.getElementById('admin-modal-save-btn');
+
+    imgEl.src = url;
+    imgEl.style.transform = 'scale(1)';
+    imgEl.style.cursor = 'zoom-in';
+
+    if (savedId) {
+      saveBtn.innerText = '🗑️ Delete Now';
+      saveBtn.className = 'btn btn-danger';
+      saveBtn.onclick = deleteCurrentModalProof;
+    } else {
+      saveBtn.innerText = '⭐ Save to Saved Box';
+      saveBtn.className = 'btn btn-success';
+      saveBtn.onclick = saveCurrentModalProof;
+    }
+
     document.getElementById('admin-proof-modal').style.display = 'flex';
   }
 
+  async function deleteCurrentModalProof() {
+    if (!currentSavedItemId) return;
+    await deleteFromSavedBox(currentSavedItemId, currentModalImgUrl);
+    closeAdminProofModal();
+  }
+
+
+  function toggleProofZoom() {
+    const imgEl = document.getElementById('admin-proof-img');
+    isProofZoomed = !isProofZoomed;
+    if (isProofZoomed) {
+      imgEl.style.transform = 'scale(2)';
+      imgEl.style.cursor = 'zoom-out';
+    } else {
+      imgEl.style.transform = 'scale(1)';
+      imgEl.style.cursor = 'zoom-in';
+    }
+  }
+
+  async function saveCurrentModalProof() {
+    if (!currentModalImgUrl) return;
+    await saveToEvidenceBox('DM Photo', 'Saved from Viewer', 'User Photo', 'Media_Proof', '📷 Saved Photo Proof', currentModalImgUrl, new Date().toISOString());
+    closeAdminProofModal();
+  }
+
   function closeAdminProofModal() {
+    isProofZoomed = false;
     document.getElementById('admin-proof-modal').style.display = 'none';
   }
 
@@ -569,6 +661,217 @@
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  // 1. GROUP CHATS MONITOR & SELECTOR
+  async function loadGroupChatsForAdmin() {
+    const container = document.getElementById('admin-group-list');
+    container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading group messages...</p>';
+
+    const { data, error } = await supabaseClient
+      .from('messages')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error || !data || data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Koi group message nahi mila.</p>';
+      return;
+    }
+
+    container.innerHTML = data.map(m => {
+      const safeSender = escapeHtml(m.username);
+      const safeRoom = escapeHtml(m.room);
+      const safeContent = escapeHtml(m.content);
+      return `
+        <div class="list-item">
+          <div style="flex: 1; min-width: 220px;">
+            <div style="font-size: 13px; font-weight: 700;">
+              ${m.avatar || '👤'} ${safeSender}
+              <span class="badge badge-room">Room: ${safeRoom}</span>
+            </div>
+            <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${safeContent}</div>
+            <div style="font-size: 10px; color: var(--muted); margin-top: 3px;">${new Date(m.created_at).toLocaleString()}</div>
+          </div>
+          <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;"
+            onclick="saveToEvidenceBox('Group', '${safeRoom}', '${safeSender}', 'Group_User', '${safeContent.replace(/'/g, "\\'")}', '', '${m.created_at}')">
+            ⭐ Save
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 2. DM CHATS & PHOTOS MONITOR & SELECTOR
+  async function loadDmChatsForAdmin() {
+    const container = document.getElementById('admin-dm-list');
+    container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading DMs & photos...</p>';
+
+    const { data, error } = await supabaseClient
+      .from('private_messages')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (error || !data || data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Koi DM ya photo nahi mili.</p>';
+      return;
+    }
+
+    container.innerHTML = data.map(d => {
+      const safeSender = escapeHtml(d.sender_name);
+      const safeReceiver = escapeHtml(d.receiver_name || 'User');
+      const safeContent = escapeHtml(d.content || '');
+      const imgUrl = d.image_url ? escapeHtml(d.image_url) : '';
+      const imgPreview = imgUrl
+        ? `<div style="margin-top:6px;"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')" style="max-width:120px; max-height:120px; border-radius:6px; cursor:pointer; border:1px solid #475569;" /></div>`
+        : '';
+
+      return `
+        <div class="list-item" style="align-items: flex-start;">
+          <div style="flex: 1; min-width: 220px;">
+            <div style="font-size: 13px; font-weight: 700;">
+              ${d.sender_avatar || '👤'} ${safeSender} ➡️ <span style="color:#38bdf8;">${safeReceiver}</span>
+            </div>
+            <div style="font-size: 11px; color: var(--muted);">Sender ID: ${escapeHtml(d.sender_id)}</div>
+            <div style="font-size: 13px; color: #e2e8f0; margin-top: 4px;">${safeContent}</div>
+            ${imgPreview}
+            <div style="font-size: 10px; color: var(--muted); margin-top: 3px;">${new Date(d.created_at).toLocaleString()}</div>
+          </div>
+          <button class="btn btn-sm" style="background: #f59e0b; color: #0f172a;"
+            onclick="saveToEvidenceBox('DM', 'To: ${safeReceiver}', '${safeSender}', '${escapeHtml(d.sender_id)}', '${safeContent.replace(/'/g, "\\'")}', '${imgUrl}', '${d.created_at}')">
+            ⭐ Save
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // SAVE SELECTED ITEM TO SAVED BOX
+  async function saveToEvidenceBox(chatType, roomOrPartner, senderName, userId, content, imageUrl, originalTime) {
+    const { error } = await supabaseClient.from('saved_evidence').insert([{
+      chat_type: chatType,
+      room_or_partner: roomOrPartner,
+      sender_name: senderName,
+      user_id: userId,
+      content: content,
+      image_url: imageUrl || null,
+      original_time: originalTime
+    }]);
+
+    if (error) {
+      alert('❌ Save Error: ' + error.message);
+    } else {
+      alert('✅ Selected item Saved Box mein surakshit ho gaya hai!');
+    }
+  }
+
+  // 3. SAVED BOX VIEWER + MANUAL DATABASE DELETE
+  async function loadSavedEvidence() {
+    const container = document.getElementById('admin-saved-list');
+    container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Loading Saved Box...</p>';
+
+    const { data, error } = await supabaseClient
+      .from('saved_evidence')
+      .select('*')
+      .order('saved_at', { ascending: false });
+
+    if (error || !data || data.length === 0) {
+      container.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Saved Box abhi khali hai. Group ya DM tab se kuch select karke save karein.</p>';
+      return;
+    }
+
+    container.innerHTML = data.map(item => {
+      const imgUrl = item.image_url ? escapeHtml(item.image_url) : '';
+         const imgHtml = imgUrl
+        ? `<div style="margin-top:6px;"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}', '${item.id}')" style="max-width:140px; max-height:140px; border-radius:6px; cursor:pointer; border:1px solid #f59e0b;" /></div>`
+        : '';
+
+
+      return `
+        <div class="list-item" data-saved-id="${item.id}" style="align-items: flex-start; border-left: 3px solid #f59e0b;">
+
+          <div style="flex: 1; min-width: 230px;">
+            <div style="font-size: 14px; font-weight: 700; color: #f59e0b;">
+              [${escapeHtml(item.chat_type)}] ${escapeHtml(item.sender_name)}
+              <span class="badge badge-room">${escapeHtml(item.room_or_partner)}</span>
+            </div>
+            <div style="font-size: 11px; color: #38bdf8; margin-top: 2px;">
+              User ID: <b>${escapeHtml(item.user_id)}</b> • Msg Time: ${new Date(item.original_time).toLocaleString()}
+            </div>
+            <div style="font-size: 13px; color: #f8fafc; margin-top: 6px; background: #1e293b; padding: 8px; border-radius: 6px;">
+              ${escapeHtml(item.content || '📷 Photo Only')}
+            </div>
+            ${imgHtml}
+          </div>
+                    <button class="btn btn-warning btn-sm" onclick="deselectFromSavedBox('${item.id}')">
+            ↩️ Deselect
+          </button>
+
+          <button class="btn btn-danger btn-sm" onclick="deleteFromSavedBox('${item.id}', '${imgUrl}')">
+            🗑️ Delete
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // PERMANENT DELETE FROM SAVED BOX & STORAGE
+    let pendingDeleteTimer = null;
+  let pendingDeleteData = null;
+
+  async function deleteFromSavedBox(id, imageUrl) {
+    // Agar pehle se koi delete pending hai toh use turant finalize karein
+    if (pendingDeleteData) {
+      clearTimeout(pendingDeleteTimer);
+      await executePermanentDelete(pendingDeleteData.id, pendingDeleteData.imageUrl);
+    }
+
+    // Card ko screen se turant chhupayein (lekin 10 second tak asli delete rokein)
+    pendingDeleteData = { id, imageUrl };
+    const cardEl = document.querySelector(`[data-saved-id="${id}"]`);
+    if (cardEl) cardEl.style.display = 'none';
+
+    const toast = document.getElementById('admin-undo-toast');
+    toast.style.display = 'flex';
+
+    // 10 second baad asli delete hoga
+    pendingDeleteTimer = setTimeout(async () => {
+      toast.style.display = 'none';
+      if (pendingDeleteData) {
+        const toDelete = pendingDeleteData;
+        pendingDeleteData = null;
+        await executePermanentDelete(toDelete.id, toDelete.imageUrl);
+      }
+    }, 10000);
+  }
+
+  function undoLastDelete() {
+    if (!pendingDeleteData) return;
+    clearTimeout(pendingDeleteTimer);
+
+    const cardEl = document.querySelector(`[data-saved-id="${pendingDeleteData.id}"]`);
+    if (cardEl) cardEl.style.display = 'flex';
+
+    pendingDeleteData = null;
+    document.getElementById('admin-undo-toast').style.display = 'none';
+  }
+
+  async function executePermanentDelete(id, imageUrl) {
+    if (imageUrl && imageUrl.includes('/chat-images/')) {
+      const fileName = imageUrl.split('/chat-images/')[1];
+      if (fileName) {
+        await supabaseClient.storage.from('chat-images').remove([fileName]);
+      }
+    }
+    await supabaseClient.from('saved_evidence').delete().eq('id', id);
+    loadSavedEvidence();
+  }
+
+    async function deselectFromSavedBox(id) {
+    if (!confirm('Kya aap ise Saved Box se Deselect karna chahte hain?')) return;
+    const { error } = await supabaseClient.from('saved_evidence').delete().eq('id', id);
+    if (!error) loadSavedEvidence();
   }
 
 
