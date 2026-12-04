@@ -966,14 +966,73 @@ function filterBanUserCards(){
         });
         refreshAllData();
       }
-      async function deleteReport(id) {
-        await supabaseClient.rpc("admin_perform_action", {
+                 let pendingReportTimer = null;
+      let pendingReportAction = null;
+
+      function scheduleReportRemoval(id, encodedProof, isPermanent) {
+        if (pendingReportAction) {
+          clearTimeout(pendingReportTimer);
+          executeReportRemoval(pendingReportAction);
+        }
+        pendingReportAction = { id, encodedProof, isPermanent };
+        const cardEl = document.querySelector(`[data-report-id="${CSS.escape(String(id))}"]`);
+        if (cardEl) cardEl.style.display = "none";
+
+        const toast = document.getElementById("admin-undo-toast");
+        const toastText = document.getElementById("admin-undo-text");
+        const undoBtn = toast.querySelector("button");
+        toastText.innerText = isPermanent ? "🗑️ Report & Photo deleting in 10s..." : "✔ Report dismissing in 10s...";
+        undoBtn.onclick = undoReportRemoval;
+        toast.style.display = "flex";
+
+        pendingReportTimer = setTimeout(async () => {
+          toast.style.display = "none";
+          if (pendingReportAction) {
+            const job = pendingReportAction;
+            pendingReportAction = null;
+            await executeReportRemoval(job);
+          }
+        }, 10000);
+      }
+
+      function undoReportRemoval() {
+        if (!pendingReportAction) return;
+        clearTimeout(pendingReportTimer);
+        const cardEl = document.querySelector(`[data-report-id="${CSS.escape(String(pendingReportAction.id))}"]`);
+        if (cardEl) cardEl.style.display = "flex";
+        pendingReportAction = null;
+        document.getElementById("admin-undo-toast").style.display = "none";
+      }
+
+      async function executeReportRemoval(job) {
+        if (job.isPermanent) {
+          const proofText = decodeURIComponent(job.encodedProof || "");
+          const urlMatches = proofText.match(/(https?:\/\/[^\s]+)/g) || [];
+          const filesToDelete = [];
+          urlMatches.forEach(url => {
+            if (url.includes("/chat-images/")) {
+              const fileName = url.split("/chat-images/")[1].split("?")[0];
+              if (fileName) filesToDelete.push(fileName);
+            }
+          });
+          if (filesToDelete.length > 0) {
+            await supabaseClient.storage.from("chat-images").remove(filesToDelete);
+          }
+        }
+        const { data, error } = await supabaseClient.rpc("admin_perform_action", {
           p_admin_user: adminCreds.username,
           p_admin_hash: adminCreds.hash,
-          p_action_type: "DISMISS_REPORT",
-          p_target: String(id)
+          p_action_type: job.isPermanent ? "DELETE_REPORT_PERMANENT" : "DISMISS_REPORT",
+          p_target: String(job.id)
         });
+        if (error || !data) {
+          alert("❌ Action failed: " + (error ? error.message : "Permission error"));
+        }
         refreshAllData();
+      }
+
+      function deleteReport(id) {
+        scheduleReportRemoval(id, "", false);
       }
 
       function adminTextSafe(value) {
@@ -1174,14 +1233,93 @@ function filterBanUserCards(){
         document.getElementById("admin-proof-modal").style.display = "none";
       }
 
+            async function downloadProofImage(url, filename = "proof_photo.jpg") {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Failed");
+          const blob = await response.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        } catch (err) {
+          alert("❌ Photo download nahi ho saki (shayad 24h baad expire ho chuki hai).");
+        }
+      }
+
+      async function permanentDeleteReport(id, encodedProof) {
+        if (!await adminConfirm("⚠️ Kya aap is report aur iski sabhi photos ko database se HAMESHA ke liye delete karna chahte hain?")) return;
+        const proofText = decodeURIComponent(encodedProof || "");
+        const urlMatches = proofText.match(/(https?:\/\/[^\s]+)/g) || [];
+        const filesToDelete = [];
+        urlMatches.forEach(url => {
+          if (url.includes("/chat-images/")) {
+            const fileName = url.split("/chat-images/")[1].split("?")[0];
+            if (fileName) filesToDelete.push(fileName);
+          }
+        });
+        if (filesToDelete.length > 0) {
+          await supabaseClient.storage.from("chat-images").remove(filesToDelete);
+        }
+        const { data, error } = await supabaseClient.rpc("admin_perform_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action_type: "DELETE_REPORT_PERMANENT",
+          p_target: String(id)
+        });
+        if (error || !data) {
+          alert("❌ Report delete nahi hui: " + (error ? error.message : "Permission error"));
+          return;
+        }
+        alert("✅ Report aur iski photos hamesha ke liye delete ho gayi!");
+        refreshAllData();
+      }
+
+            async function downloadProofImage(url, filename = "proof_photo.jpg") {
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Failed");
+          const blob = await response.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+        } catch (err) {
+          alert("❌ Photo download nahi ho saki (shayad 24h baad expire ho chuki hai).");
+        }
+      }
+
+      function permanentDeleteReport(id, encodedProof) {
+        scheduleReportRemoval(id, encodedProof, true);
+      }
+
       function formatProofItems(proofText) {
         if (!proofText) return "";
         return proofText.split(" || ").map(item => {
           const urlMatch = item.match(/(https?:\/\/[^\s]+)/);
           if (urlMatch && (item.includes("Photo]:") || item.includes("IMAGE_PROOF:"))) {
             const cleanUrl = escapeHtml(urlMatch[0]);
+            const jsUrl = escapeJsArg(urlMatch[0]);
             const labelText = escapeHtml(item.replace(urlMatch[0], "").replace("IMAGE_PROOF:", "").trim());
-            return `<div style="margin-top:6px;padding:6px;background:#0f172a;border-radius:6px;border:1px solid #334155"><div style="font-size:11px;color:#38bdf8;margin-bottom:4px">🖼️ ${labelText||"Reported Photo"}</div><img src="${cleanUrl}" onclick="openAdminProofModal('${cleanUrl}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;display:block;border:1px solid #475569" onerror="this.outerHTML='Photo unavailable'"><div style="margin-top:5px;display:flex;gap:6px"><button type="button" class="btn btn-sm" style="background:#0f766e;color:white" onclick="openAdminProofModal('${cleanUrl}')">🔍 View</button><a href="${cleanUrl}" download="proof_photo.jpg" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none">⬇️ Save</a></div></div>`;
+            return `<div style="margin-top:6px;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155">
+              <div style="font-size:11px;color:#38bdf8;margin-bottom:5px">🖼️ ${labelText || "Reported Photo"}</div>
+              <div>
+                <img src="${cleanUrl}" onclick="openAdminProofModal('${jsUrl}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;display:block;border:1px solid #475569" onerror="this.parentElement.innerHTML='<div style=\\'padding:6px 10px;background:rgba(239,68,68,0.12);border:1px dashed #ef4444;border-radius:6px;color:#fca5a5;font-size:11px\\'>⏳ Photo expired (24h auto-cleanup)</div>'">
+                <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" class="btn btn-sm" style="background:#0f766e;color:white" onclick="openAdminProofModal('${jsUrl}')">🔍 View</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="downloadProofImage('${jsUrl}', 'report_proof_${Date.now()}.jpg')">⬇️ Save</button>
+                  <button type="button" class="btn btn-warning btn-sm" onclick="saveToEvidenceBox('Report Proof','Reported Chat','${escapeJsArg(labelText || "Reported User")}','Report_Media','🖼️ ${escapeJsArg(labelText || "Reported Photo")}','${jsUrl}','${new Date().toISOString()}')">⭐ Saved Box</button>
+                </div>
+              </div>
+            </div>`;
           }
           return `<div style="padding:3px 0;border-bottom:1px dashed #334155">• ${escapeHtml(item)}</div>`;
         }).join("");
@@ -1195,7 +1333,22 @@ function filterBanUserCards(){
           container.innerHTML = '<p style="color:var(--muted);font-size:13px">Abhi tak koi report nahi aayi hai.</p>';
           return;
         }
-        container.innerHTML = data.map(r => `<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:240px"><div style="font-size:14px;font-weight:700">🚨 Reported: <span style="color:#ef4444">${escapeHtml(r.reported_user)}</span> <span style="font-size:11px;color:var(--muted);font-weight:400">(by ${escapeHtml(r.reporter_name)} in ${escapeHtml(r.room||"Chat")})</span></div><div style="font-size:12px;color:#fbbf24;margin-top:3px">Reason: <b>${escapeHtml(r.reason)}</b></div>${r.message_proof?`<div class="proof-box"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Selected Proofs:</div>${formatProofItems(r.message_proof)}</div>`:""}<div style="font-size:10px;color:var(--muted);margin-top:5px">${r.created_at?new Date(r.created_at).toLocaleString():""}</div></div><div style="display:flex;gap:6px"><button class="btn btn-danger btn-sm" onclick="blockUsernameInDb('${escapeJsArg(r.reported_user)}','${escapeJsArg(r.reason)}')">🚫 Ban User</button><button class="btn btn-sm" style="background:#334155;color:white" onclick="deleteReport('${escapeJsArg(r.id)}')">✔ Dismiss</button></div></div>`).join("");
+        container.innerHTML = data.map(r => {
+          const encodedProof = encodeURIComponent(r.message_proof || "");
+          return `<div class="list-item" data-report-id="${escapeHtml(r.id)}" style="align-items:flex-start">
+            <div style="flex:1;min-width:240px">
+              <div style="font-size:14px;font-weight:700">🚨 Reported: <span style="color:#ef4444">${escapeHtml(r.reported_user)}</span> <span style="font-size:11px;color:var(--muted);font-weight:400">(by ${escapeHtml(r.reporter_name)} in ${escapeHtml(r.room || "Chat")})</span></div>
+              <div style="font-size:12px;color:#fbbf24;margin-top:3px">Reason: <b>${escapeHtml(r.reason)}</b></div>
+              ${r.message_proof ? `<div class="proof-box"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Selected Proofs:</div>${formatProofItems(r.message_proof)}</div>` : ""}
+              <div style="font-size:10px;color:var(--muted);margin-top:5px">${r.created_at ? new Date(r.created_at).toLocaleString() : ""}</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button class="btn btn-danger btn-sm" onclick="blockUsernameInDb('${escapeJsArg(r.reported_user)}','${escapeJsArg(r.reason)}')">🚫 Ban User</button>
+              <button class="btn btn-sm" style="background:#334155;color:white" onclick="deleteReport('${escapeJsArg(r.id)}')">✔ Dismiss</button>
+              <button class="btn btn-sm" style="background:#7f1d1d;color:#fecaca;border:1px solid #ef4444" onclick="permanentDeleteReport('${escapeJsArg(r.id)}','${escapeJsArg(encodedProof)}')">🗑️ Delete Forever</button>
+            </div>
+          </div>`;
+        }).join("");
       }
 
       function renderBlockedData(data) {
@@ -1305,7 +1458,8 @@ function filterBanUserCards(){
       }
       let pendingDeleteTimer = null;
       let pendingDeleteData = null;
-      async function deleteFromSavedBox(id, imageUrl) {
+      
+            async function deleteFromSavedBox(id, imageUrl) {
         if (pendingDeleteData) {
           clearTimeout(pendingDeleteTimer);
           await executePermanentDelete(pendingDeleteData.id, pendingDeleteData.imageUrl);
@@ -1316,9 +1470,12 @@ function filterBanUserCards(){
         };
         const cardEl = document.querySelector(`[data-saved-id="${CSS.escape(String(id))}"]`);
         if (cardEl) cardEl.style.display = "none";
-        document.getElementById("admin-undo-toast").style.display = "flex";
+        const toast = document.getElementById("admin-undo-toast");
+        document.getElementById("admin-undo-text").innerText = "🗑️ Item deleted! (10s)";
+        toast.querySelector("button").onclick = undoLastDelete;
+        toast.style.display = "flex";
         pendingDeleteTimer = setTimeout(async () => {
-          document.getElementById("admin-undo-toast").style.display = "none";
+          toast.style.display = "none";
           if (pendingDeleteData) {
             const toDelete = pendingDeleteData;
             pendingDeleteData = null;
