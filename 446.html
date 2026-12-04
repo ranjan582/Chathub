@@ -412,6 +412,151 @@
           padding: 18px
         }
       }
+      /* ATTRACTIVE CUSTOM BAN USER SELECTOR */
+.ban-picker-box {
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+.ban-search-input {
+    width: 100%;
+    padding: 10px 14px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+.ban-user-scroll {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+}
+.ban-user-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    border: 1.5px solid #334155;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.ban-user-card:hover {
+    border-color: #f59e0b;
+    background: #263349;
+}
+.ban-user-card.selected {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.15);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+}
+.ban-ip-pill {
+    font-size: 11px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: monospace;
+}
+
+/* ROYAL 3D ADMIN ALERT, CONFIRM & PROMPT SYSTEM */
+.admin-royal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 17, 32, 0.88);
+    backdrop-filter: blur(6px);
+    z-index: 999999;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+}
+.admin-royal-overlay.active { display: flex; }
+.admin-royal-box {
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    border: 3px solid #f59e0b;
+    border-radius: 24px;
+    box-shadow: 0 12px 0 #92400e, 0 25px 50px rgba(0, 0, 0, 0.9), inset 0 2px 14px rgba(251, 191, 36, 0.35);
+    width: 100%;
+    max-width: 360px;
+    padding: 26px 22px 22px;
+    text-align: center;
+    color: #f8fafc;
+    animation: royalPopAdmin 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes royalPopAdmin {
+    0% { transform: scale(0.78); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.admin-royal-badge {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+.admin-royal-icon { font-size: 44px; display: block; margin-bottom: 10px; }
+.admin-royal-msg {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #f1f5f9;
+    font-weight: 600;
+    margin-bottom: 18px;
+    white-space: pre-wrap;
+}
+.admin-royal-prompt-input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #0f172a;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 18px;
+    outline: none;
+}
+.admin-royal-actions { display: flex; gap: 10px; }
+.admin-3d-ok {
+    flex: 1;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: 2px solid #fde68a;
+    border-radius: 14px;
+    box-shadow: 0 6px 0 #78350f;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    padding: 12px;
+    cursor: pointer;
+}
+.admin-3d-ok:active { transform: translateY(4px); box-shadow: 0 2px 0 #78350f; }
+.admin-3d-cancel {
+    flex: 1;
+    background: linear-gradient(135deg, #475569, #334155);
+    border: 2px solid #94a3b8;
+    border-radius: 14px;
+    box-shadow: 0 6px 0 #1e293b;
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px;
+    cursor: pointer;
+}
+.admin-3d-cancel:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e293b; }
+
     </style>
   </head>
   <body>
@@ -474,15 +619,21 @@
         <h3 style="margin-bottom:12px;font-size:15px">Users Dwara Bheji Gayi Reports</h3>
         <div id="reports-container">Loading reports...</div>
       </div>
-      <div id="blocked-tab" class="panel">
-        <h3 style="margin-bottom:12px;font-size:15px">Kisi User ko Globally Ban Karein (Select User + IP Ban)</h3>
-        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
-          <select id="manual-ban-user-select" style="flex:1;min-width:200px;margin-bottom:0">
-            <option value="">-- User Chunein (Live / Recent) --</option>
-          </select>
-          <input type="text" id="manual-ban-reason" placeholder="Ban Reason (e.g., Abusive / Spam)" style="flex:1;min-width:180px;margin-bottom:0">
-          <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Ban User & IP</button>
+          <div id="blocked-tab" class="panel">
+      <h3 style="margin-bottom:12px;font-size:16px;color:#f59e0b">🚫 Global Ban Manager (Select User + IP)</h3>
+      <div class="ban-picker-box">
+        <input type="text" id="ban-user-search" class="ban-search-input" placeholder="🔍 Naam ya IP se user search karein..." oninput="filterBanUserCards()">
+        <input type="hidden" id="manual-ban-user-select" value="">
+        <div id="ban-user-cards-list" class="ban-user-scroll">
+          <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Users load ho rahe hain...</div>
         </div>
+        <div id="selected-ban-preview" style="display:none;margin-top:10px;padding:8px 12px;background:rgba(239,68,68,0.15);border:1px solid #ef4444;border-radius:8px;font-size:12px;color:#fca5a5"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <input type="text" id="manual-ban-reason" placeholder="Ban Reason (e.g., Abusive / Spam)" style="flex:1;min-width:180px;margin-bottom:0">
+          <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Ban Selected User & IP</button>
+        </div>
+      </div>
+
         <h4 style="margin-bottom:10px;font-size:13px;color:var(--muted)">Blocked Users List:</h4>
         <div id="blocked-users-container">Loading blocked users...</div>
       </div>
@@ -663,7 +814,8 @@
         return String(v ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]/g, " ");
       }
       async function kickUser(userId, userName) {
-        if (!confirm(`Kya aap "${userName}" ko site se turant Kick karna chahte hain?`)) return;
+        if(!await adminConfirm(`Kya aap "${userName}" ko site se turant Kick karna chahte hain?`))return;
+
         await presenceChannel.send({
           type: "broadcast",
           event: "admin_kick",
@@ -682,55 +834,97 @@
         refreshAllData();
       }
       async function banFromLive(userName, userId) {
-        const reason = prompt(`"${userName}" ko Globally Block karne ka reason likhein:`, "Violating chat rules");
+        const reason=await adminPrompt(`"${userName}" ko Globally Block karne ka reason likhein:`,"Violating chat rules");
+
         if (reason === null) return;
         await blockUsernameInDb(userName, reason);
         await kickUser(userId, userName);
       }
       let recentUserIpMap = {};
 
-      function populateBanDropdown(logs = [], liveUsers = []) {
-        const selectEl = document.getElementById("manual-ban-user-select");
-        if (!selectEl) return;
-        const currentVal = selectEl.value;
-        const uniqueUsers = new Map();
-        liveUsers.forEach(u => {
-          if (!u.isAdmin && u.name) uniqueUsers.set(u.name.toLowerCase(), {
-            name: u.name,
-            ip: recentUserIpMap[u.name.toLowerCase()] || "Unknown",
-            status: "🟢 Online"
-          });
-        });
-        logs.forEach(l => {
-          if (l.username) {
-            const key = l.username.toLowerCase();
-            if (l.ip_address && l.ip_address !== "Unknown") recentUserIpMap[key] = l.ip_address;
-            if (!uniqueUsers.has(key)) uniqueUsers.set(key, {
-              name: l.username,
-              ip: recentUserIpMap[key] || "Unknown",
-              status: "⚫ Recent"
-            });
-          }
-        });
-        if (!uniqueUsers.size) selectEl.innerHTML = '<option value="">-- Abhi Koi User Available Nahi Hai --</option>';
-        else {
-          selectEl.innerHTML = '<option value="">-- User Chunein (No Typing Mistake) --</option>';
-          uniqueUsers.forEach((info) => {
-            const opt = document.createElement("option");
-            opt.value = `${info.name}|||${info.ip}`;
-            opt.innerText = `${info.status} ${info.name} (IP: ${info.ip})`;
-            selectEl.appendChild(opt);
-          });
-        }
-        if (currentVal) selectEl.value = currentVal;
+      let allBanCandidates = [];
+
+function populateBanDropdown(logs=[], liveUsers=[]){
+  const uniqueUsers = new Map();
+  liveUsers.forEach(u=>{
+    if(!u.isAdmin && u.name){
+      uniqueUsers.set(u.name.toLowerCase(), {name:u.name, ip:recentUserIpMap[u.name.toLowerCase()]||"Unknown", status:"🟢 Online", isOnline:true});
+    }
+  });
+  logs.forEach(l=>{
+    if(l.username && l.username.toLowerCase() !== "admin"){
+      const key = l.username.toLowerCase();
+      if(l.ip_address && l.ip_address !== "Unknown") recentUserIpMap[key] = l.ip_address;
+      if(!uniqueUsers.has(key)){
+        uniqueUsers.set(key, {name:l.username, ip:recentUserIpMap[key]||"Unknown", status:"⚫ Recent", isOnline:false});
       }
+    }
+  });
+  allBanCandidates = Array.from(uniqueUsers.values());
+  renderBanUserCards(allBanCandidates);
+}
+
+function renderBanUserCards(list){
+  const container = document.getElementById("ban-user-cards-list");
+  const currentSelected = document.getElementById("manual-ban-user-select").value;
+  if(!container) return;
+
+  if(!list.length){
+    container.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Koi user nahi mila.</div>';
+    return;
+  }
+
+  container.innerHTML = list.map(info => {
+    const val = `${info.name}|||${info.ip}`;
+    const isSelected = currentSelected === val;
+    return `
+      <div class="ban-user-card ${isSelected ? 'selected' : ''}" onclick="selectUserForBan('${escapeJsArg(info.name)}', '${escapeJsArg(info.ip)}', this)">
+        <div>
+          <div style="font-weight:700;font-size:14px;color:#f8fafc">${escapeHtml(info.name)}</div>
+          <div style="font-size:11px;color:${info.isOnline ? '#4ade80' : '#94a3b8'};margin-top:2px">${info.status}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="ban-ip-pill">IP: ${escapeHtml(info.ip)}</span>
+          <span style="font-size:16px">${isSelected ? '✅' : '⚪'}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectUserForBan(name, ip, cardEl){
+  const hiddenInput = document.getElementById("manual-ban-user-select");
+  const preview = document.getElementById("selected-ban-preview");
+  hiddenInput.value = `${name}|||${ip}`;
+
+  document.querySelectorAll(".ban-user-card").forEach(c => {
+    c.classList.remove("selected");
+    const check = c.querySelector("span:last-child");
+    if(check) check.innerText = "⚪";
+  });
+  cardEl.classList.add("selected");
+  const activeCheck = cardEl.querySelector("span:last-child");
+  if(activeCheck) activeCheck.innerText = "✅";
+
+  preview.style.display = "block";
+  preview.innerHTML = `🎯 Selected for Ban: <b>${escapeHtml(name)}</b> (IP: <b>${escapeHtml(ip)}</b>)`;
+}
+
+function filterBanUserCards(){
+  const q = (document.getElementById("ban-user-search").value || "").toLowerCase().trim();
+  if(!q) return renderBanUserCards(allBanCandidates);
+  const filtered = allBanCandidates.filter(u => u.name.toLowerCase().includes(q) || u.ip.toLowerCase().includes(q));
+  renderBanUserCards(filtered);
+}
+
       async function manualGlobalBan() {
         const selectEl = document.getElementById("manual-ban-user-select");
         const reasonInput = document.getElementById("manual-ban-reason");
         if (!selectEl.value) return alert("Kripya list mein se pehle koi User chunein!");
         const [username, userIp] = selectEl.value.split("|||");
         const reason = reasonInput.value.trim() || "Blocked by Admin";
-        if (!confirm(`Kya aap "${username}" (IP: ${userIp}) ko hamesha ke liye Ban karna chahte hain?`)) return;
+        if(!await adminConfirm(`Kya aap "${username}" (IP: ${userIp}) ko hamesha ke liye Ban karna chahte hain?`))return;
+
         await blockUsernameInDb(username, reason, userIp);
         selectEl.value = "";
         reasonInput.value = "";
@@ -762,7 +956,8 @@
         else refreshAllData();
       }
       async function unblockUser(username) {
-        if (!confirm(`Kya aap "${username}" ko Unblock karna chahte hain?`)) return;
+        if(!await adminConfirm(`Kya aap "${username}" ko Unblock karna chahte hain?`))return;
+
         await supabaseClient.rpc("admin_perform_action", {
           p_admin_user: adminCreds.username,
           p_admin_hash: adminCreds.hash,
@@ -835,7 +1030,8 @@
         if (status) status.innerText = "✅ Notice main site par publish/update ho gaya.";
       }
       async function clearAdminNotice() {
-        if (!confirm("Kya aap main site ka current Admin Notice clear karna chahte hain?")) return;
+        if(!await adminConfirm("Kya aap main site ka current Admin Notice clear karna chahte hain?"))return;
+
         const status = document.getElementById("admin-notice-status");
         const {
           error
@@ -894,7 +1090,8 @@
     </article>`).join("");
       }
       async function deleteAdminFeedback(id) {
-        if (!confirm("Is Contact Admin message ko delete karna hai?")) return;
+        if(!await adminConfirm("Is Contact Admin message ko delete karna hai?"))return;
+
         if (!adminCreds.username || !adminCreds.hash) {
           alert("Admin login required. Please login again.");
           return;
@@ -1147,13 +1344,116 @@
         loadSavedEvidence();
       }
       async function deselectFromSavedBox(id) {
-        if (!confirm("Kya aap ise Saved Box se Deselect karna chahte hain?")) return;
+        if(!await adminConfirm("Kya aap ise Saved Box se Deselect karna chahte hain?"))return;
+
         const {
           error
         } = await supabaseClient.from("saved_evidence").delete().eq("id", id);
         if (!error) loadSavedEvidence();
         else alert("Deselect failed: " + error.message);
       }
+      window.alert = function(message) {
+  const msg = String(message || "");
+  const overlay = document.getElementById("admin-royal-modal");
+  const card = document.getElementById("admin-royal-card");
+  const tag = document.getElementById("admin-royal-tag");
+  const icon = document.getElementById("admin-royal-icon");
+  const text = document.getElementById("admin-royal-msg");
+  const input = document.getElementById("admin-royal-input");
+  const cancelBtn = document.getElementById("admin-royal-cancel");
+  const okBtn = document.getElementById("admin-royal-ok");
+
+  input.style.display = "none";
+  cancelBtn.style.display = "none";
+  okBtn.innerText = "OK, Got It";
+
+  if (msg.includes("❌") || /error|failed/i.test(msg)) {
+    icon.innerText = "🚫"; tag.innerText = "Error Alert"; card.style.borderColor = "#ef4444";
+    card.style.boxShadow = "0 12px 0 #991b1b, 0 25px 50px rgba(0,0,0,0.9)";
+    okBtn.style.background = "linear-gradient(135deg, #ef4444, #dc2626)"; okBtn.style.boxShadow = "0 6px 0 #7f1d1d";
+  } else if (msg.includes("⚠️") || /kripya|chunein|pehle/i.test(msg)) {
+    icon.innerText = "⚠️"; tag.innerText = "Attention"; card.style.borderColor = "#f59e0b";
+    card.style.boxShadow = "0 12px 0 #92400e, 0 25px 50px rgba(0,0,0,0.9)";
+    okBtn.style.background = "linear-gradient(135deg, #f59e0b, #d97706)"; okBtn.style.boxShadow = "0 6px 0 #78350f";
+  } else {
+    icon.innerText = "✅"; tag.innerText = "Admin Success"; card.style.borderColor = "#10b981";
+    card.style.boxShadow = "0 12px 0 #065f46, 0 25px 50px rgba(0,0,0,0.9)";
+    okBtn.style.background = "linear-gradient(135deg, #10b981, #059669)"; okBtn.style.boxShadow = "0 6px 0 #064e3b";
+  }
+
+  text.innerText = msg.replace(/^[❌🚫⚠️✅🎉⚡]+\s*/, "");
+  overlay.classList.add("active");
+  okBtn.onclick = () => overlay.classList.remove("active");
+};
+
+window.adminConfirm = function(message) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("admin-royal-modal");
+    const card = document.getElementById("admin-royal-card");
+    const tag = document.getElementById("admin-royal-tag");
+    const icon = document.getElementById("admin-royal-icon");
+    const text = document.getElementById("admin-royal-msg");
+    const input = document.getElementById("admin-royal-input");
+    const cancelBtn = document.getElementById("admin-royal-cancel");
+    const okBtn = document.getElementById("admin-royal-ok");
+
+    input.style.display = "none";
+    icon.innerText = "🛡️"; tag.innerText = "Confirm Action"; card.style.borderColor = "#f59e0b";
+    card.style.boxShadow = "0 12px 0 #92400e, 0 25px 50px rgba(0,0,0,0.9)";
+    okBtn.style.background = "linear-gradient(135deg, #ef4444, #dc2626)"; okBtn.style.boxShadow = "0 6px 0 #7f1d1d";
+
+    cancelBtn.style.display = "block";
+    okBtn.innerText = "Yes, Confirm";
+    text.innerText = message;
+    overlay.classList.add("active");
+
+    okBtn.onclick = () => { overlay.classList.remove("active"); resolve(true); };
+    cancelBtn.onclick = () => { overlay.classList.remove("active"); resolve(false); };
+  });
+};
+
+window.adminPrompt = function(message, defaultVal = "") {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("admin-royal-modal");
+    const card = document.getElementById("admin-royal-card");
+    const tag = document.getElementById("admin-royal-tag");
+    const icon = document.getElementById("admin-royal-icon");
+    const text = document.getElementById("admin-royal-msg");
+    const input = document.getElementById("admin-royal-input");
+    const cancelBtn = document.getElementById("admin-royal-cancel");
+    const okBtn = document.getElementById("admin-royal-ok");
+
+    icon.innerText = "🚫"; tag.innerText = "Enter Ban Reason"; card.style.borderColor = "#ef4444";
+    card.style.boxShadow = "0 12px 0 #991b1b, 0 25px 50px rgba(0,0,0,0.9)";
+    okBtn.style.background = "linear-gradient(135deg, #ef4444, #dc2626)"; okBtn.style.boxShadow = "0 6px 0 #7f1d1d";
+
+    input.style.display = "block";
+    input.value = defaultVal;
+    cancelBtn.style.display = "block";
+    okBtn.innerText = "Ban Now";
+    text.innerText = message;
+    overlay.classList.add("active");
+    input.focus();
+
+    okBtn.onclick = () => { overlay.classList.remove("active"); resolve(input.value); };
+    cancelBtn.onclick = () => { overlay.classList.remove("active"); resolve(null); };
+  });
+};
+
     </script>
+      <!-- ADMIN ROYAL 3D ALERT / CONFIRM / PROMPT MODAL -->
+  <div id="admin-royal-modal" class="admin-royal-overlay">
+    <div class="admin-royal-box" id="admin-royal-card">
+      <div class="admin-royal-badge" id="admin-royal-tag">Admin Control</div>
+      <span class="admin-royal-icon" id="admin-royal-icon">👑</span>
+      <div class="admin-royal-msg" id="admin-royal-msg">Message</div>
+      <input type="text" id="admin-royal-input" class="admin-royal-prompt-input" style="display:none" placeholder="Reason likhein...">
+      <div class="admin-royal-actions">
+        <button type="button" class="admin-3d-cancel" id="admin-royal-cancel" style="display:none">Cancel</button>
+        <button type="button" class="admin-3d-ok" id="admin-royal-ok">OK, Got It</button>
+      </div>
+    </div>
+  </div>
+
   </body>
 </html>
