@@ -1,152 +1,572 @@
 <!DOCTYPE html>
 <html lang="hi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZonexChat - Secret Admin Control</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
-  <style>
-    :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#f8fafc;--muted:#94a3b8;--primary:#0f766e;--accent:#f97316;--danger:#ef4444;--success:#22c55e}
-    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif}
-    body{background:var(--bg);color:var(--text);min-height:100vh}
-    .login-wrap{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
-    .login-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-    .login-card h1{font-size:24px;color:#f59e0b;margin-bottom:6px}
-    .login-card p{font-size:13px;color:var(--muted);margin-bottom:20px}
-    input,select{width:100%;padding:11px 14px;background:#0f172a;border:1px solid var(--border);border-radius:10px;color:white;font-size:14px;margin-bottom:12px;outline:none}
-    input:focus{border-color:#f59e0b}
-    .btn{padding:10px 16px;border:0;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px;transition:.2s;display:inline-flex;align-items:center;gap:5px}
-    .btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:white;width:100%;justify-content:center;font-size:15px;padding:12px}
-    .btn-danger{background:var(--danger);color:white}.btn-warning{background:var(--accent);color:white}.btn-success{background:var(--success);color:white}.btn-sm{padding:5px 10px;font-size:11px}
-    .dashboard{display:none;max-width:1100px;margin:0 auto;padding:16px}
-    .topbar{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
-    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
-    .stat-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
-    .stat-num{font-size:26px;font-weight:800;color:#f59e0b}.stat-label{font-size:12px;color:var(--muted);margin-top:2px}
-    .tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
-    .tab-btn{background:var(--card);color:var(--muted);border:1px solid var(--border);padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
-    .tab-btn.active{background:#f59e0b;color:#0f172a;border-color:#f59e0b}
-    .panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
-    .panel.active{display:block;position:fixed;inset:0;z-index:5000;width:100%;height:100dvh;max-height:100dvh;overflow:auto;margin:0;border-radius:0;padding:20px 18px 40px;background:var(--bg);border:0}
-    .list-item{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-    .proof-box{background:#1e293b;border-left:3px solid var(--danger);padding:6px 10px;border-radius:6px;font-size:12px;color:#e2e8f0;margin-top:6px}
-    .badge{font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700}
-    .badge-online{background:rgba(34,197,94,.2);color:#4ade80}.badge-room{background:rgba(249,115,22,.2);color:#fb923c}
-    .management-heading{font-size:22px;font-weight:800;margin:24px 0 14px}
-    .feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-    .feature-card{min-height:156px;padding:22px;border:1px solid #30445f;border-radius:20px;background:#1e2e45;color:#f8fafc;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.14);transition:.18s}
-    .feature-card:active,.monitor-row:active{transform:scale(.99)}
-    .feature-icon{color:#6bd5c4;font-size:27px;line-height:1}.feature-card strong{font-size:21px}.feature-card small{color:#aebed0;font-size:15px}
-    .monitor-card{margin-top:16px;padding:22px;background:#1e2e45;border:1px solid #30445f;border-radius:20px}
-    .monitor-card h3{font-size:21px;margin-bottom:10px}
-    .monitor-row{width:100%;min-height:76px;display:flex;align-items:center;gap:14px;background:transparent;color:#f8fafc;border:0;border-bottom:1px solid #40516a;font-size:19px;text-align:left;cursor:pointer;padding:12px 2px}
-    .monitor-row:last-child{border-bottom:0}.monitor-row span{color:#6bd5c4;font-size:23px}.monitor-row b{margin-left:auto;color:#aebed0;font-size:28px;font-weight:400}
-    .section-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 20px;padding:12px 16px;border:1px solid #40516a;border-radius:12px;background:#1e2e45;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
-    @media(max-width:520px){.dashboard{padding:14px}.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat-box{padding:12px 9px}.stat-num{font-size:24px}.stat-label{font-size:11px;line-height:1.25}.feature-grid{gap:12px}.feature-card{min-height:145px;padding:16px;border-radius:18px}.feature-card strong{font-size:18px}.feature-card small{font-size:13px}.monitor-card{padding:18px}}
-  </style>
-</head>
-<body>
-  <div id="admin-login-screen" class="login-wrap">
-    <div class="login-card">
-      <div style="font-size:40px;margin-bottom:8px">👑</div>
-      <h1>Admin Control Center</h1>
-      <p>Sirf Authorized Admin ke liye. Apna password dalein.</p>
-      <input type="text" id="admin-user" value="" placeholder="Admin Username" autocomplete="off">
-      <input type="password" id="admin-pass" placeholder="Admin Password" autocomplete="new-password">
-      <button class="btn btn-gold" id="admin-login-btn" onclick="verifyAdmin()">Unlock Panel</button>
-      <p id="login-error" style="color:#ef4444;margin-top:10px;margin-bottom:0"></p>
-    </div>
-  </div>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZonexChat - Secret Admin Control</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #0f766e;
+        --accent: #f97316;
+        --danger: #ef4444;
+        --success: #22c55e
+      }
 
-  <div id="admin-dashboard" class="dashboard">
-    <div class="topbar">
-      <div><h2 style="font-size:18px;color:#f59e0b">👑 ZonexChat Secret Admin Panel</h2><span style="font-size:12px;color:var(--muted)">Live Moderation & Activity Monitor</span></div>
-      <div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="refreshAllData()">🔄 Refresh</button><button class="btn btn-danger btn-sm" onclick="adminLogout()">Logout</button></div>
-    </div>
-    <div class="stats-grid">
-      <div class="stat-box"><div class="stat-num" id="stat-online">0</div><div class="stat-label">Live Online Users</div></div>
-      <div class="stat-box"><div class="stat-num" id="stat-reports" style="color:#ef4444">0</div><div class="stat-label">Total Reports</div></div>
-      <div class="stat-box"><div class="stat-num" id="stat-blocked" style="color:#fb923c">0</div><div class="stat-label">Globally Blocked Users</div></div>
-    </div>
-    <div class="management-heading">Management</div>
-    <div class="feature-grid">
-      <button class="feature-card" onclick="openAdminSection('live-users','👥 Live Users & Kick')"><span class="feature-icon">👥</span><strong>Live Users</strong><small>Online users manage karein</small></button>
-      <button class="feature-card" onclick="openAdminSection('reports-tab','🚩 User Reports')"><span class="feature-icon">🚩</span><strong>Reports</strong><small>User reports review karein</small></button>
-      <button class="feature-card" onclick="openAdminSection('blocked-tab','🚫 Global Ban / Unblock')"><span class="feature-icon">🚫</span><strong>Ban Manager</strong><small>Blocked users manage karein</small></button>
-      <button class="feature-card" onclick="openAdminSection('logs-tab','📜 Activity Logs')"><span class="feature-icon">▧</span><strong>Activity Logs</strong><small>User activity dekhein</small></button>
-      <button class="feature-card" onclick="openAdminSection('admin-notice-manage-tab','📢 Admin Notice')"><span class="feature-icon">📢</span><strong>Admin Notice</strong><small>Notice publish / update karein</small></button>
-      <button class="feature-card" onclick="openAdminSection('contact-admin-tab','💬 Contact Admin')"><span class="feature-icon">✉️</span><strong>Contact Admin</strong><small>Users ke messages dekhein</small></button>
-    </div>
-    <section class="monitor-card">
-      <h3>Advanced Monitoring</h3>
-      <button class="monitor-row" onclick="openAdminSection('group-monitor-tab','💬 Group Monitor')"><span>💬</span> Group Monitor <b>›</b></button>
-      <button class="monitor-row" onclick="openAdminSection('dm-monitor-tab','📩 DM & Pics Monitor')"><span>◉</span> DM Monitor <b>›</b></button>
-      <button class="monitor-row" onclick="openAdminSection('saved-box-tab','⭐ Saved Box')"><span>▣</span> Saved Box <b>›</b></button>
-    </section>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Tahoma, sans-serif
+      }
 
-    <div id="live-users" class="panel"><h3 style="margin-bottom:12px;font-size:15px">Abhi Online Users (Real-Time)</h3><div id="online-users-container">Connecting to live channel...</div></div>
-    <div id="reports-tab" class="panel"><h3 style="margin-bottom:12px;font-size:15px">Users Dwara Bheji Gayi Reports</h3><div id="reports-container">Loading reports...</div></div>
-    <div id="blocked-tab" class="panel">
-      <h3 style="margin-bottom:12px;font-size:15px">Kisi User ko Globally Ban Karein (Select User + IP Ban)</h3>
-      <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
-        <select id="manual-ban-user-select" style="flex:1;min-width:200px;margin-bottom:0"><option value="">-- User Chunein (Live / Recent) --</option></select>
-        <input type="text" id="manual-ban-reason" placeholder="Ban Reason (e.g., Abusive / Spam)" style="flex:1;min-width:180px;margin-bottom:0">
-        <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Ban User & IP</button>
+      body {
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh
+      }
+
+      .login-wrap {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px
+      }
+
+      .login-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px;
+        width: 100%;
+        max-width: 380px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .5)
+      }
+
+      .login-card h1 {
+        font-size: 24px;
+        color: #f59e0b;
+        margin-bottom: 6px
+      }
+
+      .login-card p {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 20px
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 11px 14px;
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: white;
+        font-size: 14px;
+        margin-bottom: 12px;
+        outline: none
+      }
+
+      input:focus {
+        border-color: #f59e0b
+      }
+
+      .btn {
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        font-size: 13px;
+        transition: .2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px
+      }
+
+      .btn-gold {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        width: 100%;
+        justify-content: center;
+        font-size: 15px;
+        padding: 12px
+      }
+
+      .btn-danger {
+        background: var(--danger);
+        color: white
+      }
+
+      .btn-warning {
+        background: var(--accent);
+        color: white
+      }
+
+      .btn-success {
+        background: var(--success);
+        color: white
+      }
+
+      .btn-sm {
+        padding: 5px 10px;
+        font-size: 11px
+      }
+
+      .dashboard {
+        display: none;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 16px
+      }
+
+      .topbar {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+        gap: 10px
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px
+      }
+
+      .stat-box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px
+      }
+
+      .stat-num {
+        font-size: 26px;
+        font-weight: 800;
+        color: #f59e0b
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        overflow-x: auto;
+        padding-bottom: 4px
+      }
+
+      .tab-btn {
+        background: var(--card);
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 10px 16px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 13px;
+        white-space: nowrap
+      }
+
+      .tab-btn.active {
+        background: #f59e0b;
+        color: #0f172a;
+        border-color: #f59e0b
+      }
+
+      .panel {
+        display: none;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px
+      }
+
+      .panel.active {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 5000;
+        width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: auto;
+        margin: 0;
+        border-radius: 0;
+        padding: 20px 18px 40px;
+        background: var(--bg);
+        border: 0
+      }
+
+      .list-item {
+        background: #0f172a;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px
+      }
+
+      .proof-box {
+        background: #1e293b;
+        border-left: 3px solid var(--danger);
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        color: #e2e8f0;
+        margin-top: 6px
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-weight: 700
+      }
+
+      .badge-online {
+        background: rgba(34, 197, 94, .2);
+        color: #4ade80
+      }
+
+      .badge-room {
+        background: rgba(249, 115, 22, .2);
+        color: #fb923c
+      }
+
+      .management-heading {
+        font-size: 22px;
+        font-weight: 800;
+        margin: 24px 0 14px
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px
+      }
+
+      .feature-card {
+        min-height: 156px;
+        padding: 22px;
+        border: 1px solid #30445f;
+        border-radius: 20px;
+        background: #1e2e45;
+        color: #f8fafc;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 9px;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .14);
+        transition: .18s
+      }
+
+      .feature-card:active,
+      .monitor-row:active {
+        transform: scale(.99)
+      }
+
+      .feature-icon {
+        color: #6bd5c4;
+        font-size: 27px;
+        line-height: 1
+      }
+
+      .feature-card strong {
+        font-size: 21px
+      }
+
+      .feature-card small {
+        color: #aebed0;
+        font-size: 15px
+      }
+
+      .monitor-card {
+        margin-top: 16px;
+        padding: 22px;
+        background: #1e2e45;
+        border: 1px solid #30445f;
+        border-radius: 20px
+      }
+
+      .monitor-card h3 {
+        font-size: 21px;
+        margin-bottom: 10px
+      }
+
+      .monitor-row {
+        width: 100%;
+        min-height: 76px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: transparent;
+        color: #f8fafc;
+        border: 0;
+        border-bottom: 1px solid #40516a;
+        font-size: 19px;
+        text-align: left;
+        cursor: pointer;
+        padding: 12px 2px
+      }
+
+      .monitor-row:last-child {
+        border-bottom: 0
+      }
+
+      .monitor-row span {
+        color: #6bd5c4;
+        font-size: 23px
+      }
+
+      .monitor-row b {
+        margin-left: auto;
+        color: #aebed0;
+        font-size: 28px;
+        font-weight: 400
+      }
+
+      .section-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 20px;
+        padding: 12px 16px;
+        border: 1px solid #40516a;
+        border-radius: 12px;
+        background: #1e2e45;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer
+      }
+
+      @media(max-width:520px) {
+        .dashboard {
+          padding: 14px
+        }
+
+        .stats-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px
+        }
+
+        .stat-box {
+          padding: 12px 9px
+        }
+
+        .stat-num {
+          font-size: 24px
+        }
+
+        .stat-label {
+          font-size: 11px;
+          line-height: 1.25
+        }
+
+        .feature-grid {
+          gap: 12px
+        }
+
+        .feature-card {
+          min-height: 145px;
+          padding: 16px;
+          border-radius: 18px
+        }
+
+        .feature-card strong {
+          font-size: 18px
+        }
+
+        .feature-card small {
+          font-size: 13px
+        }
+
+        .monitor-card {
+          padding: 18px
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="admin-login-screen" class="login-wrap">
+      <div class="login-card">
+        <div style="font-size:40px;margin-bottom:8px">👑</div>
+        <h1>Admin Control Center</h1>
+        <p>Sirf Authorized Admin ke liye. Apna password dalein.</p>
+        <input type="email" id="admin-email" value="" placeholder="Admin Email" autocomplete="email">
+
+        <input type="text" id="admin-user" value="" placeholder="Admin Username" autocomplete="off">
+        <input type="password" id="admin-pass" placeholder="Admin Password" autocomplete="new-password">
+        <button class="btn btn-gold" id="admin-login-btn" onclick="verifyAdmin()">Unlock Panel</button>
+        <p id="login-error" style="color:#ef4444;margin-top:10px;margin-bottom:0"></p>
       </div>
-      <h4 style="margin-bottom:10px;font-size:13px;color:var(--muted)">Blocked Users List:</h4><div id="blocked-users-container">Loading blocked users...</div>
     </div>
-    <div id="logs-tab" class="panel"><h3 style="margin-bottom:12px;font-size:15px">Recent User Activity (Last 50 Actions)</h3><div id="logs-container">Loading logs...</div></div>
-    <div id="group-monitor-tab" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:15px">💬 Recent Group Chats (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadGroupChatsForAdmin()">🔄 Reload</button></div><div id="admin-group-list">Loading group messages...</div></div>
-    <div id="dm-monitor-tab" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:15px">📩 Recent Private DMs & Photos (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadDmChatsForAdmin()">🔄 Reload</button></div><div id="admin-dm-list">Loading DMs & photos...</div></div>
-    <div id="saved-box-tab" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:15px">⭐ Saved Box (Chuninda Chats, Pics & User Info)</h3><button class="btn btn-success btn-sm" onclick="loadSavedEvidence()">🔄 Reload</button></div><div id="admin-saved-list">Loading saved items...</div></div>
-    <div id="admin-notice-manage-tab" class="panel">
-      <h3 style="font-size:22px;margin-bottom:16px">📢 Admin Notice Management</h3>
-      <p style="color:var(--muted);margin-bottom:14px">Yahan publish kiya gaya notice main site ke Admin Notice box mein users ko dikhega.</p>
-      <textarea id="admin-notice-editor" rows="10" maxlength="5000" placeholder="Yahan official notice likhein..." style="width:100%;min-height:220px;padding:16px;border-radius:12px;border:1px solid var(--border);background:#0f172a;color:#fff;font:inherit;resize:vertical;margin-bottom:14px"></textarea>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-success" id="publish-admin-notice-btn" onclick="publishAdminNotice()">📢 Publish / Update Notice</button><button class="btn btn-warning" onclick="loadAdminNoticeForEditor()">🔄 Reload Current Notice</button><button class="btn btn-danger" onclick="clearAdminNotice()">🗑️ Clear Notice</button></div>
-      <p id="admin-notice-status" style="margin-top:14px;color:var(--muted)"></p>
-    </div>
-    <div id="contact-admin-tab" class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px"><h3 style="font-size:22px">💬 Contact Admin Inbox</h3><button class="btn btn-success" onclick="loadAdminFeedback()">🔄 Reload Messages</button></div>
-      <p style="color:var(--muted);margin-bottom:14px">Main site ke Contact Admin form se bheje gaye messages yahan milenge.</p>
-      <div id="admin-feedback-list">Messages load ho rahe hain...</div>
-    </div>
-  </div>
 
-  <div id="admin-undo-toast" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;border:2px solid #f59e0b;padding:12px 18px;border-radius:12px;box-shadow:0 8px 25px rgba(0,0,0,.7);z-index:99999;align-items:center;gap:12px;font-size:13px">
-    <span id="admin-undo-text">🗑️ Item deleted! (10s)</span><button type="button" class="btn btn-success btn-sm" onclick="undoLastDelete()">♻️ Undo</button>
-  </div>
-  <div id="admin-proof-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.92);z-index:9999;justify-content:center;align-items:center;padding:16px" onclick="closeAdminProofModal()">
-    <div style="text-align:center;max-width:95%;max-height:90%" onclick="event.stopPropagation()">
-      <div style="overflow:auto;max-height:72vh;border-radius:10px;border:2px solid #f59e0b;background:#000"><img id="admin-proof-img" src="" onclick="toggleProofZoom()" style="max-width:100%;max-height:70vh;transition:transform .25s;cursor:zoom-in;display:block;margin:auto"></div>
-      <div style="margin-top:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-warning" onclick="toggleProofZoom()">🔍 Zoom In / Out</button><button type="button" class="btn btn-success" id="admin-modal-save-btn" onclick="saveCurrentModalProof()">⭐ Save to Saved Box</button><button type="button" class="btn btn-danger" onclick="closeAdminProofModal()">✖ Close</button></div>
+    <div id="admin-dashboard" class="dashboard">
+      <div class="topbar">
+        <div>
+          <h2 style="font-size:18px;color:#f59e0b">👑 ZonexChat Secret Admin Panel</h2><span style="font-size:12px;color:var(--muted)">Live Moderation & Activity Monitor</span>
+        </div>
+        <div style="display:flex;gap:8px"><button class="btn btn-success btn-sm" onclick="refreshAllData()">🔄 Refresh</button><button class="btn btn-danger btn-sm" onclick="adminLogout()">Logout</button></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-num" id="stat-online">0</div>
+          <div class="stat-label">Live Online Users</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-reports" style="color:#ef4444">0</div>
+          <div class="stat-label">Total Reports</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-blocked" style="color:#fb923c">0</div>
+          <div class="stat-label">Globally Blocked Users</div>
+        </div>
+      </div>
+      <div class="management-heading">Management</div>
+      <div class="feature-grid">
+        <button class="feature-card" onclick="openAdminSection('live-users','👥 Live Users & Kick')"><span class="feature-icon">👥</span><strong>Live Users</strong><small>Online users manage karein</small></button>
+        <button class="feature-card" onclick="openAdminSection('reports-tab','🚩 User Reports')"><span class="feature-icon">🚩</span><strong>Reports</strong><small>User reports review karein</small></button>
+        <button class="feature-card" onclick="openAdminSection('blocked-tab','🚫 Global Ban / Unblock')"><span class="feature-icon">🚫</span><strong>Ban Manager</strong><small>Blocked users manage karein</small></button>
+        <button class="feature-card" onclick="openAdminSection('logs-tab','📜 Activity Logs')"><span class="feature-icon">▧</span><strong>Activity Logs</strong><small>User activity dekhein</small></button>
+        <button class="feature-card" onclick="openAdminSection('admin-notice-manage-tab','📢 Admin Notice')"><span class="feature-icon">📢</span><strong>Admin Notice</strong><small>Notice publish / update karein</small></button>
+        <button class="feature-card" onclick="openAdminSection('contact-admin-tab','💬 Contact Admin')"><span class="feature-icon">✉️</span><strong>Contact Admin</strong><small>Users ke messages dekhein</small></button>
+      </div>
+      <section class="monitor-card">
+        <h3>Advanced Monitoring</h3>
+        <button class="monitor-row" onclick="openAdminSection('group-monitor-tab','💬 Group Monitor')"><span>💬</span> Group Monitor <b>›</b></button>
+        <button class="monitor-row" onclick="openAdminSection('dm-monitor-tab','📩 DM & Pics Monitor')"><span>◉</span> DM Monitor <b>›</b></button>
+        <button class="monitor-row" onclick="openAdminSection('saved-box-tab','⭐ Saved Box')"><span>▣</span> Saved Box <b>›</b></button>
+      </section>
+
+      <div id="live-users" class="panel">
+        <h3 style="margin-bottom:12px;font-size:15px">Abhi Online Users (Real-Time)</h3>
+        <div id="online-users-container">Connecting to live channel...</div>
+      </div>
+      <div id="reports-tab" class="panel">
+        <h3 style="margin-bottom:12px;font-size:15px">Users Dwara Bheji Gayi Reports</h3>
+        <div id="reports-container">Loading reports...</div>
+      </div>
+      <div id="blocked-tab" class="panel">
+        <h3 style="margin-bottom:12px;font-size:15px">Kisi User ko Globally Ban Karein (Select User + IP Ban)</h3>
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+          <select id="manual-ban-user-select" style="flex:1;min-width:200px;margin-bottom:0">
+            <option value="">-- User Chunein (Live / Recent) --</option>
+          </select>
+          <input type="text" id="manual-ban-reason" placeholder="Ban Reason (e.g., Abusive / Spam)" style="flex:1;min-width:180px;margin-bottom:0">
+          <button class="btn btn-danger" onclick="manualGlobalBan()">🚫 Ban User & IP</button>
+        </div>
+        <h4 style="margin-bottom:10px;font-size:13px;color:var(--muted)">Blocked Users List:</h4>
+        <div id="blocked-users-container">Loading blocked users...</div>
+      </div>
+      <div id="logs-tab" class="panel">
+        <h3 style="margin-bottom:12px;font-size:15px">Recent User Activity (Last 50 Actions)</h3>
+        <div id="logs-container">Loading logs...</div>
+      </div>
+      <div id="group-monitor-tab" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px">💬 Recent Group Chats (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadGroupChatsForAdmin()">🔄 Reload</button>
+        </div>
+        <div id="admin-group-list">Loading group messages...</div>
+      </div>
+      <div id="dm-monitor-tab" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px">📩 Recent Private DMs & Photos (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadDmChatsForAdmin()">🔄 Reload</button>
+        </div>
+        <div id="admin-dm-list">Loading DMs & photos...</div>
+      </div>
+      <div id="saved-box-tab" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px">⭐ Saved Box (Chuninda Chats, Pics & User Info)</h3><button class="btn btn-success btn-sm" onclick="loadSavedEvidence()">🔄 Reload</button>
+        </div>
+        <div id="admin-saved-list">Loading saved items...</div>
+      </div>
+      <div id="admin-notice-manage-tab" class="panel">
+        <h3 style="font-size:22px;margin-bottom:16px">📢 Admin Notice Management</h3>
+        <p style="color:var(--muted);margin-bottom:14px">Yahan publish kiya gaya notice main site ke Admin Notice box mein users ko dikhega.</p>
+        <textarea id="admin-notice-editor" rows="10" maxlength="5000" placeholder="Yahan official notice likhein..." style="width:100%;min-height:220px;padding:16px;border-radius:12px;border:1px solid var(--border);background:#0f172a;color:#fff;font:inherit;resize:vertical;margin-bottom:14px"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-success" id="publish-admin-notice-btn" onclick="publishAdminNotice()">📢 Publish / Update Notice</button><button class="btn btn-warning" onclick="loadAdminNoticeForEditor()">🔄 Reload Current Notice</button><button class="btn btn-danger" onclick="clearAdminNotice()">🗑️ Clear Notice</button></div>
+        <p id="admin-notice-status" style="margin-top:14px;color:var(--muted)"></p>
+      </div>
+      <div id="contact-admin-tab" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <h3 style="font-size:22px">💬 Contact Admin Inbox</h3><button class="btn btn-success" onclick="loadAdminFeedback()">🔄 Reload Messages</button>
+        </div>
+        <p style="color:var(--muted);margin-bottom:14px">Main site ke Contact Admin form se bheje gaye messages yahan milenge.</p>
+        <div id="admin-feedback-list">Messages load ho rahe hain...</div>
+      </div>
     </div>
-  </div>
 
-<script>
-const SUPABASE_URL="https://rcultukeifsrngazgezk.supabase.co";
-const SUPABASE_ANON_KEY="sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-let presenceChannel=null;
-let adminCreds={username:"",hash:""};
+    <div id="admin-undo-toast" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;border:2px solid #f59e0b;padding:12px 18px;border-radius:12px;box-shadow:0 8px 25px rgba(0,0,0,.7);z-index:99999;align-items:center;gap:12px;font-size:13px">
+      <span id="admin-undo-text">🗑️ Item deleted! (10s)</span><button type="button" class="btn btn-success btn-sm" onclick="undoLastDelete()">♻️ Undo</button>
+    </div>
+    <div id="admin-proof-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.92);z-index:9999;justify-content:center;align-items:center;padding:16px" onclick="closeAdminProofModal()">
+      <div style="text-align:center;max-width:95%;max-height:90%" onclick="event.stopPropagation()">
+        <div style="overflow:auto;max-height:72vh;border-radius:10px;border:2px solid #f59e0b;background:#000"><img id="admin-proof-img" src="" onclick="toggleProofZoom()" style="max-width:100%;max-height:70vh;transition:transform .25s;cursor:zoom-in;display:block;margin:auto"></div>
+        <div style="margin-top:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-warning" onclick="toggleProofZoom()">🔍 Zoom In / Out</button><button type="button" class="btn btn-success" id="admin-modal-save-btn" onclick="saveCurrentModalProof()">⭐ Save to Saved Box</button><button type="button" class="btn btn-danger" onclick="closeAdminProofModal()">✖ Close</button></div>
+      </div>
+    </div>
 
-async function hashPassword(password){
-  const msgBuffer=new TextEncoder().encode(password);
-  const hashBuffer=await crypto.subtle.digest("SHA-256",msgBuffer);
-  return Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,"0")).join("");
-}
-async function verifyAdmin(){
+    <script>
+      const SUPABASE_URL = "https://rcultukeifsrngazgezk.supabase.co";
+      const SUPABASE_ANON_KEY = "sb_publishable_uxnxybBhrn42d5EDFDVOVg_USDyhyt_";
+      const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      let presenceChannel = null;
+      let adminCreds = {
+        username: "",
+        hash: ""
+      };
+      async function hashPassword(password) {
+        const msgBuffer = new TextEncoder().encode(password);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      async function verifyAdmin(){
+  const email=document.getElementById("admin-email").value.trim();
   const username=document.getElementById("admin-user").value.trim().toLowerCase();
   const password=document.getElementById("admin-pass").value.trim();
   const errEl=document.getElementById("login-error");
   const btn=document.getElementById("admin-login-btn");
   errEl.innerText="";
-  if(!username||!password){errEl.innerText="Username aur Password dono dalein!";return;}
+
+  if(!email||!username||!password){errEl.innerText="Email, Username aur Password teeno dalein!";return;}
   btn.disabled=true;btn.innerText="Verifying...";
+
   try{
+    const {error:authError}=await supabaseClient.auth.signInWithPassword({email:email,password:password});
+    if(authError){errEl.innerText="❌ Auth Failed: "+authError.message;btn.disabled=false;btn.innerText="Unlock Panel";return;}
+
     const hashed=await hashPassword(password);
     const {data,error}=await supabaseClient.rpc("admin_verify_and_fetch",{p_admin_user:username,p_admin_hash:hashed});
-    if(error||!data||!data.success){errEl.innerText="❌ Galat Admin Username ya Password!";btn.disabled=false;btn.innerText="Unlock Panel";return;}
+    if(error||!data||!data.success){await supabaseClient.auth.signOut();errEl.innerText="❌ Galat Admin Username ya Password!";btn.disabled=false;btn.innerText="Unlock Panel";return;}
+
     adminCreds={username,hash:hashed};
     document.getElementById("admin-login-screen").style.display="none";
     document.getElementById("admin-dashboard").style.display="block";
@@ -154,134 +574,313 @@ async function verifyAdmin(){
     connectLivePresence();
   }catch(e){errEl.innerText="Login error: "+e.message;btn.disabled=false;btn.innerText="Unlock Panel";}
 }
-function adminLogout(){
-  if(presenceChannel)supabaseClient.removeChannel(presenceChannel);
-  adminCreds={username:"",hash:""};
-  document.getElementById("admin-pass").value="";
-  document.getElementById("admin-login-btn").disabled=false;
-  document.getElementById("admin-login-btn").innerText="Unlock Panel";
-  document.getElementById("admin-dashboard").style.display="none";
-  document.getElementById("admin-login-screen").style.display="flex";
-}
-function openAdminSection(tabId,title){
-  document.querySelectorAll(".panel").forEach(p=>{p.classList.remove("active");const back=p.querySelector(".section-back");if(back)back.remove();});
-  const panel=document.getElementById(tabId);if(!panel)return;
-  const backBtn=document.createElement("button");backBtn.type="button";backBtn.className="section-back";backBtn.innerHTML="← Back to Management";backBtn.onclick=closeAdminSection;
-  panel.insertBefore(backBtn,panel.firstChild);panel.classList.add("active");
-  if(tabId==="group-monitor-tab")loadGroupChatsForAdmin();
-  if(tabId==="dm-monitor-tab")loadDmChatsForAdmin();
-  if(tabId==="saved-box-tab")loadSavedEvidence();
-  if(tabId==="admin-notice-manage-tab")loadAdminNoticeForEditor();
-  if(tabId==="contact-admin-tab")loadAdminFeedback();
-  window.scrollTo(0,0);
-}
-function closeAdminSection(){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));document.querySelectorAll(".panel .section-back").forEach(b=>b.remove());window.scrollTo(0,0);}
-function switchTab(tabId,btnEl){openAdminSection(tabId,btnEl?btnEl.textContent:"");}
-function connectLivePresence(){
-  if(presenceChannel)supabaseClient.removeChannel(presenceChannel);
-  presenceChannel=supabaseClient.channel("ZonexChat-online-users",{config:{presence:{key:"admin_monitor_"+Date.now()}}});
-  presenceChannel.on("presence",{event:"sync"},()=>{
-    const state=presenceChannel.presenceState();
-    const users=Object.values(state).flat().filter(u=>!u.isMonitor);
-    document.getElementById("stat-online").innerText=users.length;renderLiveUsers(users);
-  }).subscribe(async status=>{if(status==="SUBSCRIBED")await presenceChannel.track({isMonitor:true});});
-}
-let cachedLiveUsers=[];let cachedLogs=[];
-function renderLiveUsers(users){
-  cachedLiveUsers=users||[];populateBanDropdown(cachedLogs,cachedLiveUsers);
-  const container=document.getElementById("online-users-container");
-  if(!users.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Abhi koi user online nahi hai.</p>';return;}
-  container.innerHTML=users.map(u=>`<div class="list-item"><div><div style="font-weight:700;font-size:15px">${escapeHtml(u.avatar||"👤")} ${escapeHtml(u.name)} ${u.isAdmin?"👑":""} <span class="badge badge-online">Online</span> <span class="badge badge-room">Room: ${escapeHtml(u.room||"lobby")}</span></div><div style="font-size:11px;color:var(--muted);margin-top:3px">Session ID: ${escapeHtml(u.id)}</div></div>${!u.isAdmin?`<div style="display:flex;gap:6px"><button class="btn btn-warning btn-sm" onclick="kickUser('${escapeJsArg(u.id)}','${escapeJsArg(u.name)}')">⚡ Kick</button><button class="btn btn-danger btn-sm" onclick="banFromLive('${escapeJsArg(u.name)}','${escapeJsArg(u.id)}')">🚫 Global Ban</button></div>`:'<span style="font-size:11px;color:#f59e0b;font-weight:700">Protected Admin</span>'}</div>`).join("");
-}
-function escapeJsArg(v){return String(v??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/[\r\n]/g," ");}
-async function kickUser(userId,userName){
-  if(!confirm(`Kya aap "${userName}" ko site se turant Kick karna chahte hain?`))return;
-  await presenceChannel.send({type:"broadcast",event:"admin_kick",payload:{targetId:userId,targetName:userName}});
-  await supabaseClient.rpc("admin_perform_action",{p_admin_user:adminCreds.username,p_admin_hash:adminCreds.hash,p_action_type:"KICK_LOG",p_target:userName});
-  alert(`⚡ "${userName}" ko kick signal bhej diya gaya hai!`);refreshAllData();
-}
-async function banFromLive(userName,userId){
-  const reason=prompt(`"${userName}" ko Globally Block karne ka reason likhein:`,"Violating chat rules");
-  if(reason===null)return;await blockUsernameInDb(userName,reason);await kickUser(userId,userName);
-}
-let recentUserIpMap={};
-function populateBanDropdown(logs=[],liveUsers=[]){
-  const selectEl=document.getElementById("manual-ban-user-select");if(!selectEl)return;
-  const currentVal=selectEl.value;const uniqueUsers=new Map();
-  liveUsers.forEach(u=>{if(!u.isAdmin&&u.name)uniqueUsers.set(u.name.toLowerCase(),{name:u.name,ip:recentUserIpMap[u.name.toLowerCase()]||"Unknown",status:"🟢 Online"});});
-  logs.forEach(l=>{if(l.username){const key=l.username.toLowerCase();if(l.ip_address&&l.ip_address!=="Unknown")recentUserIpMap[key]=l.ip_address;if(!uniqueUsers.has(key))uniqueUsers.set(key,{name:l.username,ip:recentUserIpMap[key]||"Unknown",status:"⚫ Recent"});}});
-  if(!uniqueUsers.size)selectEl.innerHTML='<option value="">-- Abhi Koi User Available Nahi Hai --</option>';
-  else{selectEl.innerHTML='<option value="">-- User Chunein (No Typing Mistake) --</option>';uniqueUsers.forEach((info)=>{const opt=document.createElement("option");opt.value=`${info.name}|||${info.ip}`;opt.innerText=`${info.status} ${info.name} (IP: ${info.ip})`;selectEl.appendChild(opt);});}
-  if(currentVal)selectEl.value=currentVal;
-}
-async function manualGlobalBan(){
-  const selectEl=document.getElementById("manual-ban-user-select");const reasonInput=document.getElementById("manual-ban-reason");
-  if(!selectEl.value)return alert("Kripya list mein se pehle koi User chunein!");
-  const [username,userIp]=selectEl.value.split("|||");const reason=reasonInput.value.trim()||"Blocked by Admin";
-  if(!confirm(`Kya aap "${username}" (IP: ${userIp}) ko hamesha ke liye Ban karna chahte hain?`))return;
-  await blockUsernameInDb(username,reason,userIp);selectEl.value="";reasonInput.value="";
-}
-async function blockUsernameInDb(username,reason,explicitIp=null){
-  const cleanName=username.trim().toLowerCase();let targetIp=explicitIp||recentUserIpMap[cleanName]||"Unknown";
-  if(targetIp==="Unknown"){
-    const {data:logMatch}=await supabaseClient.from("activity_logs").select("ip_address").ilike("username",cleanName).neq("ip_address","Unknown").order("created_at",{ascending:false}).limit(1).maybeSingle();
-    if(logMatch&&logMatch.ip_address)targetIp=logMatch.ip_address;
-  }
-  const {data:ok}=await supabaseClient.rpc("admin_perform_action",{p_admin_user:adminCreds.username,p_admin_hash:adminCreds.hash,p_action_type:"BAN",p_target:cleanName,p_reason:reason});
-  if(targetIp&&targetIp!=="Unknown")await supabaseClient.from("blocked_users").update({ip_address:targetIp}).eq("username",cleanName);
-  if(!ok)alert("Error blocking user!");else refreshAllData();
-}
-async function unblockUser(username){
-  if(!confirm(`Kya aap "${username}" ko Unblock karna chahte hain?`))return;
-  await supabaseClient.rpc("admin_perform_action",{p_admin_user:adminCreds.username,p_admin_hash:adminCreds.hash,p_action_type:"UNBLOCK",p_target:username});refreshAllData();
-}
-async function deleteReport(id){
-  await supabaseClient.rpc("admin_perform_action",{p_admin_user:adminCreds.username,p_admin_hash:adminCreds.hash,p_action_type:"DISMISS_REPORT",p_target:String(id)});refreshAllData();
-}
-function adminTextSafe(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-async function loadAdminNoticeForEditor(){
-  const status=document.getElementById("admin-notice-status");const editor=document.getElementById("admin-notice-editor");
-  if(status)status.innerText="Current notice load ho raha hai...";
-  const {data,error}=await supabaseClient.from("admin_notices").select("*").eq("id",1).maybeSingle();
-  if(error){if(status)status.innerText="Notice load nahi hua: "+error.message;return;}
-  editor.value=data&&data.notice_text?data.notice_text:"";
-  if(status)status.innerText=data&&data.notice_text?"Current published notice loaded.":"Abhi koi notice publish nahi hai.";
-}
-async function publishAdminNotice(){
-  const editor=document.getElementById("admin-notice-editor");const status=document.getElementById("admin-notice-status");const btn=document.getElementById("publish-admin-notice-btn");const notice=editor.value.trim();
-  if(!notice){if(status)status.innerText="Notice likhein. Khali notice publish nahi hoga.";return;}
-  btn.disabled=true;const oldLabel=btn.innerText;btn.innerText="Publishing...";
-  const {error}=await supabaseClient.from("admin_notices").upsert({id:1,notice_text:notice,updated_at:new Date().toISOString()},{onConflict:"id"});
-  btn.disabled=false;btn.innerText=oldLabel;
-  if(error){if(status)status.innerText="Publish failed: "+error.message+" (Supabase RLS/policy permission check karein.)";return;}
-  if(status)status.innerText="✅ Notice main site par publish/update ho gaya.";
-}
-async function clearAdminNotice(){
-  if(!confirm("Kya aap main site ka current Admin Notice clear karna chahte hain?"))return;
-  const status=document.getElementById("admin-notice-status");
-  const {error}=await supabaseClient.from("admin_notices").upsert({id:1,notice_text:"",updated_at:new Date().toISOString()},{onConflict:"id"});
-  if(error){if(status)status.innerText="Notice clear nahi hua: "+error.message;return;}
-  document.getElementById("admin-notice-editor").value="";if(status)status.innerText="Notice clear kar diya gaya.";
-}
 
-/* CONTACT ADMIN INBOX: Secure RPC-based loading and deletion */
-async function loadAdminFeedback(){
-  const container=document.getElementById("admin-feedback-list");
-  if(!adminCreds.username||!adminCreds.hash){container.innerHTML='<div class="list-item">Admin login required. Please login again.</div>';return;}
-  container.innerHTML="Messages load ho rahe hain...";
-  const {data,error}=await supabaseClient.rpc("admin_secure_action",{
-    p_admin_user:adminCreds.username,
-    p_admin_hash:adminCreds.hash,
-    p_action:"FETCH_FEEDBACK",
-    p_payload:{}
-  });
-  if(error||!data||!data.success){
-    container.innerHTML='<div class="list-item">Messages load nahi hue: '+adminTextSafe(error?.message||data?.error||"Admin verification failed")+"</div>";return;
-  }
-  const rows=Array.isArray(data.data)?data.data:[];
-  rows.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  if(!rows.length){container.innerHTML='<div class="list-item">Abhi koi Contact Admin message nahi aaya.</div>';return;}
-  container.innerHTML=rows.map(row=>`
+     async function adminLogout() {
+     await supabaseClient.auth.signOut();
+
+        if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+        adminCreds = {
+          username: "",
+          hash: ""
+        };
+        document.getElementById("admin-pass").value = "";
+        document.getElementById("admin-login-btn").disabled = false;
+        document.getElementById("admin-login-btn").innerText = "Unlock Panel";
+        document.getElementById("admin-dashboard").style.display = "none";
+        document.getElementById("admin-login-screen").style.display = "flex";
+      }
+
+      function openAdminSection(tabId, title) {
+        document.querySelectorAll(".panel").forEach(p => {
+          p.classList.remove("active");
+          const back = p.querySelector(".section-back");
+          if (back) back.remove();
+        });
+        const panel = document.getElementById(tabId);
+        if (!panel) return;
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "section-back";
+        backBtn.innerHTML = "← Back to Management";
+        backBtn.onclick = closeAdminSection;
+        panel.insertBefore(backBtn, panel.firstChild);
+        panel.classList.add("active");
+        if (tabId === "group-monitor-tab") loadGroupChatsForAdmin();
+        if (tabId === "dm-monitor-tab") loadDmChatsForAdmin();
+        if (tabId === "saved-box-tab") loadSavedEvidence();
+        if (tabId === "admin-notice-manage-tab") loadAdminNoticeForEditor();
+        if (tabId === "contact-admin-tab") loadAdminFeedback();
+        window.scrollTo(0, 0);
+      }
+
+      function closeAdminSection() {
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".panel .section-back").forEach(b => b.remove());
+        window.scrollTo(0, 0);
+      }
+
+      function switchTab(tabId, btnEl) {
+        openAdminSection(tabId, btnEl ? btnEl.textContent : "");
+      }
+
+      function connectLivePresence() {
+        if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+        presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
+          config: {
+            presence: {
+              key: "admin_monitor_" + Date.now()
+            }
+          }
+        });
+        presenceChannel.on("presence", {
+          event: "sync"
+        }, () => {
+          const state = presenceChannel.presenceState();
+          const users = Object.values(state).flat().filter(u => !u.isMonitor);
+          document.getElementById("stat-online").innerText = users.length;
+          renderLiveUsers(users);
+        }).subscribe(async status => {
+          if (status === "SUBSCRIBED") await presenceChannel.track({
+            isMonitor: true
+          });
+        });
+      }
+      let cachedLiveUsers = [];
+      let cachedLogs = [];
+
+      function renderLiveUsers(users) {
+        cachedLiveUsers = users || [];
+        populateBanDropdown(cachedLogs, cachedLiveUsers);
+        const container = document.getElementById("online-users-container");
+        if (!users.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Abhi koi user online nahi hai.</p>';
+          return;
+        }
+        container.innerHTML = users.map(u => `<div class="list-item"><div><div style="font-weight:700;font-size:15px">${escapeHtml(u.avatar||"👤")} ${escapeHtml(u.name)} ${u.isAdmin?"👑":""} <span class="badge badge-online">Online</span> <span class="badge badge-room">Room: ${escapeHtml(u.room||"lobby")}</span></div><div style="font-size:11px;color:var(--muted);margin-top:3px">Session ID: ${escapeHtml(u.id)}</div></div>${!u.isAdmin?`<div style="display:flex;gap:6px"><button class="btn btn-warning btn-sm" onclick="kickUser('${escapeJsArg(u.id)}','${escapeJsArg(u.name)}')">⚡ Kick</button><button class="btn btn-danger btn-sm" onclick="banFromLive('${escapeJsArg(u.name)}','${escapeJsArg(u.id)}')">🚫 Global Ban</button></div>`:'<span style="font-size:11px;color:#f59e0b;font-weight:700">Protected Admin</span>'}</div>`).join("");
+      }
+
+      function escapeJsArg(v) {
+        return String(v ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]/g, " ");
+      }
+      async function kickUser(userId, userName) {
+        if (!confirm(`Kya aap "${userName}" ko site se turant Kick karna chahte hain?`)) return;
+        await presenceChannel.send({
+          type: "broadcast",
+          event: "admin_kick",
+          payload: {
+            targetId: userId,
+            targetName: userName
+          }
+        });
+        await supabaseClient.rpc("admin_perform_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action_type: "KICK_LOG",
+          p_target: userName
+        });
+        alert(`⚡ "${userName}" ko kick signal bhej diya gaya hai!`);
+        refreshAllData();
+      }
+      async function banFromLive(userName, userId) {
+        const reason = prompt(`"${userName}" ko Globally Block karne ka reason likhein:`, "Violating chat rules");
+        if (reason === null) return;
+        await blockUsernameInDb(userName, reason);
+        await kickUser(userId, userName);
+      }
+      let recentUserIpMap = {};
+
+      function populateBanDropdown(logs = [], liveUsers = []) {
+        const selectEl = document.getElementById("manual-ban-user-select");
+        if (!selectEl) return;
+        const currentVal = selectEl.value;
+        const uniqueUsers = new Map();
+        liveUsers.forEach(u => {
+          if (!u.isAdmin && u.name) uniqueUsers.set(u.name.toLowerCase(), {
+            name: u.name,
+            ip: recentUserIpMap[u.name.toLowerCase()] || "Unknown",
+            status: "🟢 Online"
+          });
+        });
+        logs.forEach(l => {
+          if (l.username) {
+            const key = l.username.toLowerCase();
+            if (l.ip_address && l.ip_address !== "Unknown") recentUserIpMap[key] = l.ip_address;
+            if (!uniqueUsers.has(key)) uniqueUsers.set(key, {
+              name: l.username,
+              ip: recentUserIpMap[key] || "Unknown",
+              status: "⚫ Recent"
+            });
+          }
+        });
+        if (!uniqueUsers.size) selectEl.innerHTML = '<option value="">-- Abhi Koi User Available Nahi Hai --</option>';
+        else {
+          selectEl.innerHTML = '<option value="">-- User Chunein (No Typing Mistake) --</option>';
+          uniqueUsers.forEach((info) => {
+            const opt = document.createElement("option");
+            opt.value = `${info.name}|||${info.ip}`;
+            opt.innerText = `${info.status} ${info.name} (IP: ${info.ip})`;
+            selectEl.appendChild(opt);
+          });
+        }
+        if (currentVal) selectEl.value = currentVal;
+      }
+      async function manualGlobalBan() {
+        const selectEl = document.getElementById("manual-ban-user-select");
+        const reasonInput = document.getElementById("manual-ban-reason");
+        if (!selectEl.value) return alert("Kripya list mein se pehle koi User chunein!");
+        const [username, userIp] = selectEl.value.split("|||");
+        const reason = reasonInput.value.trim() || "Blocked by Admin";
+        if (!confirm(`Kya aap "${username}" (IP: ${userIp}) ko hamesha ke liye Ban karna chahte hain?`)) return;
+        await blockUsernameInDb(username, reason, userIp);
+        selectEl.value = "";
+        reasonInput.value = "";
+      }
+      async function blockUsernameInDb(username, reason, explicitIp = null) {
+        const cleanName = username.trim().toLowerCase();
+        let targetIp = explicitIp || recentUserIpMap[cleanName] || "Unknown";
+        if (targetIp === "Unknown") {
+          const {
+            data: logMatch
+          } = await supabaseClient.from("activity_logs").select("ip_address").ilike("username", cleanName).neq("ip_address", "Unknown").order("created_at", {
+            ascending: false
+          }).limit(1).maybeSingle();
+          if (logMatch && logMatch.ip_address) targetIp = logMatch.ip_address;
+        }
+        const {
+          data: ok
+        } = await supabaseClient.rpc("admin_perform_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action_type: "BAN",
+          p_target: cleanName,
+          p_reason: reason
+        });
+        if (targetIp && targetIp !== "Unknown") await supabaseClient.from("blocked_users").update({
+          ip_address: targetIp
+        }).eq("username", cleanName);
+        if (!ok) alert("Error blocking user!");
+        else refreshAllData();
+      }
+      async function unblockUser(username) {
+        if (!confirm(`Kya aap "${username}" ko Unblock karna chahte hain?`)) return;
+        await supabaseClient.rpc("admin_perform_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action_type: "UNBLOCK",
+          p_target: username
+        });
+        refreshAllData();
+      }
+      async function deleteReport(id) {
+        await supabaseClient.rpc("admin_perform_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action_type: "DISMISS_REPORT",
+          p_target: String(id)
+        });
+        refreshAllData();
+      }
+
+      function adminTextSafe(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        } [ch]));
+      }
+      async function loadAdminNoticeForEditor() {
+        const status = document.getElementById("admin-notice-status");
+        const editor = document.getElementById("admin-notice-editor");
+        if (status) status.innerText = "Current notice load ho raha hai...";
+        const {
+          data,
+          error
+        } = await supabaseClient.from("admin_notices").select("*").eq("id", 1).maybeSingle();
+        if (error) {
+          if (status) status.innerText = "Notice load nahi hua: " + error.message;
+          return;
+        }
+        editor.value = data && data.notice_text ? data.notice_text : "";
+        if (status) status.innerText = data && data.notice_text ? "Current published notice loaded." : "Abhi koi notice publish nahi hai.";
+      }
+      async function publishAdminNotice() {
+        const editor = document.getElementById("admin-notice-editor");
+        const status = document.getElementById("admin-notice-status");
+        const btn = document.getElementById("publish-admin-notice-btn");
+        const notice = editor.value.trim();
+        if (!notice) {
+          if (status) status.innerText = "Notice likhein. Khali notice publish nahi hoga.";
+          return;
+        }
+        btn.disabled = true;
+        const oldLabel = btn.innerText;
+        btn.innerText = "Publishing...";
+        const {
+          error
+        } = await supabaseClient.from("admin_notices").upsert({
+          id: 1,
+          notice_text: notice,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "id"
+        });
+        btn.disabled = false;
+        btn.innerText = oldLabel;
+        if (error) {
+          if (status) status.innerText = "Publish failed: " + error.message + " (Supabase RLS/policy permission check karein.)";
+          return;
+        }
+        if (status) status.innerText = "✅ Notice main site par publish/update ho gaya.";
+      }
+      async function clearAdminNotice() {
+        if (!confirm("Kya aap main site ka current Admin Notice clear karna chahte hain?")) return;
+        const status = document.getElementById("admin-notice-status");
+        const {
+          error
+        } = await supabaseClient.from("admin_notices").upsert({
+          id: 1,
+          notice_text: "",
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "id"
+        });
+        if (error) {
+          if (status) status.innerText = "Notice clear nahi hua: " + error.message;
+          return;
+        }
+        document.getElementById("admin-notice-editor").value = "";
+        if (status) status.innerText = "Notice clear kar diya gaya.";
+      }
+      /* CONTACT ADMIN INBOX: Secure RPC-based loading and deletion */
+      async function loadAdminFeedback() {
+        const container = document.getElementById("admin-feedback-list");
+        if (!adminCreds.username || !adminCreds.hash) {
+          container.innerHTML = '<div class="list-item">Admin login required. Please login again.</div>';
+          return;
+        }
+        container.innerHTML = "Messages load ho rahe hain...";
+        const {
+          data,
+          error
+        } = await supabaseClient.rpc("admin_secure_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action: "FETCH_FEEDBACK",
+          p_payload: {}
+        });
+        if (error || !data || !data.success) {
+          container.innerHTML = '<div class="list-item">Messages load nahi hue: ' + adminTextSafe(error?.message || data?.error || "Admin verification failed") + "</div>";
+          return;
+        }
+        const rows = Array.isArray(data.data) ? data.data : [];
+        rows.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+        if (!rows.length) {
+          container.innerHTML = '<div class="list-item">Abhi koi Contact Admin message nahi aaya.</div>';
+          return;
+        }
+        container.innerHTML = rows.map(row => `
     <article class="list-item" style="display:block;padding:16px;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <strong style="font-size:17px">${adminTextSafe(row.sender_name||"Visitor")}</strong>
@@ -293,126 +892,268 @@ async function loadAdminFeedback(){
         <button class="btn btn-danger btn-sm" onclick="deleteAdminFeedback('${adminTextSafe(row.id)}')">🗑️ Delete</button>
       </div>
     </article>`).join("");
-}
-async function deleteAdminFeedback(id){
-  if(!confirm("Is Contact Admin message ko delete karna hai?"))return;
-  if(!adminCreds.username||!adminCreds.hash){alert("Admin login required. Please login again.");return;}
-  const {data,error}=await supabaseClient.rpc("admin_secure_action",{
-    p_admin_user:adminCreds.username,
-    p_admin_hash:adminCreds.hash,
-    p_action:"DELETE_FEEDBACK",
-    p_payload:{id:id}
-  });
-  if(error||!data||!data.success){
-    alert("Message delete nahi hua: "+(error?.message||data?.error||"Admin verification failed"));return;
-  }
-  alert("Message successfully delete ho gaya.");await loadAdminFeedback();
-}
-async function refreshAllData(){
-  const {data}=await supabaseClient.rpc("admin_verify_and_fetch",{p_admin_user:adminCreds.username,p_admin_hash:adminCreds.hash});
-  if(data&&data.success){renderReportsData(data.reports||[]);renderBlockedData(data.blocked||[]);renderLogsData(data.logs||[]);}
-}
+      }
+      async function deleteAdminFeedback(id) {
+        if (!confirm("Is Contact Admin message ko delete karna hai?")) return;
+        if (!adminCreds.username || !adminCreds.hash) {
+          alert("Admin login required. Please login again.");
+          return;
+        }
+        const {
+          data,
+          error
+        } = await supabaseClient.rpc("admin_secure_action", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash,
+          p_action: "DELETE_FEEDBACK",
+          p_payload: {
+            id: id
+          }
+        });
+        if (error || !data || !data.success) {
+          alert("Message delete nahi hua: " + (error?.message || data?.error || "Admin verification failed"));
+          return;
+        }
+        alert("Message successfully delete ho gaya.");
+        await loadAdminFeedback();
+      }
+      async function refreshAllData() {
+        const {
+          data
+        } = await supabaseClient.rpc("admin_verify_and_fetch", {
+          p_admin_user: adminCreds.username,
+          p_admin_hash: adminCreds.hash
+        });
+        if (data && data.success) {
+          renderReportsData(data.reports || []);
+          renderBlockedData(data.blocked || []);
+          renderLogsData(data.logs || []);
+        }
+      }
+      let currentModalImgUrl = "";
+      let currentSavedItemId = "";
+      let isProofZoomed = false;
 
-let currentModalImgUrl="";let currentSavedItemId="";let isProofZoomed=false;
-function openAdminProofModal(url,savedId=""){
-  currentModalImgUrl=url;currentSavedItemId=savedId;isProofZoomed=false;
-  const imgEl=document.getElementById("admin-proof-img");const saveBtn=document.getElementById("admin-modal-save-btn");
-  imgEl.src=url;imgEl.style.transform="scale(1)";imgEl.style.cursor="zoom-in";
-  if(savedId){saveBtn.innerText="🗑️ Delete Now";saveBtn.className="btn btn-danger";saveBtn.onclick=deleteCurrentModalProof;}
-  else{saveBtn.innerText="⭐ Save to Saved Box";saveBtn.className="btn btn-success";saveBtn.onclick=saveCurrentModalProof;}
-  document.getElementById("admin-proof-modal").style.display="flex";
-}
-async function deleteCurrentModalProof(){if(!currentSavedItemId)return;await deleteFromSavedBox(currentSavedItemId,currentModalImgUrl);closeAdminProofModal();}
-function toggleProofZoom(){const imgEl=document.getElementById("admin-proof-img");isProofZoomed=!isProofZoomed;imgEl.style.transform=isProofZoomed?"scale(2)":"scale(1)";imgEl.style.cursor=isProofZoomed?"zoom-out":"zoom-in";}
-async function saveCurrentModalProof(){
-  if(!currentModalImgUrl)return;
-  await saveToEvidenceBox("DM Photo","Saved from Viewer","User Photo","Media_Proof","📷 Saved Photo Proof",currentModalImgUrl,new Date().toISOString());closeAdminProofModal();
-}
-function closeAdminProofModal(){isProofZoomed=false;document.getElementById("admin-proof-modal").style.display="none";}
-function formatProofItems(proofText){
-  if(!proofText)return"";
-  return proofText.split(" || ").map(item=>{
-    const urlMatch=item.match(/(https?:\/\/[^\s]+)/);
-    if(urlMatch&&(item.includes("Photo]:")||item.includes("IMAGE_PROOF:"))){
-      const cleanUrl=escapeHtml(urlMatch[0]);const labelText=escapeHtml(item.replace(urlMatch[0],"").replace("IMAGE_PROOF:","").trim());
-      return `<div style="margin-top:6px;padding:6px;background:#0f172a;border-radius:6px;border:1px solid #334155"><div style="font-size:11px;color:#38bdf8;margin-bottom:4px">🖼️ ${labelText||"Reported Photo"}</div><img src="${cleanUrl}" onclick="openAdminProofModal('${cleanUrl}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;display:block;border:1px solid #475569" onerror="this.outerHTML='Photo unavailable'"><div style="margin-top:5px;display:flex;gap:6px"><button type="button" class="btn btn-sm" style="background:#0f766e;color:white" onclick="openAdminProofModal('${cleanUrl}')">🔍 View</button><a href="${cleanUrl}" download="proof_photo.jpg" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none">⬇️ Save</a></div></div>`;
-    }
-    return `<div style="padding:3px 0;border-bottom:1px dashed #334155">• ${escapeHtml(item)}</div>`;
-  }).join("");
-}
-function renderReportsData(data){
-  data=data||[];const container=document.getElementById("reports-container");document.getElementById("stat-reports").innerText=data.length;
-  if(!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Abhi tak koi report nahi aayi hai.</p>';return;}
-  container.innerHTML=data.map(r=>`<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:240px"><div style="font-size:14px;font-weight:700">🚨 Reported: <span style="color:#ef4444">${escapeHtml(r.reported_user)}</span> <span style="font-size:11px;color:var(--muted);font-weight:400">(by ${escapeHtml(r.reporter_name)} in ${escapeHtml(r.room||"Chat")})</span></div><div style="font-size:12px;color:#fbbf24;margin-top:3px">Reason: <b>${escapeHtml(r.reason)}</b></div>${r.message_proof?`<div class="proof-box"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Selected Proofs:</div>${formatProofItems(r.message_proof)}</div>`:""}<div style="font-size:10px;color:var(--muted);margin-top:5px">${r.created_at?new Date(r.created_at).toLocaleString():""}</div></div><div style="display:flex;gap:6px"><button class="btn btn-danger btn-sm" onclick="blockUsernameInDb('${escapeJsArg(r.reported_user)}','${escapeJsArg(r.reason)}')">🚫 Ban User</button><button class="btn btn-sm" style="background:#334155;color:white" onclick="deleteReport('${escapeJsArg(r.id)}')">✔ Dismiss</button></div></div>`).join("");
-}
-function renderBlockedData(data){
-  data=data||[];const container=document.getElementById("blocked-users-container");document.getElementById("stat-blocked").innerText=data.length;
-  if(!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Koi bhi user globally blocked nahi hai.</p>';return;}
-  container.innerHTML=data.map(b=>`<div class="list-item"><div><div style="font-weight:700;font-size:14px;color:#ef4444">🚫 ${escapeHtml(b.username)}</div><div style="font-size:12px;color:var(--muted)">Reason: ${escapeHtml(b.reason||"N/A")} • ${b.blocked_at?new Date(b.blocked_at).toLocaleString():""}</div></div><button class="btn btn-success btn-sm" onclick="unblockUser('${escapeJsArg(b.username)}')">✅ Unblock</button></div>`).join("");
-}
-function renderLogsData(data){
-  data=data||[];cachedLogs=data;populateBanDropdown(cachedLogs,cachedLiveUsers);const container=document.getElementById("logs-container");
-  if(!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Abhi koi activity log nahi hai.</p>';return;}
-  container.innerHTML=data.map(l=>`<div class="list-item" style="padding:8px 12px"><div style="font-size:13px"><b>${escapeHtml(l.username)}</b> — <span style="color:#38bdf8">${escapeHtml(l.action)}</span> ${l.room?`<span class="badge badge-room">${escapeHtml(l.room)}</span>`:""}</div><div style="font-size:11px;color:var(--muted)">${l.ip_address?`IP: ${escapeHtml(l.ip_address)} • `:""}${l.created_at?new Date(l.created_at).toLocaleTimeString():""}</div></div>`).join("");
-}
-function escapeHtml(text){
-  if(text==null)return"";const div=document.createElement("div");div.textContent=String(text);return div.innerHTML;
-}
+      function openAdminProofModal(url, savedId = "") {
+        currentModalImgUrl = url;
+        currentSavedItemId = savedId;
+        isProofZoomed = false;
+        const imgEl = document.getElementById("admin-proof-img");
+        const saveBtn = document.getElementById("admin-modal-save-btn");
+        imgEl.src = url;
+        imgEl.style.transform = "scale(1)";
+        imgEl.style.cursor = "zoom-in";
+        if (savedId) {
+          saveBtn.innerText = "🗑️ Delete Now";
+          saveBtn.className = "btn btn-danger";
+          saveBtn.onclick = deleteCurrentModalProof;
+        } else {
+          saveBtn.innerText = "⭐ Save to Saved Box";
+          saveBtn.className = "btn btn-success";
+          saveBtn.onclick = saveCurrentModalProof;
+        }
+        document.getElementById("admin-proof-modal").style.display = "flex";
+      }
+      async function deleteCurrentModalProof() {
+        if (!currentSavedItemId) return;
+        await deleteFromSavedBox(currentSavedItemId, currentModalImgUrl);
+        closeAdminProofModal();
+      }
 
-async function loadGroupChatsForAdmin(){
-  const container=document.getElementById("admin-group-list");container.innerHTML='<p style="color:var(--muted);font-size:13px">Loading group messages...</p>';
-  const {data,error}=await supabaseClient.from("messages").select("*").order("created_at",{ascending:false}).limit(50);
-  if(error||!data||!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Koi group message nahi mila.</p>';return;}
-  container.innerHTML=data.map(m=>{
-    const safeSender=escapeHtml(m.username),safeRoom=escapeHtml(m.room),safeContent=escapeHtml(m.content);
-    return `<div class="list-item"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(m.avatar||"👤")} ${safeSender} <span class="badge badge-room">Room: ${safeRoom}</span></div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">${m.created_at?new Date(m.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('Group','${escapeJsArg(m.room)}','${escapeJsArg(m.username)}','Group_User','${escapeJsArg(m.content)}','','${escapeJsArg(m.created_at)}')">⭐ Save</button></div>`;
-  }).join("");
-}
-async function loadDmChatsForAdmin(){
-  const container=document.getElementById("admin-dm-list");container.innerHTML='<p style="color:var(--muted);font-size:13px">Loading DMs & photos...</p>';
-  const {data,error}=await supabaseClient.from("private_messages").select("*").order("created_at",{ascending:false}).limit(50);
-  if(error||!data||!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Koi DM ya photo nahi mili.</p>';return;}
-  container.innerHTML=data.map(d=>{
-    const safeSender=escapeHtml(d.sender_name),safeReceiver=escapeHtml(d.receiver_name||"User"),safeContent=escapeHtml(d.content||"");
-    const imgUrl=d.image_url?escapeHtml(d.image_url):"";
-    const imgPreview=imgUrl?`<div style="margin-top:6px"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')" style="max-width:120px;max-height:120px;border-radius:6px;cursor:pointer;border:1px solid #475569"></div>`:"";
-    return `<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(d.sender_avatar||"👤")} ${safeSender} ➡️ <span style="color:#38bdf8">${safeReceiver}</span></div><div style="font-size:11px;color:var(--muted)">Sender ID: ${escapeHtml(d.sender_id)}</div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div>${imgPreview}<div style="font-size:10px;color:var(--muted);margin-top:3px">${d.created_at?new Date(d.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('DM','To: ${escapeJsArg(d.receiver_name||"User")}','${escapeJsArg(d.sender_name)}','${escapeJsArg(d.sender_id)}','${escapeJsArg(d.content||"")}','${escapeJsArg(imgUrl)}','${escapeJsArg(d.created_at)}')">⭐ Save</button></div>`;
-  }).join("");
-}
-async function saveToEvidenceBox(chatType,roomOrPartner,senderName,userId,content,imageUrl,originalTime){
-  const {error}=await supabaseClient.from("saved_evidence").insert([{chat_type:chatType,room_or_partner:roomOrPartner,sender_name:senderName,user_id:userId,content:content,image_url:imageUrl||null,original_time:originalTime}]);
-  if(error)alert("❌ Save Error: "+error.message);else alert("✅ Selected item Saved Box mein surakshit ho gaya hai!");
-}
-async function loadSavedEvidence(){
-  const container=document.getElementById("admin-saved-list");container.innerHTML='<p style="color:var(--muted);font-size:13px">Loading Saved Box...</p>';
-  const {data,error}=await supabaseClient.from("saved_evidence").select("*").order("saved_at",{ascending:false});
-  if(error||!data||!data.length){container.innerHTML='<p style="color:var(--muted);font-size:13px">Saved Box abhi khali hai. Group ya DM tab se kuch select karke save karein.</p>';return;}
-  container.innerHTML=data.map(item=>{
-    const imgUrl=item.image_url?escapeHtml(item.image_url):"";
-    const imgHtml=imgUrl?`<div style="margin-top:6px"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}','${escapeJsArg(item.id)}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;border:1px solid #f59e0b"></div>`:"";
-    return `<div class="list-item" data-saved-id="${escapeHtml(item.id)}" style="align-items:flex-start;border-left:3px solid #f59e0b"><div style="flex:1;min-width:230px"><div style="font-size:14px;font-weight:700;color:#f59e0b">[${escapeHtml(item.chat_type)}] ${escapeHtml(item.sender_name)} <span class="badge badge-room">${escapeHtml(item.room_or_partner)}</span></div><div style="font-size:11px;color:#38bdf8;margin-top:2px">User ID: <b>${escapeHtml(item.user_id)}</b> • Msg Time: ${item.original_time?new Date(item.original_time).toLocaleString():""}</div><div style="font-size:13px;color:#f8fafc;margin-top:6px;background:#1e293b;padding:8px;border-radius:6px">${escapeHtml(item.content||"📷 Photo Only")}</div>${imgHtml}</div><button class="btn btn-warning btn-sm" onclick="deselectFromSavedBox('${escapeJsArg(item.id)}')">↩️ Deselect</button><button class="btn btn-danger btn-sm" onclick="deleteFromSavedBox('${escapeJsArg(item.id)}','${escapeJsArg(imgUrl)}')">🗑️ Delete</button></div>`;
-  }).join("");
-}
-let pendingDeleteTimer=null;let pendingDeleteData=null;
-async function deleteFromSavedBox(id,imageUrl){
-  if(pendingDeleteData){clearTimeout(pendingDeleteTimer);await executePermanentDelete(pendingDeleteData.id,pendingDeleteData.imageUrl);}
-  pendingDeleteData={id,imageUrl};const cardEl=document.querySelector(`[data-saved-id="${CSS.escape(String(id))}"]`);if(cardEl)cardEl.style.display="none";
-  document.getElementById("admin-undo-toast").style.display="flex";
-  pendingDeleteTimer=setTimeout(async()=>{document.getElementById("admin-undo-toast").style.display="none";if(pendingDeleteData){const toDelete=pendingDeleteData;pendingDeleteData=null;await executePermanentDelete(toDelete.id,toDelete.imageUrl);}},10000);
-}
-function undoLastDelete(){
-  if(!pendingDeleteData)return;clearTimeout(pendingDeleteTimer);
-  const cardEl=document.querySelector(`[data-saved-id="${CSS.escape(String(pendingDeleteData.id))}"]`);if(cardEl)cardEl.style.display="flex";
-  pendingDeleteData=null;document.getElementById("admin-undo-toast").style.display="none";
-}
-async function executePermanentDelete(id,imageUrl){
-  if(imageUrl&&imageUrl.includes("/chat-images/")){const fileName=imageUrl.split("/chat-images/")[1];if(fileName)await supabaseClient.storage.from("chat-images").remove([fileName]);}
-  await supabaseClient.from("saved_evidence").delete().eq("id",id);loadSavedEvidence();
-}
-async function deselectFromSavedBox(id){
-  if(!confirm("Kya aap ise Saved Box se Deselect karna chahte hain?"))return;
-  const {error}=await supabaseClient.from("saved_evidence").delete().eq("id",id);if(!error)loadSavedEvidence();else alert("Deselect failed: "+error.message);
-}
-</script>
-</body>
+      function toggleProofZoom() {
+        const imgEl = document.getElementById("admin-proof-img");
+        isProofZoomed = !isProofZoomed;
+        imgEl.style.transform = isProofZoomed ? "scale(2)" : "scale(1)";
+        imgEl.style.cursor = isProofZoomed ? "zoom-out" : "zoom-in";
+      }
+      async function saveCurrentModalProof() {
+        if (!currentModalImgUrl) return;
+        await saveToEvidenceBox("DM Photo", "Saved from Viewer", "User Photo", "Media_Proof", "📷 Saved Photo Proof", currentModalImgUrl, new Date().toISOString());
+        closeAdminProofModal();
+      }
+
+      function closeAdminProofModal() {
+        isProofZoomed = false;
+        document.getElementById("admin-proof-modal").style.display = "none";
+      }
+
+      function formatProofItems(proofText) {
+        if (!proofText) return "";
+        return proofText.split(" || ").map(item => {
+          const urlMatch = item.match(/(https?:\/\/[^\s]+)/);
+          if (urlMatch && (item.includes("Photo]:") || item.includes("IMAGE_PROOF:"))) {
+            const cleanUrl = escapeHtml(urlMatch[0]);
+            const labelText = escapeHtml(item.replace(urlMatch[0], "").replace("IMAGE_PROOF:", "").trim());
+            return `<div style="margin-top:6px;padding:6px;background:#0f172a;border-radius:6px;border:1px solid #334155"><div style="font-size:11px;color:#38bdf8;margin-bottom:4px">🖼️ ${labelText||"Reported Photo"}</div><img src="${cleanUrl}" onclick="openAdminProofModal('${cleanUrl}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;display:block;border:1px solid #475569" onerror="this.outerHTML='Photo unavailable'"><div style="margin-top:5px;display:flex;gap:6px"><button type="button" class="btn btn-sm" style="background:#0f766e;color:white" onclick="openAdminProofModal('${cleanUrl}')">🔍 View</button><a href="${cleanUrl}" download="proof_photo.jpg" target="_blank" class="btn btn-success btn-sm" style="text-decoration:none">⬇️ Save</a></div></div>`;
+          }
+          return `<div style="padding:3px 0;border-bottom:1px dashed #334155">• ${escapeHtml(item)}</div>`;
+        }).join("");
+      }
+
+      function renderReportsData(data) {
+        data = data || [];
+        const container = document.getElementById("reports-container");
+        document.getElementById("stat-reports").innerText = data.length;
+        if (!data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Abhi tak koi report nahi aayi hai.</p>';
+          return;
+        }
+        container.innerHTML = data.map(r => `<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:240px"><div style="font-size:14px;font-weight:700">🚨 Reported: <span style="color:#ef4444">${escapeHtml(r.reported_user)}</span> <span style="font-size:11px;color:var(--muted);font-weight:400">(by ${escapeHtml(r.reporter_name)} in ${escapeHtml(r.room||"Chat")})</span></div><div style="font-size:12px;color:#fbbf24;margin-top:3px">Reason: <b>${escapeHtml(r.reason)}</b></div>${r.message_proof?`<div class="proof-box"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Selected Proofs:</div>${formatProofItems(r.message_proof)}</div>`:""}<div style="font-size:10px;color:var(--muted);margin-top:5px">${r.created_at?new Date(r.created_at).toLocaleString():""}</div></div><div style="display:flex;gap:6px"><button class="btn btn-danger btn-sm" onclick="blockUsernameInDb('${escapeJsArg(r.reported_user)}','${escapeJsArg(r.reason)}')">🚫 Ban User</button><button class="btn btn-sm" style="background:#334155;color:white" onclick="deleteReport('${escapeJsArg(r.id)}')">✔ Dismiss</button></div></div>`).join("");
+      }
+
+      function renderBlockedData(data) {
+        data = data || [];
+        const container = document.getElementById("blocked-users-container");
+        document.getElementById("stat-blocked").innerText = data.length;
+        if (!data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Koi bhi user globally blocked nahi hai.</p>';
+          return;
+        }
+        container.innerHTML = data.map(b => `<div class="list-item"><div><div style="font-weight:700;font-size:14px;color:#ef4444">🚫 ${escapeHtml(b.username)}</div><div style="font-size:12px;color:var(--muted)">Reason: ${escapeHtml(b.reason||"N/A")} • ${b.blocked_at?new Date(b.blocked_at).toLocaleString():""}</div></div><button class="btn btn-success btn-sm" onclick="unblockUser('${escapeJsArg(b.username)}')">✅ Unblock</button></div>`).join("");
+      }
+
+      function renderLogsData(data) {
+        data = data || [];
+        cachedLogs = data;
+        populateBanDropdown(cachedLogs, cachedLiveUsers);
+        const container = document.getElementById("logs-container");
+        if (!data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Abhi koi activity log nahi hai.</p>';
+          return;
+        }
+        container.innerHTML = data.map(l => `<div class="list-item" style="padding:8px 12px"><div style="font-size:13px"><b>${escapeHtml(l.username)}</b> — <span style="color:#38bdf8">${escapeHtml(l.action)}</span> ${l.room?`<span class="badge badge-room">${escapeHtml(l.room)}</span>`:""}</div><div style="font-size:11px;color:var(--muted)">${l.ip_address?`IP: ${escapeHtml(l.ip_address)} • `:""}${l.created_at?new Date(l.created_at).toLocaleTimeString():""}</div></div>`).join("");
+      }
+
+      function escapeHtml(text) {
+        if (text == null) return "";
+        const div = document.createElement("div");
+        div.textContent = String(text);
+        return div.innerHTML;
+      }
+      async function loadGroupChatsForAdmin() {
+        const container = document.getElementById("admin-group-list");
+        container.innerHTML = '<p style="color:var(--muted);font-size:13px">Loading group messages...</p>';
+        const {
+          data,
+          error
+        } = await supabaseClient.from("messages").select("*").order("created_at", {
+          ascending: false
+        }).limit(50);
+        if (error || !data || !data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Koi group message nahi mila.</p>';
+          return;
+        }
+        container.innerHTML = data.map(m => {
+          const safeSender = escapeHtml(m.username),
+            safeRoom = escapeHtml(m.room),
+            safeContent = escapeHtml(m.content);
+          return `<div class="list-item"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(m.avatar||"👤")} ${safeSender} <span class="badge badge-room">Room: ${safeRoom}</span></div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">${m.created_at?new Date(m.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('Group','${escapeJsArg(m.room)}','${escapeJsArg(m.username)}','Group_User','${escapeJsArg(m.content)}','','${escapeJsArg(m.created_at)}')">⭐ Save</button></div>`;
+        }).join("");
+      }
+      async function loadDmChatsForAdmin() {
+        const container = document.getElementById("admin-dm-list");
+        container.innerHTML = '<p style="color:var(--muted);font-size:13px">Loading DMs & photos...</p>';
+        const {
+          data,
+          error
+        } = await supabaseClient.from("private_messages").select("*").order("created_at", {
+          ascending: false
+        }).limit(50);
+        if (error || !data || !data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Koi DM ya photo nahi mili.</p>';
+          return;
+        }
+        container.innerHTML = data.map(d => {
+          const safeSender = escapeHtml(d.sender_name),
+            safeReceiver = escapeHtml(d.receiver_name || "User"),
+            safeContent = escapeHtml(d.content || "");
+          const imgUrl = d.image_url ? escapeHtml(d.image_url) : "";
+          const imgPreview = imgUrl ? `<div style="margin-top:6px"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')" style="max-width:120px;max-height:120px;border-radius:6px;cursor:pointer;border:1px solid #475569"></div>` : "";
+          return `<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(d.sender_avatar||"👤")} ${safeSender} ➡️ <span style="color:#38bdf8">${safeReceiver}</span></div><div style="font-size:11px;color:var(--muted)">Sender ID: ${escapeHtml(d.sender_id)}</div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div>${imgPreview}<div style="font-size:10px;color:var(--muted);margin-top:3px">${d.created_at?new Date(d.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('DM','To: ${escapeJsArg(d.receiver_name||"User")}','${escapeJsArg(d.sender_name)}','${escapeJsArg(d.sender_id)}','${escapeJsArg(d.content||"")}','${escapeJsArg(imgUrl)}','${escapeJsArg(d.created_at)}')">⭐ Save</button></div>`;
+        }).join("");
+      }
+      async function saveToEvidenceBox(chatType, roomOrPartner, senderName, userId, content, imageUrl, originalTime) {
+        const {
+          error
+        } = await supabaseClient.from("saved_evidence").insert([{
+          chat_type: chatType,
+          room_or_partner: roomOrPartner,
+          sender_name: senderName,
+          user_id: userId,
+          content: content,
+          image_url: imageUrl || null,
+          original_time: originalTime
+        }]);
+        if (error) alert("❌ Save Error: " + error.message);
+        else alert("✅ Selected item Saved Box mein surakshit ho gaya hai!");
+      }
+      async function loadSavedEvidence() {
+        const container = document.getElementById("admin-saved-list");
+        container.innerHTML = '<p style="color:var(--muted);font-size:13px">Loading Saved Box...</p>';
+        const {
+          data,
+          error
+        } = await supabaseClient.from("saved_evidence").select("*").order("saved_at", {
+          ascending: false
+        });
+        if (error || !data || !data.length) {
+          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Saved Box abhi khali hai. Group ya DM tab se kuch select karke save karein.</p>';
+          return;
+        }
+        container.innerHTML = data.map(item => {
+          const imgUrl = item.image_url ? escapeHtml(item.image_url) : "";
+          const imgHtml = imgUrl ? `<div style="margin-top:6px"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}','${escapeJsArg(item.id)}')" style="max-width:140px;max-height:140px;border-radius:6px;cursor:pointer;border:1px solid #f59e0b"></div>` : "";
+          return `<div class="list-item" data-saved-id="${escapeHtml(item.id)}" style="align-items:flex-start;border-left:3px solid #f59e0b"><div style="flex:1;min-width:230px"><div style="font-size:14px;font-weight:700;color:#f59e0b">[${escapeHtml(item.chat_type)}] ${escapeHtml(item.sender_name)} <span class="badge badge-room">${escapeHtml(item.room_or_partner)}</span></div><div style="font-size:11px;color:#38bdf8;margin-top:2px">User ID: <b>${escapeHtml(item.user_id)}</b> • Msg Time: ${item.original_time?new Date(item.original_time).toLocaleString():""}</div><div style="font-size:13px;color:#f8fafc;margin-top:6px;background:#1e293b;padding:8px;border-radius:6px">${escapeHtml(item.content||"📷 Photo Only")}</div>${imgHtml}</div><button class="btn btn-warning btn-sm" onclick="deselectFromSavedBox('${escapeJsArg(item.id)}')">↩️ Deselect</button><button class="btn btn-danger btn-sm" onclick="deleteFromSavedBox('${escapeJsArg(item.id)}','${escapeJsArg(imgUrl)}')">🗑️ Delete</button></div>`;
+        }).join("");
+      }
+      let pendingDeleteTimer = null;
+      let pendingDeleteData = null;
+      async function deleteFromSavedBox(id, imageUrl) {
+        if (pendingDeleteData) {
+          clearTimeout(pendingDeleteTimer);
+          await executePermanentDelete(pendingDeleteData.id, pendingDeleteData.imageUrl);
+        }
+        pendingDeleteData = {
+          id,
+          imageUrl
+        };
+        const cardEl = document.querySelector(`[data-saved-id="${CSS.escape(String(id))}"]`);
+        if (cardEl) cardEl.style.display = "none";
+        document.getElementById("admin-undo-toast").style.display = "flex";
+        pendingDeleteTimer = setTimeout(async () => {
+          document.getElementById("admin-undo-toast").style.display = "none";
+          if (pendingDeleteData) {
+            const toDelete = pendingDeleteData;
+            pendingDeleteData = null;
+            await executePermanentDelete(toDelete.id, toDelete.imageUrl);
+          }
+        }, 10000);
+      }
+
+      function undoLastDelete() {
+        if (!pendingDeleteData) return;
+        clearTimeout(pendingDeleteTimer);
+        const cardEl = document.querySelector(`[data-saved-id="${CSS.escape(String(pendingDeleteData.id))}"]`);
+        if (cardEl) cardEl.style.display = "flex";
+        pendingDeleteData = null;
+        document.getElementById("admin-undo-toast").style.display = "none";
+      }
+      async function executePermanentDelete(id, imageUrl) {
+        if (imageUrl && imageUrl.includes("/chat-images/")) {
+          const fileName = imageUrl.split("/chat-images/")[1];
+          if (fileName) await supabaseClient.storage.from("chat-images").remove([fileName]);
+        }
+        await supabaseClient.from("saved_evidence").delete().eq("id", id);
+        loadSavedEvidence();
+      }
+      async function deselectFromSavedBox(id) {
+        if (!confirm("Kya aap ise Saved Box se Deselect karna chahte hain?")) return;
+        const {
+          error
+        } = await supabaseClient.from("saved_evidence").delete().eq("id", id);
+        if (!error) loadSavedEvidence();
+        else alert("Deselect failed: " + error.message);
+      }
+    </script>
+  </body>
 </html>
