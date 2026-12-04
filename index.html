@@ -4373,6 +4373,355 @@ appendDmBubble = function(msg) {
         }
     }
 };
+// === PART 1: ANTI-SLEEP WORKER & SMART TRACKING ===
+let currentPresenceKey = "";
+const tabSessionSuffix = "_" + Math.random().toString(36).substr(2, 5);
+
+(function startAntiSleepHeartbeat() {
+    const workerCode = `setInterval(() => { postMessage("tick"); }, 8000);`;
+    try {
+        const blob = new Blob([workerCode], { type: "application/javascript" });
+        const worker = new Worker(URL.createObjectURL(blob));
+        worker.onmessage = () => {
+            if (!currentUser.name || !supabaseClient) return;
+            if (!presenceChannel || presenceChannel.state !== "joined") {
+                setupPresence();
+            } else {
+                presenceChannel.send({
+                    type: "broadcast",
+                    event: "heartbeat",
+                    payload: { id: currentUser.id, t: Date.now() }
+                }).catch(() => { setupPresence(); });
+            }
+        };
+    } catch (e) {}
+})();
+
+function ensureLiveConnection() {
+    if (!currentUser.name || !supabaseClient) return;
+    if (!presenceChannel || presenceChannel.state !== "joined") {
+        setupPresence();
+    }
+}
+
+updateRoomUserTracking = function(users) {
+    const now = new Date().toISOString();
+    const activeByRoom = {};
+    const currentUserRooms = {};
+    rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
+
+    users.forEach((u) => {
+        currentUserRooms[u.id] = u.room || "lobby";
+        if (window._offlineTimers && window._offlineTimers[u.id]) {
+            clearTimeout(window._offlineTimers[u.id]);
+            delete window._offlineTimers[u.id];
+        }
+        if (u.room && u.room !== "lobby") {
+            if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
+            activeByRoom[u.room].add(u.id);
+            const existing = roomUserHistory[u.room][u.id];
+            roomUserHistory[u.room][u.id] = {
+                id: u.id, name: u.name, avatar: u.avatar,
+                isAdmin: u.isAdmin, isReserved: u.isReserved,
+                isOnline: true, offlineAt: existing ? existing.offlineAt : now
+            };
+        }
+    });
+
+    for (const roomId of Object.keys(roomUserHistory)) {
+        const activeSet = activeByRoom[roomId] || new Set();
+        for (const userId of Object.keys(roomUserHistory[roomId])) {
+            const record = roomUserHistory[roomId][userId];
+            if (!activeSet.has(userId) && record.isOnline) {
+                if (currentUserRooms[userId] && currentUserRooms[userId] !== roomId) {
+                    record.isOnline = false;
+                    record.offlineAt = now;
+                }
+            }
+        }
+    }
+};
+// === PART 2A: ZERO-DISCONNECT SOCKET ===
+setupPresence = function() {
+    if (!supabaseClient) return;
+    if (presenceChannel) {
+        try { supabaseClient.removeChannel(presenceChannel); } catch (e) {}
+        presenceChannel = null;
+        isChannelSubscribed = false;
+    }
+
+    currentPresenceKey = currentUser.name ? currentUser.id + tabSessionSuffix : "guest_viewer" + tabSessionSuffix;
+    presenceChannel = supabaseClient.channel("ZonexChat-online-users", {
+        config: { presence: { key: currentPresenceKey } }
+    });
+
+    presenceChannel
+        .on("presence", { event: "sync" }, () => {
+            clearTimeout(presenceRenderTimer);
+            presenceRenderTimer = setTimeout(() => { processPresenceState(); }, 120);
+        })
+        .on("presence", { event: "leave" }, ({ leftPresences }) => {
+            leftPresences.forEach((u) => {
+                if (roomTypingMap[u.id]) { delete roomTypingMap[u.id]; updateRoomTypingUI(); }
+                if (!window._offlineTimers) window._offlineTimers = {};
+                clearTimeout(window._offlineTimers[u.id]);
+                window._offlineTimers[u.id] = setTimeout(() => {
+                    const st = presenceChannel ? presenceChannel.presenceState() : {};
+                    const stillHere = Object.values(st).flat().some((p) => p.id === u.id);
+                    if (!stillHere && u.room && u.room !== "lobby" && roomUserHistory[u.room]?.[u.id]) {
+                        roomUserHistory[u.room][u.id].isOnline = false;
+                        roomUserHistory[u.room][u.id].offlineAt = new Date().toISOString();
+                        if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
+                    }
+                }, 4000);
+            });
+        })
+        .on("broadcast", { event: "typing_signal" }, ({ payload }) => {
+            if (!payload || payload.senderId === currentUser.id) return;
+            if (payload.type === "room" && payload.room === currentRoom) {
+                if (payload.isTyping) roomTypingMap[payload.senderId] = payload.senderName;
+                else delete roomTypingMap[payload.senderId];
+                updateRoomTypingUI();
+            } else if (payload.type === "dm" && payload.targetId === currentUser.id && activeDmPartner?.id === payload.senderId && payload.isTyping) {
+                showDmPartnerTyping(payload.senderName);
+            }
+        })
+        .on("broadcast", { event: "room_presence_event" }, ({ payload }) => {
+            if (payload && currentRoom && payload.room === currentRoom && payload.userId !== currentUser.id) {
+                appendRoomSystemLine(payload.userName, payload.action);
+            }
+        })
+        .on("broadcast", { event: "instant_room_msg" }, ({ payload }) => {
+            if (!payload || !currentRoom || payload.room !== currentRoom || payload.senderId === currentUser.id) return;
+            const emptyHint = document.getElementById("empty-msg");
+            if (emptyHint) emptyHint.remove();
+            if (!roomMessagesMap[payload.msg.id]) {
+                roomMessagesMap[payload.msg.id] = payload.msg;
+                renderOrUpdateRoomMessage(payload.msg);
+            }
+        })
+        .on("broadcast", { event: "instant_room_reaction" }, ({ payload }) => {
+            if (payload && currentRoom && payload.room === currentRoom && payload.senderId !== currentUser.id && roomMessagesMap[payload.msgId]) {
+                roomMessagesMap[payload.msgId].reactions = payload.reactions;
+                renderOrUpdateRoomMessage(roomMessagesMap[payload.msgId]);
+            }
+        })
+        .on("broadcast", { event: "instant_dm_msg" }, ({ payload }) => {
+            if (!payload || payload.targetId !== currentUser.id) return;
+            const msg = payload.msg;
+            const sId = msg.sender_id;
+            if (isDmUserBlocked(sId)) return;
+            if (!dmConversations[sId]) dmConversations[sId] = { id: sId, name: msg.sender_name, avatar: msg.sender_avatar, unreadCount: 0, lastActivity: Date.now(), messages: [] };
+            if (dmConversations[sId].messages.some((m) => m.id === msg.id)) return;
+            playSweetDmRingtone();
+            dmConversations[sId].messages.push(msg);
+            if (dmConversations[sId].messages.length > MAX_DM_MESSAGES) dmConversations[sId].messages = dmConversations[sId].messages.slice(-MAX_DM_MESSAGES);
+            if (activeDmPartner && activeDmPartner.id === sId) {
+                document.getElementById("dm-typing-indicator-bar").style.display = "none";
+                appendDmBubble(msg);
+                markDmAsSeen(sId);
+            } else {
+                dmConversations[sId].unreadCount += 1;
+                updateDmBadges();
+                if (document.getElementById("dm-inbox-modal").classList.contains("active")) renderDmInbox();
+            }
+        })
+        .on("broadcast", { event: "instant_dm_reaction" }, ({ payload }) => {
+            if (payload && payload.targetId === currentUser.id && dmMessagesMap[payload.msgId]) {
+                dmMessagesMap[payload.msgId].reactions = payload.reactions;
+                renderDmReactionPills(payload.msgId, payload.reactions);
+            }
+        })
+        .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
+            if (payload.targetId === currentUser.id) { alert("⚡ You have been kicked from the chat by the Admin!"); logout(); }
+        })
+        .subscribe(async (status) => {
+            if (status === "SUBSCRIBED") { isChannelSubscribed = true; if (currentUser.name) await syncPresence(true); }
+            else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { isChannelSubscribed = false; setTimeout(() => { setupPresence(); }, 1500); }
+        });
+};
+// === PART 2B: SYNC, REACTIONS & AUTO-WAKE ===
+syncPresence = async function(force = false) {
+    if (!currentUser.name) return;
+    if (!presenceChannel || currentPresenceKey.startsWith("guest_viewer")) { setupPresence(); return; }
+    if (presenceChannel.state !== "joined") return;
+    const payload = { id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin, room: currentUser.currentRoom, blockedList: blockedDmUserIds };
+    const stateStr = JSON.stringify(payload);
+    if (!force && stateStr === lastTrackedState) return;
+    lastTrackedState = stateStr;
+    try {
+        const res = await presenceChannel.track(payload);
+        if (res === "timed out" || res === "error") { lastTrackedState = ""; setupPresence(); }
+    } catch (e) { lastTrackedState = ""; setupPresence(); }
+};
+
+processPresenceState = function() {
+    if (!presenceChannel) return;
+    const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
+    const map = new Map();
+    raw.forEach((u) => map.set(u.id, u));
+    const users = Array.from(map.values());
+    if (currentUser.name && !users.some((u) => u.id === currentUser.id)) {
+        users.push({ id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin, room: currentUser.currentRoom, blockedList: blockedDmUserIds });
+    }
+    allOnlineUsers = users;
+    updateRoomUserTracking(users);
+    document.getElementById("total-online-text").innerText = `${users.length} real user(s) online`;
+    const counts = {};
+    users.forEach((u) => { if (u.room && u.room !== "lobby") counts[u.room] = (counts[u.room] || 0) + 1; });
+    if (document.getElementById("lobby-screen").classList.contains("active")) renderRoomCards(counts);
+    if (currentRoom) {
+        document.getElementById("room-online-count").innerText = counts[currentRoom] || 0;
+        if (document.getElementById("active-users-modal").classList.contains("active")) {
+            clearTimeout(window._activeListTimer);
+            window._activeListTimer = setTimeout(() => { renderActiveUsersList(); }, 300);
+        }
+    }
+    if (activeDmPartner) updateDmBlockUI();
+};
+
+addReaction = async function(e, msgId, emoji) {
+    e.stopPropagation(); closeAllEmojiPickers(); ensureLiveConnection();
+    const msg = roomMessagesMap[msgId];
+    if (!msg) return;
+    const r = msg.reactions ? { ...msg.reactions } : {};
+    if (!r[emoji]) r[emoji] = [];
+    const idx = r[emoji].indexOf(currentUser.id);
+    if (idx > -1) { r[emoji].splice(idx, 1); if (r[emoji].length === 0) delete r[emoji]; }
+    else r[emoji].push(currentUser.id);
+    msg.reactions = r;
+    renderOrUpdateRoomMessage(msg);
+    if (presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({ type: "broadcast", event: "instant_room_reaction", payload: { room: currentRoom, senderId: currentUser.id, msgId: msgId, reactions: r } }).catch(() => {});
+    }
+    if (!String(msgId).startsWith("msg_") && !String(msgId).startsWith("temp_")) {
+        await supabaseClient.from("messages").update({ reactions: r }).eq("id", msgId);
+    }
+};
+
+addDmReaction = async function(e, msgId, emoji) {
+    e.stopPropagation(); closeAllEmojiPickers(); ensureLiveConnection();
+    const msg = dmMessagesMap[msgId];
+    if (!msg) return;
+    const r = msg.reactions ? { ...msg.reactions } : {};
+    if (!r[emoji]) r[emoji] = [];
+    const idx = r[emoji].indexOf(currentUser.id);
+    if (idx > -1) { r[emoji].splice(idx, 1); if (r[emoji].length === 0) delete r[emoji]; }
+    else r[emoji].push(currentUser.id);
+    msg.reactions = r;
+    renderDmReactionPills(msgId, r);
+    if (activeDmPartner && presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({ type: "broadcast", event: "instant_dm_reaction", payload: { targetId: activeDmPartner.id, msgId: msgId, reactions: r } }).catch(() => {});
+    }
+    if (msg.id && !String(msg.id).startsWith("dm_") && !String(msg.id).startsWith("temp_")) {
+        await supabaseClient.from("private_messages").update({ reactions: r }).eq("id", msg.id);
+    }
+};
+
+const _origSendMessage = sendMessage;
+sendMessage = async function(e) { ensureLiveConnection(); return _origSendMessage(e); };
+
+const _origSendPrivateMessage = sendPrivateMessage;
+sendPrivateMessage = async function(e) { ensureLiveConnection(); return _origSendPrivateMessage(e); };
+// === PART 3: INSTANT DM PHOTO BROADCAST ===
+uploadAndSendDmBlob = async function(compressedBlob, customCaption = "") {
+    if (!activeDmPartner) return;
+    ensureLiveConnection();
+    const sendBtn = document.getElementById("dm-send-btn");
+    const input = document.getElementById("dm-message-input");
+    const oldPlaceholder = input.placeholder;
+    input.placeholder = "⏳ Uploading photo...";
+    input.disabled = true;
+    sendBtn.disabled = true;
+
+    try {
+        autoCleanupOldImages();
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.jpg`;
+
+        const { error: uploadErr } = await supabaseClient.storage
+            .from("chat-images")
+            .upload(fileName, compressedBlob, { contentType: "image/jpeg" });
+
+        if (uploadErr) {
+            alert("Upload error: " + uploadErr.message);
+            return;
+        }
+
+        const { data: publicUrlData } = supabaseClient.storage
+            .from("chat-images")
+            .getPublicUrl(fileName);
+
+        const imageUrl = publicUrlData.publicUrl;
+        const captionText = customCaption || input.value.trim() || "📷 Photo";
+        input.value = "";
+
+        const nowIso = new Date().toISOString();
+        const instantId = "dm_img_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
+        const msgObj = {
+            id: instantId,
+            sender_id: currentUser.id,
+            sender_name: getFormattedSenderName(),
+            sender_avatar: currentUser.avatar,
+            receiver_id: activeDmPartner.id,
+            receiver_name: activeDmPartner.name,
+            content: captionText,
+            image_url: imageUrl,
+            created_at: nowIso,
+        };
+
+        if (!dmConversations[activeDmPartner.id]) {
+            dmConversations[activeDmPartner.id] = {
+                id: activeDmPartner.id,
+                name: activeDmPartner.name,
+                avatar: activeDmPartner.avatar,
+                unreadCount: 0,
+                lastActivity: Date.now(),
+                messages: [],
+            };
+        }
+        dmConversations[activeDmPartner.id].lastActivity = Date.now();
+        dmConversations[activeDmPartner.id].messages.push(msgObj);
+        if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) {
+            dmConversations[activeDmPartner.id].messages =
+                dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
+        }
+
+        appendDmBubble(msgObj);
+
+        if (presenceChannel && presenceChannel.state === "joined") {
+            presenceChannel.send({
+                type: "broadcast",
+                event: "instant_dm_msg",
+                payload: { targetId: activeDmPartner.id, msg: msgObj }
+            }).catch(() => {});
+        }
+
+        const { data } = await supabaseClient.from("private_messages").insert([
+            {
+                sender_id: msgObj.sender_id,
+                sender_name: msgObj.sender_name,
+                sender_avatar: msgObj.sender_avatar,
+                receiver_id: msgObj.receiver_id,
+                receiver_name: msgObj.receiver_name,
+                content: msgObj.content,
+                image_url: msgObj.image_url,
+            },
+        ]).select().single();
+
+        if (data) {
+            msgObj.id = data.id;
+            msgObj.is_seen = data.is_seen;
+            dmMessagesMap[data.id] = msgObj;
+        }
+    } catch (err) {
+        alert("Error sending photo: " + err.message);
+    } finally {
+        input.placeholder = oldPlaceholder;
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+    }
+};
 
         </script>
 
