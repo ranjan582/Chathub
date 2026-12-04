@@ -3528,7 +3528,12 @@ async function openLiveCamera() {
                             const emptyHint = document.getElementById("empty-msg");
                             if (emptyHint) emptyHint.remove();
                             if (payload.eventType === "INSERT") {
-                                if (roomMessagesMap[payload.new.id]) return;
+                                                               if (roomMessagesMap[payload.new.id]) return;
+                                const isAlreadyShown = Object.values(roomMessagesMap).some(
+                                    (m) => m.username === payload.new.username && m.content === payload.new.content && Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 5000
+                                );
+                                if (isAlreadyShown) return;
+  
                                 roomMessagesMap[payload.new.id] = payload.new;
                                 renderOrUpdateRoomMessage(payload.new);
                             } else if (payload.eventType === "UPDATE") {
