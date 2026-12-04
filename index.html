@@ -1291,7 +1291,47 @@ body.dark-mode .msg-row.mine .msg-bubble.jumbo-bubble {
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28) !important;
 }
 
+/* ROOM ENTRY & EXIT ULTRA-SLIM LINE (DM TYPING INDICATOR STYLE) */
+.room-system-line {
+    width: 100%;
+    background: rgba(15, 118, 110, 0.10);
+    border-top: 1px solid rgba(15, 118, 110, 0.20);
+    border-bottom: 1px solid rgba(15, 118, 110, 0.20);
+    color: rgba(15, 118, 110, 0.85);
+    font-size: 11px;
+    font-weight: 500;
+    font-style: italic;
+    letter-spacing: 0.3px;
+    line-height: 1.2;
+    padding: 2.5px 10px;
+    border-radius: 4px;
+    margin: 2px 0;
+    text-align: center;
+    animation: slimLineIn 0.2s ease-out;
+}
+.room-system-line.exit-line {
+    background: rgba(255, 92, 92, 0.14);
+    border-top: 1px solid rgba(255, 92, 92, 0.25);
+    border-bottom: 1px solid rgba(255, 92, 92, 0.25);
+    color: rgba(255, 92, 92, 0.90);
+}
+body.dark-mode .room-system-line {
+    background: rgba(45, 212, 191, 0.10);
+    border-color: rgba(45, 212, 191, 0.20);
+    color: rgba(153, 246, 228, 0.78);
+}
+body.dark-mode .room-system-line.exit-line {
+    background: rgba(255, 92, 92, 0.14);
+    border-color: rgba(255, 92, 92, 0.25);
+    color: rgba(255, 130, 130, 0.85);
+}
+@keyframes slimLineIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
         </style>
+
     </head>
     <body onclick="closeAllEmojiPickers()">
         <div class="app-container">
@@ -2454,12 +2494,18 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                             }
                         }
                     })
+                                        .on("broadcast", { event: "room_presence_event" }, ({ payload }) => {
+                        if (!payload || !currentRoom || payload.room !== currentRoom) return;
+                        if (payload.userId === currentUser.id) return;
+                        appendRoomSystemLine(payload.userName, payload.action);
+                    })
                     .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
                         if (payload.targetId === currentUser.id) {
                             alert("⚡ You have been kicked from the chat by the Admin!");
                             logout();
                         }
                     })
+
                     .subscribe(async (status) => {
                         if (status === "SUBSCRIBED") {
                             isChannelSubscribed = true;
@@ -3214,8 +3260,10 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 document.getElementById(screenId).classList.add("active");
             }
 
-            function logout() {
+                        function logout() {
+                if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
                 if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+
                 if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
                 if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
                 sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
@@ -3250,9 +3298,11 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 const msgArea = document.getElementById("messages-area");
                 msgArea.innerHTML =
                     '<div style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Loading recent messages...</div>';
-                showScreen("chat-screen");
+                                showScreen("chat-screen");
 
                 syncPresence(true);
+                sendRoomPresenceEvent(currentRoom, "join");
+
 
                 const [msgRes, visitRes] = await Promise.all([
                     supabaseClient
@@ -3336,9 +3386,47 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                     )
                     .subscribe();
             }
+                        let lastPresenceEventKey = "";
+            function sendRoomPresenceEvent(roomId, action) {
+                if (!roomId || !currentUser.name || !presenceChannel || !isChannelSubscribed) return;
+                const dedupKey = `${roomId}_${action}_${currentUser.id}`;
+                if (lastPresenceEventKey === dedupKey) return;
+                lastPresenceEventKey = dedupKey;
+                setTimeout(() => { if (lastPresenceEventKey === dedupKey) lastPresenceEventKey = ""; }, 2000);
+
+                presenceChannel.send({
+                    type: "broadcast",
+                    event: "room_presence_event",
+                    payload: {
+                        room: roomId,
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        action: action
+                    }
+                }).catch(() => {});
+            }
+
+            function appendRoomSystemLine(userName, action) {
+                const msgArea = document.getElementById("messages-area");
+                if (!msgArea || !currentRoom) return;
+                const emptyHint = document.getElementById("empty-msg");
+                if (emptyHint) emptyHint.remove();
+
+                const line = document.createElement("div");
+                const isExit = action === "exit";
+                line.className = "room-system-line" + (isExit ? " exit-line" : "");
+                line.innerText = isExit
+                    ? `${userName} left the room`
+                    : `${userName} joined the room`;
+                msgArea.appendChild(line);
+                msgArea.scrollTop = msgArea.scrollHeight;
+            }
+
             function backToLobby() {
+                if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
                 showScreen("lobby-screen");
                 cancelRoomReply();
+
                 const oldSub = messageSubscription;
                 messageSubscription = null;
                 currentRoom = "";
@@ -3824,9 +3912,11 @@ document.getElementById("login-btn").addEventListener("click", () => {
                 }).join("");
             }
 
-            function switchRoomDirectly(targetRoomId) {
+                        function switchRoomDirectly(targetRoomId) {
                 closeModal("quick-room-modal");
                 if (targetRoomId === currentRoom) return;
+                if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
+
 
                 const targetRoomObj = rooms.find((r) => r.id === targetRoomId);
                 if (!targetRoomObj) return;
