@@ -3009,20 +3009,36 @@ function getOrCreateDeviceToken() {
                 document.getElementById(screenId).classList.add("active");
             }
 
-            function logout() {
-                if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+                        async function logout() {
+                const oldId = currentUser.id;
+                if (presenceChannel) {
+                    try { await presenceChannel.untrack(); } catch (e) {}
+                    supabaseClient.removeChannel(presenceChannel);
+                }
                 if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
                 if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
+
+                // पुरानी ऑनलाइन लिस्ट से खुद को तुरंत हटाएँ ताकि री-लॉगिन ब्लॉक न हो
+                allOnlineUsers = allOnlineUsers.filter((u) => u.id !== oldId);
+
+                currentUser.id = "user_" + Math.random().toString(36).substr(2, 9);
                 currentUser.name = "";
                 currentUser.isReserved = false;
                 currentUser.isAdmin = false;
                 currentUser.avatar = avatars[0];
+                currentUser.currentRoom = "lobby";
                 currentRoom = "";
                 lastTrackedState = "";
                 roomTypingMap = {};
                 dmConversations = {};
                 roomUserHistory = {};
                 updateDmBadges();
+
+                // अवतार ग्रिड के UI को भी पहले अवतार पर रीसेट करें
+                document.querySelectorAll(".avatar-item").forEach((el, idx) => {
+                    el.classList.toggle("selected", idx === 0);
+                });
+
                 document.getElementById("username-input").value = "";
                 document.getElementById("password-input").value = "";
                 document.getElementById("agree-checkbox").checked = false;
@@ -3031,6 +3047,7 @@ function getOrCreateDeviceToken() {
                 showScreen("login-screen");
                 setupPresence();
             }
+
             async function openRoom(room) {
                 currentRoom = room.id;
                 currentUser.currentRoom = currentRoom;
