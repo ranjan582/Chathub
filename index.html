@@ -1172,6 +1172,25 @@
     box-shadow: 0 1px 0 #0369a1;
 }
 
+/* SOFT MUTED DARK MODE FOR QUICK ROOM SWITCHER */
+body.dark-mode #quick-room-list .user-list-item {
+    background: #162032 !important;
+    border-color: #263449 !important;
+}
+body.dark-mode #quick-room-list .user-list-item div {
+    color: #94a3b8 !important; /* सॉफ्ट स्लेट ग्रे रंग (आँखों पर न चुभे) */
+}
+body.dark-mode #quick-room-list .user-list-item div div:last-child {
+    color: #64748b !important; /* हल्का डार्क विवरण */
+}
+body.dark-mode #quick-room-list .online-pill {
+    background: #1e293b !important;
+    color: #64748b !important;
+}
+body.dark-mode #quick-room-list .online-pill.active-users {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #34d399 !important;
+}
 
         </style>
     </head>
@@ -3730,6 +3749,13 @@ document.getElementById("login-btn").addEventListener("click", () => {
                     renderQuickRoomList();
                 }
             }, 2500);
+            
+// CROSS-ROOM GLITCH GUARD (LIVE MESSAGES WILL NEVER BE DELETED)
+const safeRenderRoomMsg = renderOrUpdateRoomMessage;
+renderOrUpdateRoomMessage = function(msg) {
+    if (msg.room && msg.room !== currentRoom) return;
+    safeRenderRoomMsg(msg);
+};
 
         </script>
 
