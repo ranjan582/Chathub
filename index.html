@@ -3042,7 +3042,18 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
         }
     }
 }
+let cameraStream = null;
+let currentFacingMode = "user";
 
+
+async function openLiveCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Your browser does not support direct camera access. Please use Gallery (🖼️) instead.");
+        return;
+    }
+    document.getElementById("live-camera-modal").classList.add("active");
+    await startCameraStream();
+}
 
             async function startCameraStream() {
                 if (cameraStream) {
