@@ -1113,6 +1113,65 @@
     box-shadow: 0 2px 0 #1e293b;
 }
 
+/* CHAT SCREEN CORNER 3D LIQUID WATER WAVE ROOMS BUTTON */
+#chat-screen {
+    position: relative;
+}
+.floating-corner-rooms-btn {
+    position: absolute;
+    top: 60px;
+    right: 12px;
+    z-index: 45;
+    background: linear-gradient(180deg, #0f172a 0%, #0c4a6e 100%);
+    border: 2px solid #38bdf8;
+    border-radius: 14px;
+    box-shadow: 0 4px 0 #0369a1, 0 8px 18px rgba(0, 0, 0, 0.45);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+    overflow: hidden;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.floating-corner-rooms-btn::before {
+    content: "";
+    position: absolute;
+    left: -50%;
+    bottom: -145%;
+    width: 200%;
+    height: 200%;
+    background: rgba(14, 165, 233, 0.55);
+    border-radius: 42%;
+    z-index: -1;
+    animation: waterWaveSpin 4.5s linear infinite;
+}
+.floating-corner-rooms-btn::after {
+    content: "";
+    position: absolute;
+    left: -50%;
+    bottom: -150%;
+    width: 200%;
+    height: 200%;
+    background: rgba(56, 189, 248, 0.45);
+    border-radius: 38%;
+    z-index: -1;
+    animation: waterWaveSpin 6.5s linear infinite reverse;
+}
+@keyframes waterWaveSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+.floating-corner-rooms-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #0369a1;
+}
+
 
         </style>
     </head>
@@ -1307,6 +1366,8 @@
                     </div>
 
                 </div>
+                <button type="button" class="floating-corner-rooms-btn" onclick="openQuickRoomSwitcher()">🚪 Rooms</button>
+
                 <div class="messages-area" id="messages-area"></div>
                 <div class="typing-bar" id="typing-indicator"></div>
                 <!-- REPLY PREVIEW BAR -->
@@ -1855,6 +1916,9 @@ function getOrCreateDeviceToken() {
 
             async function enterLobby() {
                 const nameInput = document.getElementById("username-input").value.trim();
+                const selectedAvatarEl = document.querySelector(".avatar-item.selected");
+if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
+
                 const passInput = document.getElementById("password-input").value.trim();
                 const loginBtn = document.getElementById("login-btn");
 
@@ -3041,7 +3105,7 @@ function getOrCreateDeviceToken() {
                 currentUser.name = "";
                 currentUser.isReserved = false;
                 currentUser.isAdmin = false;
-                currentUser.avatar = avatars[0];
+                
                 currentRoom = "";
                 lastTrackedState = "";
                 roomTypingMap = {};
@@ -3595,6 +3659,77 @@ function getOrCreateDeviceToken() {
                     cancelBtn.onclick = () => { overlay.classList.remove("active"); resolve(false); };
                 });
             };
+            // AUTO-SYNC SELECTED AVATAR WITHOUT EDITING OLD CODE
+document.getElementById("login-btn").addEventListener("click", () => {
+    const activeAv = document.querySelector(".avatar-item.selected");
+    if (activeAv) {
+        currentUser.avatar = activeAv.innerText.trim();
+    }
+});
+
+            // HALF-SCREEN QUICK ROOM SWITCHER (ZERO GLITCH)
+            function openQuickRoomSwitcher() {
+                renderQuickRoomList();
+                document.getElementById("quick-room-modal").classList.add("active");
+            }
+
+            function renderQuickRoomList() {
+                const listEl = document.getElementById("quick-room-list");
+                if (!listEl) return;
+
+                const counts = {};
+                allOnlineUsers.forEach((u) => {
+                    if (u.room && u.room !== "lobby") {
+                        counts[u.room] = (counts[u.room] || 0) + 1;
+                    }
+                });
+
+                listEl.innerHTML = rooms.map((r) => {
+                    const count = counts[r.id] || 0;
+                    const isCurrent = r.id === currentRoom;
+                    return `
+                        <div class="user-list-item" 
+                             onclick="switchRoomDirectly('${r.id}')" 
+                             style="cursor: pointer; padding: 10px 12px; ${isCurrent ? 'border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.12);' : ''}">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 20px; background: #ccfbf1; padding: 6px; border-radius: 50%;">${r.icon}</span>
+                                <div>
+                                    <div style="font-weight: 700; font-size: 14px; color: #1e293b;">
+                                        ${r.name} ${isCurrent ? '<span style="font-size:10px; background:#0284c7; color:white; font-weight:800; padding:2px 6px; border-radius:8px; margin-left:4px;">Active</span>' : ''}
+                                    </div>
+                                    <div style="font-size: 11px; color: #64748b;">${r.desc}</div>
+                                </div>
+                            </div>
+                            <span class="online-pill ${count > 0 ? 'active-users' : ''}">${count} live</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            function switchRoomDirectly(targetRoomId) {
+                closeModal("quick-room-modal");
+                if (targetRoomId === currentRoom) return;
+
+                const targetRoomObj = rooms.find((r) => r.id === targetRoomId);
+                if (!targetRoomObj) return;
+
+                if (messageSubscription) {
+                    supabaseClient.removeChannel(messageSubscription);
+                    messageSubscription = null;
+                }
+                clearTimeout(typingTimeout);
+                roomTypingMap = {};
+                cancelRoomReply();
+
+                openRoom(targetRoomObj);
+            }
+
+            setInterval(() => {
+                const modal = document.getElementById("quick-room-modal");
+                if (modal && modal.classList.contains("active")) {
+                    renderQuickRoomList();
+                }
+            }, 2500);
 
         </script>
 
@@ -3648,6 +3783,16 @@ function getOrCreateDeviceToken() {
             </div>
         </div>
 
+        <!-- HALF-SCREEN QUICK ROOM SWITCHER MODAL -->
+        <div id="quick-room-modal" class="modal-overlay" onclick="closeModalOnBg(event, 'quick-room-modal')" style="z-index: 150;">
+            <div class="modal-sheet" style="height: 55vh; max-height: 55vh; border-top: 3px solid #38bdf8;">
+                <div class="modal-header" style="background: linear-gradient(135deg, #0f766e, #115e59);">
+                    <span>🚪 Switch Chat Room</span>
+                    <button type="button" class="btn-sm" onclick="closeModal('quick-room-modal')">✖</button>
+                </div>
+                <div class="modal-body" id="quick-room-list"></div>
+            </div>
+        </div>
 
     </body>
 </html>
