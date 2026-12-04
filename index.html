@@ -1989,10 +1989,12 @@ function getOrCreateDeviceToken() {
                         currentUser.avatar = "👑";
                     }
 
-                    const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, "_");
+                                       const safeIdSuffix = normalizedName.replace(/[^a-z0-9_]/g, "_");
                     const permanentId = "user_" + safeIdSuffix;
+                    const justLoggedOutName = sessionStorage.getItem("zonex_last_logout_name");
+
                     const isAlreadyOnline = allOnlineUsers.some(
-                        (u) => (u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId
+                        (u) => ((u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId) && normalizedName !== justLoggedOutName
                     );
 
                     if (isAlreadyOnline) {
@@ -2001,6 +2003,7 @@ function getOrCreateDeviceToken() {
                         loginBtn.innerText = oldBtnText;
                         return;
                     }
+                    sessionStorage.removeItem("zonex_last_logout_name");
 
                     currentUser.id = permanentId;
                     currentUser.name = nameInput;
@@ -2411,10 +2414,24 @@ function getOrCreateDeviceToken() {
                 document.getElementById("active-users-modal").classList.add("active");
             }
 
-            function renderActiveUsersList() {
+                     function renderActiveUsersList() {
                 const listEl = document.getElementById("active-users-list");
                 listEl.innerHTML = "";
-                const historyMap = roomUserHistory[currentRoom] || {};
+                if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
+                // खुद को हमेशा इस रूम की Online लिस्ट में सुरक्षित रखें
+                if (currentUser.name && currentRoom) {
+                    roomUserHistory[currentRoom][currentUser.id] = {
+                        id: currentUser.id,
+                        name: currentUser.name,
+                        avatar: currentUser.avatar,
+                        isAdmin: currentUser.isAdmin,
+                        isReserved: currentUser.isReserved,
+                        isOnline: true,
+                        offlineAt: new Date().toISOString()
+                    };
+                }
+                const historyMap = roomUserHistory[currentRoom];
+
                 const allRoomUsers = Object.values(historyMap);
                 const onlineUsers = allRoomUsers.filter((u) => u.isOnline);
                 const offlineUsers = allRoomUsers
@@ -2959,12 +2976,18 @@ function getOrCreateDeviceToken() {
                 if (!force && stateStr === lastTrackedState) return;
                 lastTrackedState = stateStr;
 
+                                // यदि चैनल guest_viewer के नाम से जुड़ा है, तो उसे असली user_id से री-कनेक्ट करें
+                if (presenceChannel.params && presenceChannel.params.config && presenceChannel.params.config.presence && presenceChannel.params.config.presence.key !== currentUser.id) {
+                    setupPresence();
+                    return;
+                }
                 try {
                     await presenceChannel.track(payload);
                 } catch (e) {
                     lastTrackedState = "";
                     setupPresence();
                 }
+
             }
 
             let lastRoomTypingSent = 0;
@@ -3009,36 +3032,22 @@ function getOrCreateDeviceToken() {
                 document.getElementById(screenId).classList.add("active");
             }
 
-                        async function logout() {
-                const oldId = currentUser.id;
-                if (presenceChannel) {
-                    try { await presenceChannel.untrack(); } catch (e) {}
-                    supabaseClient.removeChannel(presenceChannel);
-                }
+            function logout() {
+                if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
                 if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
                 if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
+                sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
 
-                // पुरानी ऑनलाइन लिस्ट से खुद को तुरंत हटाएँ ताकि री-लॉगिन ब्लॉक न हो
-                allOnlineUsers = allOnlineUsers.filter((u) => u.id !== oldId);
-
-                currentUser.id = "user_" + Math.random().toString(36).substr(2, 9);
                 currentUser.name = "";
                 currentUser.isReserved = false;
                 currentUser.isAdmin = false;
                 currentUser.avatar = avatars[0];
-                currentUser.currentRoom = "lobby";
                 currentRoom = "";
                 lastTrackedState = "";
                 roomTypingMap = {};
                 dmConversations = {};
                 roomUserHistory = {};
                 updateDmBadges();
-
-                // अवतार ग्रिड के UI को भी पहले अवतार पर रीसेट करें
-                document.querySelectorAll(".avatar-item").forEach((el, idx) => {
-                    el.classList.toggle("selected", idx === 0);
-                });
-
                 document.getElementById("username-input").value = "";
                 document.getElementById("password-input").value = "";
                 document.getElementById("agree-checkbox").checked = false;
@@ -3047,7 +3056,6 @@ function getOrCreateDeviceToken() {
                 showScreen("login-screen");
                 setupPresence();
             }
-
             async function openRoom(room) {
                 currentRoom = room.id;
                 currentUser.currentRoom = currentRoom;
