@@ -1922,6 +1922,7 @@ body.dark-mode .room-system-line.exit-line {
 
             let activeDmPartner = null;
             let dmConversations = {};
+            let dmMessagesMap = {};
             let activeRoomReply = null;
             let activeDmReply = null;
             let roomMessagesMap = {};
@@ -2533,6 +2534,53 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                         if (payload.userId === currentUser.id) return;
                         appendRoomSystemLine(payload.userName, payload.action);
                     })
+                                        .on("broadcast", { event: "instant_room_msg" }, ({ payload }) => {
+                        if (!payload || !currentRoom || payload.room !== currentRoom) return;
+                        if (payload.senderId === currentUser.id) return;
+                        const emptyHint = document.getElementById("empty-msg");
+                        if (emptyHint) emptyHint.remove();
+                        if (!roomMessagesMap[payload.msg.id]) {
+                            roomMessagesMap[payload.msg.id] = payload.msg;
+                            renderOrUpdateRoomMessage(payload.msg);
+                        }
+                    })
+                    .on("broadcast", { event: "instant_dm_msg" }, ({ payload }) => {
+                        if (!payload || payload.targetId !== currentUser.id) return;
+                        const msg = payload.msg;
+                        const senderId = msg.sender_id;
+                        if (isDmUserBlocked(senderId)) return;
+
+                        if (!dmConversations[senderId]) {
+                            dmConversations[senderId] = {
+                                id: senderId,
+                                name: msg.sender_name,
+                                avatar: msg.sender_avatar,
+                                unreadCount: 0,
+                                lastActivity: Date.now(),
+                                messages: [],
+                            };
+                        }
+                        if (dmConversations[senderId].messages.some((m) => m.id === msg.id)) return;
+
+                        playSweetDmRingtone();
+                        dmConversations[senderId].messages.push(msg);
+                        if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) {
+                            dmConversations[senderId].messages = dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
+                        }
+
+                        if (activeDmPartner && activeDmPartner.id === senderId) {
+                            document.getElementById("dm-typing-indicator-bar").style.display = "none";
+                            appendDmBubble(msg);
+                            markDmAsSeen(senderId);
+                        } else {
+                            dmConversations[senderId].unreadCount += 1;
+                            updateDmBadges();
+                            if (document.getElementById("dm-inbox-modal").classList.contains("active")) {
+                                renderDmInbox();
+                            }
+                        }
+                    })
+
                     .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
                         if (payload.targetId === currentUser.id) {
                             alert("⚡ You have been kicked from the chat by the Admin!");
@@ -2637,7 +2685,9 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                                 dmConversations[senderId].avatar = msg.sender_avatar;
                                 dmConversations[senderId].lastActivity = Date.now();
                             }
-                            playSweetDmRingtone();
+                                                       if (dmConversations[senderId].messages.some((m) => m.id === msg.id || (m.content === msg.content && Math.abs(new Date(m.created_at) - new Date(msg.created_at)) < 4000))) return;
+ 
+ playSweetDmRingtone();
 
                             dmConversations[senderId].messages.push(msg);
                             if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) {
@@ -2903,94 +2953,96 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
             }
 
             async function sendPrivateMessage(e) {
-                e.preventDefault();
-                if (!activeDmPartner) return;
-                const input = document.getElementById("dm-message-input");
-                const btn = document.getElementById("dm-send-btn");
-                const text = input.value.trim();
-                if (!text) return;
-                const replyData = activeDmReply ? { ...activeDmReply } : null;
-                cancelDmReply();
-                input.value = "";
-                lastDmTypingSent = 0;
-                btn.disabled = true;
-                const nowIso = new Date().toISOString();
-                const formattedName = getFormattedSenderName();
-                const msgObj = {
-                    sender_id: currentUser.id,
-                    sender_name: formattedName,
-                    sender_avatar: currentUser.avatar,
-                    receiver_id: activeDmPartner.id,
-                    receiver_name: activeDmPartner.name,
-                    content: text,
-                    reply_to_sender: replyData ? replyData.sender : null,
-                    reply_to_text: replyData ? replyData.text : null,
-                    created_at: nowIso,
-                };
-                if (!dmConversations[activeDmPartner.id]) {
-                    dmConversations[activeDmPartner.id] = {
-                        id: activeDmPartner.id,
-                        name: activeDmPartner.name,
-                        avatar: activeDmPartner.avatar,
-                        unreadCount: 0,
-                        lastActivity: Date.now(),
-                        messages: [],
-                    };
-                }
-                dmConversations[activeDmPartner.id].lastActivity = Date.now();
-                dmConversations[activeDmPartner.id].messages.push(msgObj);
-                if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) {
-                    dmConversations[activeDmPartner.id].messages =
-                        dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
-                }
-                              appendDmBubble(msgObj);
-                btn.disabled = false;
-                input.focus();
+    e.preventDefault();
+    if (!activeDmPartner) return;
+    const input = document.getElementById("dm-message-input");
+    const text = input.value.trim();
+    if (!text) return;
 
-                const { data, error } = await supabaseClient
-                    .from("private_messages")
-                    .insert([
-                        {
-                            sender_id: msgObj.sender_id,
-                            sender_name: msgObj.sender_name,
-                            sender_avatar: msgObj.sender_avatar,
-                            receiver_id: msgObj.receiver_id,
-                            receiver_name: msgObj.receiver_name,
-                            content: msgObj.content,
-                            reply_to_sender: msgObj.reply_to_sender,
-                            reply_to_text: msgObj.reply_to_text,
-                        },
-                    ])
-                    .select()
-                    .single();
+    const replyData = activeDmReply ? { ...activeDmReply } : null;
+    cancelDmReply();
+    input.value = "";
+    input.focus();
+    lastDmTypingSent = 0;
 
-                if (error) {
-                    alert("DM Send Error: " + error.message);
-                } else if (data) {
-                    msgObj.id = data.id;
-                    msgObj.is_seen = data.is_seen;
-                    dmMessagesMap[data.id] = msgObj;
-                    if (msgObj._localKey) {
-                        const oldDot = document.getElementById("dm-seen-" + msgObj._localKey);
-                        if (oldDot) {
-                            oldDot.id = "dm-seen-" + data.id;
-                            if (data.is_seen) oldDot.classList.add("seen");
-                        }
-                    }
-                }
+    const nowIso = new Date().toISOString();
+    const formattedName = getFormattedSenderName();
+    const instantId = "dm_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
 
+    const msgObj = {
+        id: instantId,
+        sender_id: currentUser.id,
+        sender_name: formattedName,
+        sender_avatar: currentUser.avatar,
+        receiver_id: activeDmPartner.id,
+        receiver_name: activeDmPartner.name,
+        content: text,
+        reply_to_sender: replyData ? replyData.sender : null,
+        reply_to_text: replyData ? replyData.text : null,
+        created_at: nowIso,
+    };
+
+    if (!dmConversations[activeDmPartner.id]) {
+        dmConversations[activeDmPartner.id] = {
+            id: activeDmPartner.id,
+            name: activeDmPartner.name,
+            avatar: activeDmPartner.avatar,
+            unreadCount: 0,
+            lastActivity: Date.now(),
+            messages: [],
+        };
+    }
+
+    // 1. Apni screen par turant dikhayein
+    dmConversations[activeDmPartner.id].lastActivity = Date.now();
+    dmConversations[activeDmPartner.id].messages.push(msgObj);
+    if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) {
+        dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
+    }
+    appendDmBubble(msgObj);
+
+    // 2. Partner ki screen par 0.05 sec me Broadcast karein
+    if (presenceChannel && isChannelSubscribed) {
+        presenceChannel.send({
+            type: "broadcast",
+            event: "instant_dm_msg",
+            payload: {
+                targetId: activeDmPartner.id,
+                msg: msgObj
             }
-            let cameraStream = null;
-            let currentFacingMode = "user";
+        }).catch(() => {});
+    }
 
-            async function openLiveCamera() {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    alert("Your browser does not support direct camera access. Please use Gallery (🖼️) instead.");
-                    return;
-                }
-                document.getElementById("live-camera-modal").classList.add("active");
-                await startCameraStream();
-            }
+    // 3. Background me Database me save karein
+    const { data } = await supabaseClient
+        .from("private_messages")
+        .insert([
+            {
+                sender_id: msgObj.sender_id,
+                sender_name: msgObj.sender_name,
+                sender_avatar: msgObj.sender_avatar,
+                receiver_id: msgObj.receiver_id,
+                receiver_name: msgObj.receiver_name,
+                content: msgObj.content,
+                reply_to_sender: msgObj.reply_to_sender,
+                reply_to_text: msgObj.reply_to_text,
+            },
+        ])
+        .select()
+        .single();
+
+    if (data) {
+        msgObj.id = data.id;
+        msgObj.is_seen = data.is_seen;
+        dmMessagesMap[data.id] = msgObj;
+        const oldDot = document.getElementById("dm-seen-" + instantId);
+        if (oldDot) {
+            oldDot.id = "dm-seen-" + data.id;
+            if (data.is_seen) oldDot.classList.add("seen");
+        }
+    }
+}
+
 
             async function startCameraStream() {
                 if (cameraStream) {
@@ -3543,80 +3595,76 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 document.getElementById("room-reply-preview").classList.remove("active");
             }
 
-                        async function sendMessage(e) {
-                e.preventDefault();
-                const input = document.getElementById("message-input");
-                const text = input.value.trim();
-                if (!text) return;
-                const replyData = activeRoomReply ? { ...activeRoomReply } : null;
-                cancelRoomReply();
-                input.value = "";
-                input.focus();
+                    async function sendMessage(e) {
+    e.preventDefault();
+    const input = document.getElementById("message-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const replyData = activeRoomReply ? { ...activeRoomReply } : null;
+    cancelRoomReply();
+    input.value = "";
+    input.focus();
 
-                clearTimeout(typingTimeout);
-                lastRoomTypingSent = 0;
-                if (presenceChannel && isChannelSubscribed) {
-                    presenceChannel.send({
-                        type: "broadcast",
-                        event: "typing_signal",
-                        payload: {
-                            type: "room",
-                            room: currentRoom,
-                            senderId: currentUser.id,
-                            senderName: currentUser.name,
-                            isTyping: false
-                        }
-                    }).catch(() => {});
-                }
+    clearTimeout(typingTimeout);
+    lastRoomTypingSent = 0;
 
-                const tempId = "temp_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
-                const optimisticMsg = {
-                    id: tempId,
-                    room: currentRoom,
-                    username: getFormattedSenderName(),
-                    avatar: currentUser.avatar,
-                    content: text,
-                    reply_to_sender: replyData ? replyData.sender : null,
-                    reply_to_text: replyData ? replyData.text : null,
-                    reactions: {},
-                    created_at: new Date().toISOString()
-                };
+    const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
+    const optimisticMsg = {
+        id: msgId,
+        room: currentRoom,
+        username: getFormattedSenderName(),
+        avatar: currentUser.avatar,
+        content: text,
+        reply_to_sender: replyData ? replyData.sender : null,
+        reply_to_text: replyData ? replyData.text : null,
+        reactions: {},
+        created_at: new Date().toISOString()
+    };
 
-                const emptyHint = document.getElementById("empty-msg");
-                if (emptyHint) emptyHint.remove();
-                roomMessagesMap[tempId] = optimisticMsg;
-                renderOrUpdateRoomMessage(optimisticMsg);
+    // 1. Apni screen par 0.01 sec me dikhayein
+    const emptyHint = document.getElementById("empty-msg");
+    if (emptyHint) emptyHint.remove();
+    roomMessagesMap[msgId] = optimisticMsg;
+    renderOrUpdateRoomMessage(optimisticMsg);
 
-                const { data, error } = await supabaseClient
-                    .from("messages")
-                    .insert([
-                        {
-                            room: currentRoom,
-                            username: optimisticMsg.username,
-                            avatar: optimisticMsg.avatar,
-                            content: text,
-                            reply_to_sender: optimisticMsg.reply_to_sender,
-                            reply_to_text: optimisticMsg.reply_to_text,
-                            reactions: {},
-                        },
-                    ])
-                    .select()
-                    .single();
-
-                if (error) {
-                    const tempRow = document.getElementById("msg-row-" + tempId);
-                    if (tempRow) tempRow.remove();
-                    delete roomMessagesMap[tempId];
-                    alert("Message send error: " + error.message);
-                    input.value = text;
-                } else if (data) {
-                    delete roomMessagesMap[tempId];
-                    roomMessagesMap[data.id] = data;
-                    const tempRow = document.getElementById("msg-row-" + tempId);
-                    if (tempRow) tempRow.id = "msg-row-" + data.id;
-                }
+    // 2. Dusre users ki screen par 0.05 sec me Broadcast karein
+    if (presenceChannel && isChannelSubscribed) {
+        presenceChannel.send({
+            type: "broadcast",
+            event: "instant_room_msg",
+            payload: {
+                room: currentRoom,
+                senderId: currentUser.id,
+                msg: optimisticMsg
             }
+        }).catch(() => {});
+    }
 
+    // 3. Background me Database me save karein (taaki reload par bhi rahe)
+    const { data, error } = await supabaseClient
+        .from("messages")
+        .insert([
+            {
+                room: currentRoom,
+                username: optimisticMsg.username,
+                avatar: optimisticMsg.avatar,
+                content: text,
+                reply_to_sender: optimisticMsg.reply_to_sender,
+                reply_to_text: optimisticMsg.reply_to_text,
+                reactions: {},
+            },
+        ])
+        .select()
+        .single();
+
+    if (!error && data) {
+        delete roomMessagesMap[msgId];
+        roomMessagesMap[data.id] = data;
+        const row = document.getElementById("msg-row-" + msgId);
+        if (row) row.id = "msg-row-" + data.id;
+    }
+}
+  
             function toggleEmojiPicker(e, msgId) {
                 e.stopPropagation();
                 const picker = document.getElementById("picker-" + msgId);
@@ -4112,7 +4160,7 @@ renderOrUpdateRoomMessage = function(msg) {
 };
 
 // 4. DM में Reaction और Jumbo Emoji दोनों जोड़ें
-let dmMessagesMap = {};
+
 
 function toggleDmEmojiPicker(e, msgId) {
     e.stopPropagation();
