@@ -117,16 +117,50 @@
                 color: #334155;
                 margin-bottom: 4px;
             }
-            .input-group input {
+                       .input-group input {
                 width: 100%;
-                padding: 10px 14px;
-                border: 1.5px solid #cbd5e1;
-                border-radius: 10px;
-                font-size: 14px;
+                padding: 12px 15px;
+                border: 2px solid var(--primary);
+                border-radius: 12px;
+                font-size: 15px;
+                font-weight: 600;
+                background: #ffffff;
+                box-shadow: 0 4px 12px rgba(15, 118, 110, 0.14);
                 outline: none;
+                transition: all 0.25s ease;
+                animation: entryBoxPulse 2.5s infinite ease-in-out;
+            }
+            .input-group input::placeholder {
+                color: #64748b;
+                font-weight: 500;
             }
             .input-group input:focus {
-                border-color: var(--primary);
+                border-color: var(--accent);
+                background: #fffbeb;
+                transform: translateY(-2px);
+                box-shadow: 0 6px 18px rgba(249, 115, 22, 0.30);
+                animation: none;
+            }
+            @keyframes entryBoxPulse {
+                0%, 100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.28); }
+                50% { box-shadow: 0 0 0 5px rgba(15, 118, 110, 0.08); }
+            }
+            .dm-seen-dot {
+                display: inline-block;
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                margin-left: 5px;
+                vertical-align: middle;
+                background: rgba(100, 116, 139, 0.45);
+                transition: all 0.3s ease;
+            }
+            .dm-seen-dot.seen {
+                background: #38bdf8;
+                box-shadow: 0 0 6px #38bdf8, 0 0 10px rgba(56, 189, 248, 0.85);
+                transform: scale(1.2);
+            }
+
             }
             .helper-text {
                 font-size: 11px;
@@ -2562,6 +2596,16 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 }
             }
 
+                     async function markDmAsSeen(partnerId) {
+                if (!currentUser.id || !partnerId || !supabaseClient) return;
+                await supabaseClient
+                    .from("private_messages")
+                    .update({ is_seen: true })
+                    .eq("sender_id", partnerId)
+                    .eq("receiver_id", currentUser.id)
+                    .eq("is_seen", false);
+            }
+
             function setupPrivateDmListener() {
                 if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
                 dmSubscription = supabaseClient
@@ -2604,13 +2648,11 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                                 const dmStatusEl = document.getElementById("dm-typing-status");
                                 if (dmStatusEl) {
                                     dmStatusEl.innerText = "Last 15 messages saved";
-                document.getElementById("dm-typing-indicator-bar").style.display = "none";
-                    
+                                    document.getElementById("dm-typing-indicator-bar").style.display = "none";
                                     dmStatusEl.classList.remove("typing-active");
                                 }
-                                const dmArea = document.getElementById("dm-messages-area");
-                                dmArea.innerHTML = "";
-                                dmConversations[senderId].messages.forEach(appendDmBubble);
+                                appendDmBubble(msg);
+                                markDmAsSeen(senderId);
                             } else {
                                 dmConversations[senderId].unreadCount += 1;
                                 updateDmBadges();
@@ -2620,8 +2662,38 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                             }
                         }
                     )
+                    .on(
+                        "postgres_changes",
+                        {
+                            event: "UPDATE",
+                            schema: "public",
+                            table: "private_messages",
+                        },
+                        (payload) => {
+                            const updated = payload.new;
+                            if (updated.sender_id !== currentUser.id && updated.receiver_id !== currentUser.id) return;
+
+                            if (updated.is_seen && updated.sender_id === currentUser.id) {
+                                const dot = document.getElementById("dm-seen-" + updated.id);
+                                if (dot) {
+                                    dot.classList.add("seen");
+                                    dot.title = "Seen";
+                                }
+                                const conv = dmConversations[updated.receiver_id];
+                                if (conv) {
+                                    const m = conv.messages.find((x) => x.id === updated.id);
+                                    if (m) m.is_seen = true;
+                                }
+                            }
+                            if (updated.reactions && dmMessagesMap[updated.id]) {
+                                dmMessagesMap[updated.id].reactions = updated.reactions;
+                                renderDmReactionPills(updated.id, updated.reactions);
+                            }
+                        }
+                    )
                     .subscribe();
             }
+         
             function updateDmBadges() {
                 let totalUnread = 0;
                 Object.values(dmConversations).forEach((conv) => (totalUnread += conv.unreadCount));
@@ -2773,7 +2845,10 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 dmConversations[partnerId].messages.forEach(appendDmBubble);
                 document.getElementById("private-chat-modal").classList.add("active");
                 document.getElementById("dm-message-input").focus();
+                markDmAsSeen(partnerId);
             }
+
+            
             function closePrivateChat() {
                 activeDmPartner = null;
                 cancelDmReply();
@@ -2868,10 +2943,11 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                     dmConversations[activeDmPartner.id].messages =
                         dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
                 }
-                const dmArea = document.getElementById("dm-messages-area");
-                dmArea.innerHTML = "";
-                dmConversations[activeDmPartner.id].messages.forEach(appendDmBubble);
-                const { error } = await supabaseClient
+                              appendDmBubble(msgObj);
+                btn.disabled = false;
+                input.focus();
+
+                const { data, error } = await supabaseClient
                     .from("private_messages")
                     .insert([
                         {
@@ -2884,10 +2960,25 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                             reply_to_sender: msgObj.reply_to_sender,
                             reply_to_text: msgObj.reply_to_text,
                         },
-                    ]);
-                btn.disabled = false;
-                input.focus();
-                if (error) alert("DM Send Error: " + error.message);
+                    ])
+                    .select()
+                    .single();
+
+                if (error) {
+                    alert("DM Send Error: " + error.message);
+                } else if (data) {
+                    msgObj.id = data.id;
+                    msgObj.is_seen = data.is_seen;
+                    dmMessagesMap[data.id] = msgObj;
+                    if (msgObj._localKey) {
+                        const oldDot = document.getElementById("dm-seen-" + msgObj._localKey);
+                        if (oldDot) {
+                            oldDot.id = "dm-seen-" + data.id;
+                            if (data.is_seen) oldDot.classList.add("seen");
+                        }
+                    }
+                }
+
             }
             let cameraStream = null;
             let currentFacingMode = "user";
@@ -3370,13 +3461,15 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                     .on(
                         "postgres_changes",
                         { event: "*", schema: "public", table: "messages", filter: `room=eq.${currentRoom}` },
-                        (payload) => {
+                                               (payload) => {
                             const emptyHint = document.getElementById("empty-msg");
                             if (emptyHint) emptyHint.remove();
                             if (payload.eventType === "INSERT") {
+                                if (roomMessagesMap[payload.new.id]) return;
                                 roomMessagesMap[payload.new.id] = payload.new;
                                 renderOrUpdateRoomMessage(payload.new);
                             } else if (payload.eventType === "UPDATE") {
+
                                 if (roomMessagesMap[payload.new.id]) {
                                     roomMessagesMap[payload.new.id] = payload.new;
                                     renderOrUpdateRoomMessage(payload.new);
@@ -3450,15 +3543,16 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                 document.getElementById("room-reply-preview").classList.remove("active");
             }
 
-            async function sendMessage(e) {
+                        async function sendMessage(e) {
                 e.preventDefault();
                 const input = document.getElementById("message-input");
-                const btn = document.getElementById("send-btn");
                 const text = input.value.trim();
                 if (!text) return;
                 const replyData = activeRoomReply ? { ...activeRoomReply } : null;
                 cancelRoomReply();
                 input.value = "";
+                input.focus();
+
                 clearTimeout(typingTimeout);
                 lastRoomTypingSent = 0;
                 if (presenceChannel && isChannelSubscribed) {
@@ -3474,25 +3568,52 @@ if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
                         }
                     }).catch(() => {});
                 }
-                btn.disabled = true;
-                const { error } = await supabaseClient
+
+                const tempId = "temp_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+                const optimisticMsg = {
+                    id: tempId,
+                    room: currentRoom,
+                    username: getFormattedSenderName(),
+                    avatar: currentUser.avatar,
+                    content: text,
+                    reply_to_sender: replyData ? replyData.sender : null,
+                    reply_to_text: replyData ? replyData.text : null,
+                    reactions: {},
+                    created_at: new Date().toISOString()
+                };
+
+                const emptyHint = document.getElementById("empty-msg");
+                if (emptyHint) emptyHint.remove();
+                roomMessagesMap[tempId] = optimisticMsg;
+                renderOrUpdateRoomMessage(optimisticMsg);
+
+                const { data, error } = await supabaseClient
                     .from("messages")
                     .insert([
                         {
                             room: currentRoom,
-                            username: getFormattedSenderName(),
-                            avatar: currentUser.avatar,
+                            username: optimisticMsg.username,
+                            avatar: optimisticMsg.avatar,
                             content: text,
-                            reply_to_sender: replyData ? replyData.sender : null,
-                            reply_to_text: replyData ? replyData.text : null,
+                            reply_to_sender: optimisticMsg.reply_to_sender,
+                            reply_to_text: optimisticMsg.reply_to_text,
                             reactions: {},
                         },
-                    ]);
-                btn.disabled = false;
-                input.focus();
+                    ])
+                    .select()
+                    .single();
+
                 if (error) {
+                    const tempRow = document.getElementById("msg-row-" + tempId);
+                    if (tempRow) tempRow.remove();
+                    delete roomMessagesMap[tempId];
                     alert("Message send error: " + error.message);
                     input.value = text;
+                } else if (data) {
+                    delete roomMessagesMap[tempId];
+                    roomMessagesMap[data.id] = data;
+                    const tempRow = document.getElementById("msg-row-" + tempId);
+                    if (tempRow) tempRow.id = "msg-row-" + data.id;
                 }
             }
 
@@ -4086,6 +4207,10 @@ appendDmBubble = function(msg) {
         .map((em) => `<span class="emoji-choice" onclick="addDmReaction(event, '${msgKey}', '${em}')">${em}</span>`)
         .join("");
 
+      const seenDotHtml = isMine
+        ? `<span id="dm-seen-${msg.id || msgKey}" class="dm-seen-dot ${msg.is_seen ? "seen" : ""}" title="${msg.is_seen ? "Seen" : "Sent"}"></span>`
+        : "";
+
     const row = document.createElement("div");
     row.id = "dm-row-" + msgKey;
     row.className = "msg-row" + (isMine ? " mine" : "");
@@ -4096,39 +4221,18 @@ appendDmBubble = function(msg) {
             <div class="bubble-and-reply">
                 <div class="msg-bubble ${isAdminMsg ? "admin-bubble" : ""} ${jumboBubbleClass}" onclick="toggleDmEmojiPicker(event, '${msgKey}')">
                     ${quoteHtml} ${imageHtml} ${textHtml}
-                    <div class="msg-time">${time}</div>
+                    <div class="msg-time">${time}${seenDotHtml}</div>
                 </div>
                 <button type="button" class="mini-reply-btn" onclick="setDmReply('${safeSender}', '${safeContent}')" title="Reply">↩</button>
             </div>
             <div class="reactions-row" id="dm-react-row-${msgKey}"></div>
         </div>
     `;
+
     dmArea.appendChild(row);
     if (msg.reactions) renderDmReactionPills(msgKey, msg.reactions);
     dmArea.scrollTop = dmArea.scrollHeight;
 };
-
-// 5. DM में सामने वाले के रिएक्शन का लाइव अपडेट सुनें
-setInterval(() => {
-    if (!currentUser.id || !supabaseClient) return;
-    if (document.getElementById("private-chat-modal").classList.contains("active") && activeDmPartner) {
-        supabaseClient
-            .from("private_messages")
-            .select("id, reactions")
-            .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeDmPartner.id}),and(sender_id.eq.${activeDmPartner.id},receiver_id.eq.${currentUser.id})`)
-            .order("created_at", { ascending: false })
-            .limit(15)
-            .then(({ data }) => {
-                if (!data) return;
-                data.forEach((row) => {
-                    if (dmMessagesMap[row.id]) {
-                        dmMessagesMap[row.id].reactions = row.reactions || {};
-                        renderDmReactionPills(row.id, row.reactions || {});
-                    }
-                });
-            });
-    }
-}, 2500);
 
 // DM PHOTO PAR REACTION AUR FULL VIEW DONO SUPPORT
 const prevAppendDmBubble = appendDmBubble;
