@@ -1057,6 +1057,8 @@
         <button type="button" class="floating-corner-rooms-btn" onclick="openQuickRoomSwitcher()">🚪 Rooms</button>
 
         <div class="messages-area" id="messages-area"></div>
+                <div class="typing-bar" id="typing-indicator"></div>
+
                 <div class="mention-popup-list" id="room-mention-popup"></div>
 
 
@@ -1845,8 +1847,12 @@
         roomTypingMap = {};
         cancelRoomReply();
         roomMessagesMap = {};
-        document.getElementById("current-room-title").innerText = room.name;
-        document.getElementById("typing-indicator").innerText = "";
+             const titleEl = document.getElementById("current-room-title");
+     if (titleEl) titleEl.innerText = room.name;
+     const typeEl = document.getElementById("typing-indicator");
+     if (typeEl) typeEl.innerText = "";
+
+
         const msgArea = document.getElementById("messages-area");
         msgArea.innerHTML = '<div style="text-align:center; color:#64748b; font-size:13px; margin-top:20px;">Loading recent messages...</div>';
         showScreen("chat-screen");
@@ -1921,7 +1927,7 @@
         syncPresence(true);
       }
 
-            function checkMentionAutocomplete() {
+                      function checkMentionAutocomplete() {
         const inp = document.getElementById("message-input");
         const popup = document.getElementById("room-mention-popup");
         if (!inp || !popup || !currentRoom) return;
@@ -1934,12 +1940,22 @@
         const query = val.slice(atIndex + 1);
         if (query.includes(" ")) { popup.style.display = "none"; return; }
 
-        const roomUsers = allOnlineUsers.filter((u) => u.room === currentRoom && u.id !== currentUser.id && u.name.toLowerCase().includes(query.toLowerCase()));
-        if (roomUsers.length === 0) { popup.style.display = "none"; return; }
+        const liveInRoom = allOnlineUsers.filter((u) =>
+          u.room === currentRoom &&
+          u.id !== currentUser.id &&
+          u.name &&
+          u.name.toLowerCase().includes(query.toLowerCase())
+        );
 
-        popup.innerHTML = roomUsers.map((u) => {
+        if (liveInRoom.length === 0) {
+          popup.innerHTML = `<div style="font-size:11px; color:#64748b; padding:6px 8px; text-align:center;">No live users in this room</div>`;
+          popup.style.display = "flex";
+          return;
+        }
+
+        popup.innerHTML = liveInRoom.map((u) => {
           const safeName = escapeHtml(u.name).replace(/'/g, "&#39;");
-          return `<div class="mention-popup-item" onclick="selectMentionUser('${safeName}')"><span>${u.avatar}</span><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(u.name)}</span></div>`;
+          return `<div class="mention-popup-item" onclick="selectMentionUser('${safeName}')"><span>${u.avatar}</span><span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(u.name)}</span><span style="font-size:9px;">🟢</span></div>`;
         }).join("");
         popup.style.display = "flex";
       }
