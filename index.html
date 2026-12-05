@@ -676,10 +676,11 @@
       .msg-bubble.jumbo-bubble, body.dark-mode .msg-bubble.jumbo-bubble, body.dark-mode .msg-row.mine .msg-bubble.jumbo-bubble { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 2px !important; display: inline-flex !important; flex-direction: column !important; align-items: center !important; width: fit-content !important; }
       .msg-bubble.jumbo-bubble .msg-time { background: rgba(0, 0, 0, 0.35); color: #ffffff !important; padding: 1px 6px; border-radius: 10px; display: block !important; margin-top: 3px !important; text-align: center !important; }
 
-                 .room-system-line { width: 100%; background: none !important; border: none !important; color: rgba(5, 150, 105, 0.65); font-family: "Courier New", Consolas, monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 1.8px; line-height: 1; padding: 1px 4px; margin: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .room-system-line.exit-line { background: none !important; border: none !important; color: rgba(220, 38, 38, 0.65) !important; }
-      body.dark-mode .room-system-line { color: rgba(110, 231, 183, 0.55); }
-      body.dark-mode .room-system-line.exit-line { color: rgba(252, 165, 165, 0.58) !important; }
+                       .room-system-line { width: 100%; background: none !important; border: none !important; color: rgba(13, 148, 136, 0.58); font-family: "Georgia", "Palatino Linotype", "Book Antiqua", serif; font-size: 10.5px; font-style: italic; font-weight: 400; letter-spacing: 2.2px; line-height: 1.5; padding: 1px 6px; margin: 1px 0; text-align: center; }
+      .room-system-line.exit-line { background: none !important; border: none !important; color: rgba(244, 63, 94, 0.58) !important; }
+      body.dark-mode .room-system-line { color: rgba(94, 234, 212, 0.50); }
+      body.dark-mode .room-system-line.exit-line { color: rgba(251, 113, 133, 0.52) !important; }
+
 
       .mention-popup-list { position: absolute; bottom: 58px; left: 10px; width: 195px; max-height: 155px; overflow-y: auto; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1.5px solid rgba(15, 118, 110, 0.35); border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); z-index: 80; display: none; flex-direction: column; padding: 4px; gap: 3px; }
       body.dark-mode .mention-popup-list { background: rgba(15, 23, 42, 0.78); border-color: rgba(45, 212, 191, 0.4); }
@@ -1791,6 +1792,7 @@
         try { await presenceChannel.track(payload); } catch (e) { lastTrackedState = ""; }
       }
 
+           let lastRoomMembersMap = {};
       function processPresenceState() {
         if (!presenceChannel) return;
         const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
@@ -1804,12 +1806,32 @@
           });
         }
         allOnlineUsers = Array.from(map.values());
+
+        if (currentRoom) {
+          const currentMembers = {};
+          allOnlineUsers.forEach((u) => {
+            if (u.room === currentRoom) currentMembers[u.id] = u.name;
+          });
+          if (lastRoomMembersMap[currentRoom]) {
+            const prevMembers = lastRoomMembersMap[currentRoom];
+            for (const [uid, uname] of Object.entries(currentMembers)) {
+              if (!prevMembers[uid] && uid !== currentUser.id) appendRoomSystemLine(uname, "join");
+            }
+            for (const [uid, uname] of Object.entries(prevMembers)) {
+              if (!currentMembers[uid] && uid !== currentUser.id) appendRoomSystemLine(uname, "exit");
+            }
+          }
+          lastRoomMembersMap[currentRoom] = currentMembers;
+        }
+
         updateRoomUserTracking(allOnlineUsers);
         const { counts, totalOnline } = getExactRoomCounts();
-        document.getElementById("total-online-text").innerText = `${totalOnline} online`;
+        const totalEl = document.getElementById("total-online-text");
+        if (totalEl) totalEl.innerText = `${totalOnline} online`;
         if (document.getElementById("lobby-screen").classList.contains("active")) renderRoomCards(counts);
         if (currentRoom) {
-          document.getElementById("room-online-count").innerText = counts[currentRoom] || 0;
+          const cntEl = document.getElementById("room-online-count");
+          if (cntEl) cntEl.innerText = counts[currentRoom] || 0;
           if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
         }
         if (document.getElementById("quick-room-modal").classList.contains("active")) renderQuickRoomList();
@@ -1901,16 +1923,21 @@
         presenceChannel.send({ type: "broadcast", event: "room_presence_event", payload: { room: roomId, userId: currentUser.id, userName: currentUser.name, action } }).catch(() => {});
       }
 
+           let lastSysLineKey = "";
       function appendRoomSystemLine(userName, action) {
         const msgArea = document.getElementById("messages-area");
-        if (!msgArea || !currentRoom) return;
+        if (!msgArea || !currentRoom || !userName) return;
+        const sysKey = `${currentRoom}_${userName}_${action}`;
+        if (lastSysLineKey === sysKey) return;
+        lastSysLineKey = sysKey;
+        setTimeout(() => { if (lastSysLineKey === sysKey) lastSysLineKey = ""; }, 2000);
+
         const emptyHint = document.getElementById("empty-msg");
         if (emptyHint) emptyHint.remove();
         const line = document.createElement("div");
         const isExit = action === "exit";
         line.className = "room-system-line" + (isExit ? " exit-line" : "");
-                line.innerText = isExit ? `🔴 ${userName} left the room` : `🟢 ${userName} joined the room`;
-
+        line.innerText = isExit ? `~ ${userName} left the room ~` : `~ ${userName} joined the room ~`;
         msgArea.appendChild(line);
         msgArea.scrollTop = msgArea.scrollHeight;
       }
@@ -1924,6 +1951,8 @@
         currentUser.currentRoom = "lobby";
         roomTypingMap = {};
         roomMessagesMap = {};
+                lastRoomMembersMap = {};
+
         syncPresence(true);
       }
 
@@ -2042,6 +2071,8 @@
         const replyData = activeRoomReply ? { ...activeRoomReply } : null;
         cancelRoomReply();
         input.value = "";
+        const mPop = document.getElementById("room-mention-popup"); if (mPop) mPop.style.display = "none";
+
         input.focus();
         clearTimeout(typingTimeout);
         lastRoomTypingSent = 0;
@@ -2371,6 +2402,8 @@
         }
         dmConversations[activeDmPartner.id].lastActivity = Date.now();
         dmConversations[activeDmPartner.id].messages.push(msgObj);
+  
+
         if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
         appendDmBubble(msgObj);
 
@@ -2857,4 +2890,3 @@
     </script>
   </body>
 </html>
-
