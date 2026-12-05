@@ -4132,10 +4132,19 @@
               table: "messages",
               filter: `room=eq.${currentRoom}`
             },
-            (payload) => {
-              const emptyHint = document.getElementById("empty-msg");
-              if (emptyHint) emptyHint.remove();
-              if (payload.eventType === "UPDATE") {
+                                 (payload) => {
+                            const emptyHint = document.getElementById("empty-msg");
+                            if (emptyHint) emptyHint.remove();
+                            if (payload.eventType === "INSERT") {
+                                if (roomMessagesMap[payload.new.id]) return;
+                                const isAlreadyShown = Object.values(roomMessagesMap).some(
+                                    (m) => m.username === payload.new.username && m.content === payload.new.content && Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 6000
+                                );
+                                if (isAlreadyShown) return;
+                                roomMessagesMap[payload.new.id] = payload.new;
+                                renderOrUpdateRoomMessage(payload.new);
+                            } else if (payload.eventType === "UPDATE") {
+
                 if (roomMessagesMap[payload.new.id]) {
                   roomMessagesMap[payload.new.id] = payload.new;
                   renderOrUpdateRoomMessage(payload.new);
@@ -5177,36 +5186,51 @@
           });
       };
       // === PART 2B: SYNC, REACTIONS & AUTO-WAKE ===
-      syncPresence = async function(force = false) {
-        if (!currentUser.name) return;
-        if (!presenceChannel || currentPresenceKey.startsWith("guest_viewer")) {
-          setupPresence();
-          return;
-        }
-        if (presenceChannel.state !== "joined") return;
-        const payload = {
-          id: currentUser.id,
-          name: currentUser.name,
-          avatar: currentUser.avatar,
-          isReserved: currentUser.isReserved,
-          isAdmin: currentUser.isAdmin,
-          room: currentUser.currentRoom,
-          blockedList: blockedDmUserIds
-        };
-        const stateStr = JSON.stringify(payload);
-        if (!force && stateStr === lastTrackedState) return;
-        lastTrackedState = stateStr;
-        try {
-          const res = await presenceChannel.track(payload);
-          if (res === "timed out" || res === "error") {
+      let pendingSyncForce = false;
+
+syncPresence = async function(force = false) {
+    if (!currentUser.name) return;
+    if (force) pendingSyncForce = true;
+
+    // अगर चैनल अभी गेस्ट के नाम से है या बना नहीं है, तो असली नाम से बनाएं
+    if (!presenceChannel || currentPresenceKey.startsWith("guest_viewer")) {
+        setupPresence();
+        return;
+    }
+
+    // अगर चैनल अभी जुड़ रहा है, तो इंतज़ार करें (subscribe होते ही अपने आप track हो जाएगा)
+    if (presenceChannel.state !== "joined") {
+        return;
+    }
+
+    const payload = {
+        id: currentUser.id,
+        name: currentUser.name,
+        avatar: currentUser.avatar,
+        isReserved: currentUser.isReserved,
+        isAdmin: currentUser.isAdmin,
+        room: currentRoom || currentUser.currentRoom || "lobby",
+        blockedList: blockedDmUserIds
+    };
+
+    const stateStr = JSON.stringify(payload);
+    if (!pendingSyncForce && stateStr === lastTrackedState) return;
+
+    lastTrackedState = stateStr;
+    pendingSyncForce = false;
+
+    try {
+        const res = await presenceChannel.track(payload);
+        if (res !== "ok") {
             lastTrackedState = "";
-            setupPresence();
-          }
-        } catch (e) {
-          lastTrackedState = "";
-          setupPresence();
+            setTimeout(() => syncPresence(true), 1000);
         }
-      };
+    } catch (e) {
+        lastTrackedState = "";
+        setTimeout(() => syncPresence(true), 1000);
+    }
+};
+
       processPresenceState = function() {
         if (!presenceChannel) return;
         const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
