@@ -1499,20 +1499,25 @@
         border-color: #475569 !important;
       }
 
-      /* डार्क मोड में नाम और रिप्लाई साफ दिखाने के लिए */
-      body.dark-mode .msg-sender,
-      body.dark-mode .reply-quote-sender {
-        color: #2dd4bf !important;
-      }
-
-      body.dark-mode .reply-quote {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border-left-color: #2dd4bf !important;
-      }
-
-      body.dark-mode .reply-quote-text {
-        color: #cbd5e1 !important;
-      }
+    /* डार्क मोड में नाम, रिप्लाई और यूज़र लिस्ट साफ दिखाने के लिए */
+body.dark-mode .msg-sender,
+body.dark-mode .reply-quote-sender {
+    color: #2dd4bf !important;
+}
+body.dark-mode .reply-quote {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-left-color: #2dd4bf !important;
+}
+body.dark-mode .reply-quote-text {
+    color: #cbd5e1 !important;
+}
+body.dark-mode .user-list-item div[style*="color:#1e293b"],
+body.dark-mode .user-list-item div[style*="color: #1e293b"] {
+    color: #f8fafc !important;
+}
+body.dark-mode .user-list-item.offline-item div[style*="color:#475569"] {
+    color: #cbd5e1 !important;
+}
 
       /* 2. AVATAR AUR EMOJI KE BICH KA GAP KAM KAREIN */
       .msg-row {
@@ -3428,9 +3433,11 @@
         }
         if (onlineUsers.length > 0) {
           const onlineHeader = document.createElement("div");
-          onlineHeader.className = "section-label";
-          onlineHeader.innerText = `🟢 Online (${onlineUsers.length})`;
-          listEl.appendChild(onlineHeader);
+onlineHeader.className = "section-label";
+onlineHeader.innerText = `🟢 Online (${onlineUsers.length})`;
+document.getElementById("room-online-count").innerText = onlineUsers.length;
+listEl.appendChild(onlineHeader);
+
           onlineUsers.forEach((u) => {
             const isMe = u.id === currentUser.id;
             const roleBadge = u.isAdmin ?
@@ -3589,9 +3596,11 @@
         }
         return currentUser.name;
       }
-      async function sendPrivateMessage(e) {
-        e.preventDefault();
-        if (!activeDmPartner) return;
+      function sendPrivateMessage(e) {
+    e.preventDefault();
+    if (!activeDmPartner) return;
+    ensureLiveConnection();
+
         const input = document.getElementById("dm-message-input");
         const text = input.value.trim();
         if (!text) return;
@@ -3635,7 +3644,8 @@
         }
         appendDmBubble(msgObj);
         // 2. Partner ki screen par 0.05 sec me Broadcast karein
-        if (presenceChannel && isChannelSubscribed) {
+            if (presenceChannel && presenceChannel.state === "joined") {
+
           presenceChannel.send({
             type: "broadcast",
             event: "instant_dm_msg",
@@ -3646,9 +3656,7 @@
           }).catch(() => {});
         }
         // 3. Background me Database me save karein
-        const {
-          data
-        } = await supabaseClient
+      supabaseClient
           .from("private_messages")
           .insert([{
             sender_id: msgObj.sender_id,
@@ -3660,19 +3668,22 @@
             reply_to_sender: msgObj.reply_to_sender,
             reply_to_text: msgObj.reply_to_text,
           }, ])
-          .select()
-          .single();
-        if (data) {
+                .select()
+        .single()
+        .then(({ data }) => {
+    if (data) {
+
           msgObj.id = data.id;
           msgObj.is_seen = data.is_seen;
           dmMessagesMap[data.id] = msgObj;
           const oldDot = document.getElementById("dm-seen-" + instantId);
           if (oldDot) {
-            oldDot.id = "dm-seen-" + data.id;
+                        oldDot.id = "dm-seen-" + data.id;
             if (data.is_seen) oldDot.classList.add("seen");
-          }
         }
-      }
+    }
+    });
+}
       let cameraStream = null;
       let currentFacingMode = "user";
       async function openLiveCamera() {
@@ -4220,9 +4231,11 @@
         activeRoomReply = null;
         document.getElementById("room-reply-preview").classList.remove("active");
       }
-      async function sendMessage(e) {
-        e.preventDefault();
-        const input = document.getElementById("message-input");
+      function sendMessage(e) {
+    e.preventDefault();
+    ensureLiveConnection();
+    const input = document.getElementById("message-input");
+
         const text = input.value.trim();
         if (!text) return;
         const replyData = activeRoomReply ? {
@@ -4251,7 +4264,8 @@
         roomMessagesMap[msgId] = optimisticMsg;
         renderOrUpdateRoomMessage(optimisticMsg);
         // 2. Dusre users ki screen par 0.05 sec me Broadcast karein
-        if (presenceChannel && isChannelSubscribed) {
+            if (presenceChannel && presenceChannel.state === "joined") {
+
           presenceChannel.send({
             type: "broadcast",
             event: "instant_room_msg",
@@ -4263,10 +4277,7 @@
           }).catch(() => {});
         }
         // 3. Background me Database me save karein (taaki reload par bhi rahe)
-        const {
-          data,
-          error
-        } = await supabaseClient
+         supabaseClient
           .from("messages")
           .insert([{
             room: currentRoom,
@@ -4277,15 +4288,18 @@
             reply_to_text: optimisticMsg.reply_to_text,
             reactions: {},
           }, ])
-          .select()
-          .single();
-        if (!error && data) {
+                  .select()
+        .single()
+        .then(({ data, error }) => {
+    if (!error && data) {
+
           delete roomMessagesMap[msgId];
           roomMessagesMap[data.id] = data;
-          const row = document.getElementById("msg-row-" + msgId);
-          if (row) row.id = "msg-row-" + data.id;
-        }
-      }
+                 const row = document.getElementById("msg-row-" + msgId);
+        if (row) row.id = "msg-row-" + data.id;
+    }
+    });
+}
 
       function toggleEmojiPicker(e, msgId) {
         e.stopPropagation();
@@ -5338,16 +5352,7 @@ syncPresence = async function(force = false) {
           }).eq("id", msg.id);
         }
       };
-      const _origSendMessage = sendMessage;
-      sendMessage = async function(e) {
-        ensureLiveConnection();
-        return _origSendMessage(e);
-      };
-      const _origSendPrivateMessage = sendPrivateMessage;
-      sendPrivateMessage = async function(e) {
-        ensureLiveConnection();
-        return _origSendPrivateMessage(e);
-      };
+      
       // === PART 3: INSTANT DM PHOTO BROADCAST ===
       uploadAndSendDmBlob = async function(compressedBlob, customCaption = "") {
         if (!activeDmPartner) return;
