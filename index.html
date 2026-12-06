@@ -5,15 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ZonexChat - Free Real-Time Live Social Chat Rooms</title>
     <meta name="description" content="ZonexChat is a free, ultra-fast real-time social chat platform. Join 8+ live themed chat rooms, send private DMs, share photos, and meet new friends online without registration." />
-    <meta name="robots" content="index, follow" />
+      <meta name="robots" content="index, follow" />
+    <meta name="keywords" content="free online chat rooms, live social chat, guest chat without registration, hindi chat room, zonexchat" />
     <link rel="canonical" href="https://onrender.com" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta property="og:title" content="ZonexChat - Free Real-Time Live Social Chat Rooms" />
     <meta property="og:description" content="Connect instantly with friendly people worldwide in 8+ live themed chat rooms and private DMs without registration." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://onrender.com" />
+    <meta property="og:site_name" content="ZonexChat" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ZonexChat - Free Real-Time Live Social Chat Rooms" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "ZonexChat",
+      "url": "https://onrender.com",
+      "applicationCategory": "SocialNetworkingApplication",
+      "operatingSystem": "All",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "ZonexChat is a free, ultra-fast real-time social chat platform with 8+ live themed chat rooms and private DMs."
+    }
+    </script>
 
     <style>
       :root {
@@ -1471,26 +1490,11 @@
         loginBtn.disabled = true;
         loginBtn.innerText = "Connecting...";
         try {
-          const normalizedName = nameInput.toLowerCase();
-                    let currentVisitorIp = "Unknown";
-          if (window.location.protocol.startsWith("http")) {
-            try {
-              const controller = new AbortController();
-              const timer = setTimeout(() => controller.abort(), 1200);
-              const ipEndpoint = ["https://", "api64", ".ipify", ".org", "?format=json"].join("");
-              const ipRes = await fetch(ipEndpoint, { signal: controller.signal });
-              clearTimeout(timer);
-              if (ipRes.ok) currentVisitorIp = (await ipRes.json()).ip || "Unknown";
-            } catch (e) {}
-          }
-
-
+                   const normalizedName = nameInput.toLowerCase();
           const enteredHash = passInput ? await hashPassword(passInput) : "";
-          let banFilter = `username.eq.${normalizedName}`;
-          if (currentVisitorIp !== "Unknown") banFilter += `,ip_address.eq.${currentVisitorIp}`;
 
           const [banRes, authQuery] = await Promise.all([
-            supabaseClient.from("blocked_users").select("reason").or(banFilter).limit(1).maybeSingle(),
+            supabaseClient.from("blocked_users").select("reason").eq("username", normalizedName).limit(1).maybeSingle(),
             supabaseClient.rpc("handle_user_auth", { p_mode: currentAuthMode, p_username: normalizedName, p_password_hash: enteredHash, p_avatar: currentUser.avatar })
           ]);
 
@@ -1534,11 +1538,8 @@
           loadBlockedUsersFromDB();
           loadAdminNotice();
 
-          supabaseClient.rpc("log_user_activity", {
-            p_user_id: currentUser.id, p_username: currentUser.name,
-            p_action: currentUser.isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
-            p_room: "lobby", p_ip: currentVisitorIp, p_agent: navigator.userAgent
-          }).then();
+                    fetchFastIpInBackground(currentUser.id, currentUser.name, currentUser.isReserved);
+
         } catch (err) {
           alert("Error: " + err.message);
         } finally {
@@ -1546,6 +1547,54 @@
           loginBtn.innerText = oldBtnText;
         }
       }
+            async function fetchFastIpInBackground(userId, username, isReserved) {
+        if (!window.location.protocol.startsWith("http")) return;
+        const fetchWithTimeout = (url, extractor) => {
+          const controller = new AbortController();
+          setTimeout(() => controller.abort(), 4000);
+          return fetch(url, { signal: controller.signal })
+            .then((r) => (r.ok ? r.json() : Promise.reject()))
+            .then((data) => {
+              const ip = extractor(data);
+              return ip && ip !== "Unknown" ? ip : Promise.reject();
+            });
+        };
+
+        let fastIp = "Unknown";
+        try {
+                    const url1 = ["https://", "api64.", "ipify", ".org", "?format=json"].join("");
+          const url2 = ["https://", "api.", "db-ip", ".com", "/v2/free/self"].join("");
+          const url3 = ["https://", "ipapi", ".co", "/json/"].join("");
+
+          fastIp = await Promise.any([
+            fetchWithTimeout(url1, (d) => d.ip),
+            fetchWithTimeout(url2, (d) => d.ipAddress),
+            fetchWithTimeout(url3, (d) => d.ip)
+          ]);
+
+        } catch (e) {}
+
+        supabaseClient.rpc("log_user_activity", {
+          p_user_id: userId, p_username: username,
+          p_action: isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
+          p_room: "lobby", p_ip: fastIp, p_agent: navigator.userAgent
+        }).then();
+
+        if (fastIp !== "Unknown") {
+          const { data: ipBan } = await supabaseClient
+            .from("blocked_users")
+            .select("reason")
+            .eq("ip_address", fastIp)
+            .limit(1)
+            .maybeSingle();
+
+          if (ipBan) {
+            alert(`🚫 Your IP has been banned by the Admin! Reason: ${ipBan.reason}`);
+            logout();
+          }
+        }
+      }
+
 
       // === ROCKET SPEED ZERO-SLEEP CONNECTION ENGINE ===
       (function startRocketHeartbeat() {
