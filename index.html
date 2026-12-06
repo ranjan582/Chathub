@@ -829,6 +829,10 @@
             <h1>Chat Live With Friendly People Around the World</h1>
             <p>ZonexChat is a fast, simple, and distraction-free online chat community. Join live public chat rooms or start private 1-on-1 conversations in seconds without complicated forms.</p>
             <button type="button" class="clean-enter-btn" onclick="showScreen('login-screen')">Enter Chat Now →</button>
+            <button type="button" class="clean-enter-btn" onclick="shareSite()" style="background: transparent; border: 1.5px solid var(--primary); color: var(--primary); margin-top: 10px;">
+  🔗 Share ZonexChat
+</button>
+
           </div>
 
           <!-- FEATURES SECTION -->
@@ -1103,6 +1107,8 @@
             </div>
           </div>
           <div class="header-right">
+              <button type="button" class="icon-btn" onclick="shareSite()" title="Invite Friends">🔗</button>
+
             <button class="icon-btn" onclick="toggleSoundMute()" id="chat-sound-btn" title="Sound">🔔</button>
             <button class="icon-btn" onclick="openDmInbox()" title="Private Messages">
               📩 <span class="badge-count" id="chat-dm-badge" style="display: none">0</span>
@@ -2975,5 +2981,21 @@
         });
       };
     </script>
+    <script>
+  function shareSite() {
+    const siteUrl = 'https://zonexchat.onrender.com';
+    if (navigator.share) {
+      navigator.share({
+        title: 'ZonexChat - Free Live Social Chat Rooms',
+        text: 'Join me on ZonexChat for instant live chat without registration!',
+        url: siteUrl
+      });
+    } else {
+      navigator.clipboard.writeText(siteUrl);
+      alert('Link copied to clipboard! Share it with your friends.');
+    }
+  }
+</script>
+
   </body>
 </html>
