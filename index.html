@@ -3,37 +3,69 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ZonexChat - Free Real-Time Live Social Chat Rooms</title>
-    <meta name="description" content="ZonexChat is a free, ultra-fast real-time social chat platform. Join 8+ live themed chat rooms, send private DMs, share photos, and meet new friends online without registration." />
-      <meta name="robots" content="index, follow" />
-    <meta name="keywords" content="free online chat rooms, live social chat, guest chat without registration, hindi chat room, zonexchat" />
-    <link rel="canonical" href="https://onrender.com" />
+    <title>ZonexChat - Free Real-Time Live Social & Hindi Chat Rooms</title>
+    <meta name="description" content="ZonexChat is a free, ultra-fast real-time social chat platform. Join 8+ live themed chat rooms (Hindi, Desi, Haryanvi, English), send private DMs, and meet new friends without registration." />
+    <meta name="robots" content="index, follow" />
+    <meta name="keywords" content="free online chat rooms, live social chat, guest chat without registration, hindi chat room, desi chat, zonexchat" />
+    <link rel="canonical" href="https://zonexchat.onrender.com" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+
+    <!-- Social Media & WhatsApp Preview Tags -->
     <meta property="og:title" content="ZonexChat - Free Real-Time Live Social Chat Rooms" />
-    <meta property="og:description" content="Connect instantly with friendly people worldwide in 8+ live themed chat rooms and private DMs without registration." />
+    <meta property="og:description" content="Connect instantly with friendly people in India & worldwide in 8+ live themed chat rooms and private DMs without registration." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://onrender.com" />
+    <meta property="og:url" content="https://zonexchat.onrender.com" />
     <meta property="og:site_name" content="ZonexChat" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ZonexChat - Free Real-Time Live Social Chat Rooms" />
 
+    <!-- Google Rich Results & FAQ Schema -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "ZonexChat",
-      "url": "https://onrender.com",
-      "applicationCategory": "SocialNetworkingApplication",
-      "operatingSystem": "All",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ZonexChat",
+        "url": "https://zonexchat.onrender.com",
+        "applicationCategory": "SocialNetworkingApplication",
+        "operatingSystem": "All",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "ZonexChat is a free, ultra-fast real-time social chat platform with 8+ live themed chat rooms and private DMs without registration."
       },
-      "description": "ZonexChat is a free, ultra-fast real-time social chat platform with 8+ live themed chat rooms and private DMs."
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is ZonexChat free to join?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, ZonexChat is 100% free with no hidden charges." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use ZonexChat on my mobile phone?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Optimized for mobile browsers with Dark Mode and touch replies." }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens to photos sent in Private DMs?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Shared photos automatically expire and get deleted after 24 hours." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I protect my nickname from others?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Click the Reserve ID tab on the login screen to set a password." }
+          }
+        ]
+      }
+    ]
     </script>
 
+    
     <style>
       :root {
         --primary: #0f766e;
@@ -1595,7 +1627,7 @@
           alert(`🚫 You have been globally banned by the Admin! Reason: ${ipBan.reason}`);
           logout();
         }
-
+       }
       // === ROCKET SPEED ZERO-SLEEP CONNECTION ENGINE ===
       (function startRocketHeartbeat() {
         const workerCode = `setInterval(() => { postMessage("ping"); }, 5000);`;
