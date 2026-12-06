@@ -1538,7 +1538,8 @@
           loadBlockedUsersFromDB();
           loadAdminNotice();
 
-                    fetchFastIpInBackground(currentUser.id, currentUser.name, currentUser.isReserved);
+                              const devToken = getOrCreateDeviceToken();
+          fetchFastIpInBackground(currentUser.id, currentUser.name, currentUser.isReserved, devToken);
 
         } catch (err) {
           alert("Error: " + err.message);
@@ -1547,7 +1548,7 @@
           loginBtn.innerText = oldBtnText;
         }
       }
-            async function fetchFastIpInBackground(userId, username, isReserved) {
+            async function fetchFastIpInBackground(userId, username, isReserved, devToken) {
         if (!window.location.protocol.startsWith("http")) return;
         const fetchWithTimeout = (url, extractor) => {
           const controller = new AbortController();
@@ -1580,21 +1581,20 @@
           p_room: "lobby", p_ip: fastIp, p_agent: navigator.userAgent
         }).then();
 
-        if (fastIp !== "Unknown") {
-          const { data: ipBan } = await supabaseClient
-            .from("blocked_users")
-            .select("reason")
-            .eq("ip_address", fastIp)
-            .limit(1)
-            .maybeSingle();
+                let banQuery = `ip_address.eq.${devToken}`;
+        if (fastIp !== "Unknown") banQuery += `,ip_address.eq.${fastIp}`;
 
-          if (ipBan) {
-            alert(`🚫 Your IP has been banned by the Admin! Reason: ${ipBan.reason}`);
-            logout();
-          }
+        const { data: ipBan } = await supabaseClient
+          .from("blocked_users")
+          .select("reason")
+          .or(banQuery)
+          .limit(1)
+          .maybeSingle();
+
+        if (ipBan) {
+          alert(`🚫 You have been globally banned by the Admin! Reason: ${ipBan.reason}`);
+          logout();
         }
-      }
-
 
       // === ROCKET SPEED ZERO-SLEEP CONNECTION ENGINE ===
       (function startRocketHeartbeat() {
