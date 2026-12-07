@@ -7,6 +7,8 @@
     <meta name="google-site-verification" content="QWLu97eRVBzeUdFcR2GoaqhTVjZb1PKhOll4YvnOpqo" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light dark" />
+
     <title>ZonexChat - Free Real-Time Live Social & Hindi Chat Rooms</title>
     <meta name="description" content="ZonexChat is a free, ultra-fast real-time social chat platform. Join 8+ live themed chat rooms (Hindi, Desi, Haryanvi, English), send private DMs, and meet new friends without registration." />
     <meta name="robots" content="index, follow" />
@@ -231,6 +233,56 @@
 
       .avatar-item:hover { background: #f1f5f9; }
       .avatar-item.selected { border-color: var(--accent); background: #fff7ed; }
+            /* CLEAN LOGIN & AVATAR POPUP */
+      .login-hero-section {
+        min-height: calc(100dvh - 60px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 10px 0 24px 0;
+      }
+      .avatar-trigger-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .avatar-circle-btn {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: var(--white);
+        border: 3px solid var(--primary);
+        font-size: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        box-shadow: 0 6px 16px rgba(15, 118, 110, 0.18);
+      }
+      .avatar-edit-badge {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        background: var(--accent);
+        color: white;
+        font-size: 11px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--bg);
+      }
+      .avatar-popup-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        padding: 10px 4px;
+      }
+
 
       .btn-primary {
         width: 100%;
@@ -548,6 +600,70 @@
       .quick-emoji-tray.active { display: flex; }
       .quick-emoji-tray::-webkit-scrollbar { display: none; }
       .quick-emoji-btn { font-size: 20px; background: none; border: none; cursor: pointer; padding: 2px 4px; }
+                /* ROCKET-SPEED GIF TRAY */
+      .gif-tray {
+        background: #f1f5f9;
+        border-top: 1px solid #cbd5e1;
+        padding: 8px;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        height: 255px;
+        flex-shrink: 0;
+      }
+      .gif-tray.active { display: flex; }
+      body.dark-mode .gif-tray { background: #162032 !important; border-color: #334155 !important; }
+      .gif-search-input {
+        width: 100%;
+        padding: 7px 12px;
+        border-radius: 16px;
+        border: 1px solid #cbd5e1;
+        font-size: 13px;
+        outline: none;
+      }
+      .gif-cats-bar {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        flex-shrink: 0;
+      }
+      .gif-cats-bar::-webkit-scrollbar { display: none; }
+      .gif-cat-chip {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      body.dark-mode .gif-cat-chip { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+      .gif-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        overflow-y: auto;
+        flex: 1;
+        padding-right: 2px;
+      }
+      .gif-grid img {
+        width: 100%;
+        height: 82px;
+        object-fit: cover;
+        border-radius: 8px;
+        cursor: pointer;
+        background: rgba(148, 163, 184, 0.25);
+      }
+      .chat-gif-img {
+        max-width: 205px;
+        max-height: 200px;
+        border-radius: 10px;
+        margin-top: 3px;
+        display: block;
+      }
 
       .reply-preview-bar {
         background: #f1f5f9;
@@ -673,7 +789,12 @@
       .img-expired-box { background: rgba(0, 0, 0, 0.06); padding: 8px 10px; border-radius: 8px; font-size: 11px; color: #64748b; font-style: italic; margin-top: 4px; }
 
       /* DARK MODE */
+            /* DARK MODE (AUTO + MANUAL) */
+      @media (prefers-color-scheme: dark) {
+        body:not(.light-mode) { --primary: #115e59; --bg: #0f172a; --chat-bg: #0b1120; --white: #1e293b; }
+      }
       body.dark-mode { --primary: #115e59; --bg: #0f172a; --chat-bg: #0b1120; --white: #1e293b; }
+
       body.dark-mode .room-card, body.dark-mode .modal-sheet, body.dark-mode .warning-card, body.dark-mode .user-list-item, body.dark-mode .policy-box { background: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
       body.dark-mode .room-name, body.dark-mode .input-group label, body.dark-mode .msg-text, body.dark-mode h2, body.dark-mode h3 { color: #f8fafc !important; }
       body.dark-mode .room-desc, body.dark-mode .subtitle, body.dark-mode .helper-text, body.dark-mode .msg-time { color: #94a3b8 !important; }
@@ -985,9 +1106,9 @@
         </div>
       </div>
 
-      <!-- LOGIN SCREEN -->
+          <!-- LOGIN SCREEN -->
       <div id="login-screen" class="screen">
-        <div class="login-box">
+        <div class="login-box" style="margin: 0; padding: 16px 20px 30px 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <button type="button" onclick="showScreen('home-screen')" style="background: #e2e8f0; color: #334155; border: none; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer;">
               ← Home
@@ -997,35 +1118,40 @@
             </button>
           </div>
 
-          <div class="brand-title">ZonexChat</div>
-          <div class="subtitle">Join as a Guest or reserve your permanent ID!</div>
+          <div class="login-hero-section">
+            <div class="brand-title">ZonexChat</div>
+            <div class="subtitle" style="margin-bottom: 18px;">Join as a Guest or reserve your permanent ID</div>
 
-          <div class="auth-tabs">
-            <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
-            <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
-            <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
-          </div>
+            <div class="avatar-trigger-wrap">
+              <div class="avatar-circle-btn" onclick="openAvatarPopup()" title="Tap to change avatar">
+                <span id="selected-avatar-display">😎</span>
+                <span class="avatar-edit-badge">✏️</span>
+              </div>
+              <div class="helper-text" style="margin-top: 6px; font-weight: 600;">Tap icon to change avatar</div>
+            </div>
 
-          <div class="input-group">
-            <label id="username-label">Enter Your Guest Nickname *</label>
-            <input type="text" id="username-input" placeholder="e.g., Alex, StarGirl..." maxlength="20" />
-          </div>
+            <div class="auth-tabs" style="margin-bottom: 16px;">
+              <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
+              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
+              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
+            </div>
 
-          <div class="input-group" id="password-group" style="display: none;">
-            <label id="password-label">Password *</label>
-            <input type="password" id="password-input" placeholder="Enter your password..." maxlength="25" />
-            <div class="helper-text" id="password-helper">🔒 Enter your account password.</div>
-          </div>
+            <div class="input-group" style="margin-bottom: 14px;">
+              <label id="username-label">Enter Your Guest Nickname *</label>
+              <input type="text" id="username-input" placeholder="e.g., Alex, StarGirl..." maxlength="20" />
+            </div>
 
-          <div class="input-group" id="avatar-group">
-            <label>Choose Your Avatar (18 Icons)</label>
-            <div class="avatar-grid" id="avatar-grid"></div>
-          </div>
+            <div class="input-group" id="password-group" style="display: none; margin-bottom: 14px;">
+              <label id="password-label">Password *</label>
+              <input type="password" id="password-input" placeholder="Enter your password..." maxlength="25" />
+              <div class="helper-text" id="password-helper">🔒 Enter your account password.</div>
+            </div>
 
-          <button class="btn-primary" id="login-btn" onclick="handlePreEnter()">Enter as Guest</button>
+            <button class="btn-primary" id="login-btn" onclick="handlePreEnter()" style="margin-top: 8px;">Enter as Guest</button>
 
-          <div style="margin-top: 10px">
-            <a href="#" onclick="reopenPolicy(event)" style="font-size: 11px; color: #0f766e; text-decoration: underline">Community Guidelines & Privacy Policy</a>
+            <div style="margin-top: 12px">
+              <a href="#" onclick="reopenPolicy(event)" style="font-size: 11px; color: #0f766e; text-decoration: underline">Community Guidelines & Privacy Policy</a>
+            </div>
           </div>
 
           <div class="warning-card" style="margin-top: 20px; padding: 14px; border-radius: 14px; border: 1px solid #cbd5e1;">
@@ -1041,6 +1167,18 @@
           </div>
         </div>
       </div>
+
+      <!-- AVATAR PICKER POPUP MODAL -->
+      <div id="avatar-picker-modal" class="modal-overlay center-modal" style="z-index: 950;" onclick="closeModalOnBg(event, 'avatar-picker-modal')">
+        <div class="warning-card" style="max-width: 340px; text-align: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <h3 style="font-size: 16px; color: var(--primary);">😎 Choose Your Avatar</h3>
+            <button type="button" class="btn-sm" style="background: #e2e8f0; color: #334155;" onclick="closeModal('avatar-picker-modal')">✖</button>
+          </div>
+          <div class="avatar-popup-grid" id="avatar-grid"></div>
+        </div>
+      </div>
+
 
       <!-- LOBBY SCREEN -->
       <div id="lobby-screen" class="screen">
@@ -1126,8 +1264,21 @@
                 <div class="mention-popup-list" id="room-mention-popup"></div>
 
 
-        <!-- QUICK EMOJI TRAY -->
+               <!-- QUICK EMOJI TRAY -->
         <div class="quick-emoji-tray" id="room-emoji-tray"></div>
+
+                <!-- ROOM GIF TRAY -->
+        <div class="gif-tray" id="room-gif-tray">
+          <input type="text" class="gif-search-input" id="room-gif-search" placeholder="🔍 Search GIFs (e.g., hello, funny, love)..." oninput="searchGifs(this.value, 'room')" />
+          <div class="gif-cats-bar">
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('trending', 'room')">🔥 Trending</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('funny indian meme', 'room')">😂 Funny</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('love heart', 'room')">❤️ Love</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('hello namaste', 'room')">👋 Hi</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('swag attitude', 'room')">😎 Swag</button>
+          </div>
+          <div class="gif-grid" id="room-gif-grid"></div>
+        </div>
 
         <!-- REPLY PREVIEW BAR -->
         <div class="reply-preview-bar" id="room-reply-preview">
@@ -1140,9 +1291,11 @@
 
         <form class="chat-input-area" onsubmit="sendMessage(event)">
           <button type="button" class="dm-media-btn" onclick="toggleQuickEmojiTray('room-emoji-tray')" title="Quick Emojis">😊</button>
+          <button type="button" class="dm-media-btn" onclick="toggleGifTray('room')" style="font-size: 10.5px; font-weight: 800;" title="Send GIF">GIF</button>
           <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off" oninput="handleTyping()" />
           <button type="submit" class="btn-send" id="send-btn">➤</button>
         </form>
+
       </div>
 
 
@@ -1189,8 +1342,21 @@
           <div class="messages-area" id="dm-messages-area"></div>
           <div id="dm-typing-indicator-bar" style="background: rgba(255, 92, 92, 0.14); color: #ff5c5c; font-size: 12px; font-weight: 700; font-style: italic; padding: 4px 14px; display: none; border-top: 1px solid rgba(255, 92, 92, 0.25);"></div>
 
-          <!-- DM QUICK EMOJI TRAY -->
+                   <!-- DM QUICK EMOJI TRAY -->
           <div class="quick-emoji-tray" id="dm-emoji-tray"></div>
+
+                    <!-- DM GIF TRAY -->
+          <div class="gif-tray" id="dm-gif-tray">
+            <input type="text" class="gif-search-input" id="dm-gif-search" placeholder="🔍 Search GIFs (e.g., hello, funny, love)..." oninput="searchGifs(this.value, 'dm')" />
+            <div class="gif-cats-bar">
+              <button type="button" class="gif-cat-chip" onclick="quickGifCategory('trending', 'dm')">🔥 Trending</button>
+              <button type="button" class="gif-cat-chip" onclick="quickGifCategory('funny indian meme', 'dm')">😂 Funny</button>
+              <button type="button" class="gif-cat-chip" onclick="quickGifCategory('love heart', 'dm')">❤️ Love</button>
+              <button type="button" class="gif-cat-chip" onclick="quickGifCategory('hello namaste', 'dm')">👋 Hi</button>
+              <button type="button" class="gif-cat-chip" onclick="quickGifCategory('swag attitude', 'dm')">😎 Swag</button>
+            </div>
+            <div class="gif-grid" id="dm-gif-grid"></div>
+          </div>
 
           <!-- DM REPLY PREVIEW BAR -->
           <div class="reply-preview-bar" id="dm-reply-preview">
@@ -1206,11 +1372,13 @@
           <form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
             <input type="file" id="dm-gallery-input" accept="image/*" style="display: none;" onchange="handleDmImageSelect(event)" />
             <button type="button" class="dm-media-btn" onclick="toggleQuickEmojiTray('dm-emoji-tray')" title="Quick Emojis">😊</button>
+            <button type="button" class="dm-media-btn" onclick="toggleGifTray('dm')" style="font-size: 10.5px; font-weight: 800;" title="Send GIF">GIF</button>
             <button type="button" class="dm-media-btn" onclick="openLiveCamera()" title="Live Camera">📷</button>
             <button type="button" class="dm-media-btn" onclick="document.getElementById('dm-gallery-input').click()" title="Gallery">🖼️</button>
             <input type="text" id="dm-message-input" placeholder="Type a message..." autocomplete="off" oninput="handleDmTyping()" style="min-width: 0;" />
             <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
           </form>
+
         </div>
       </div>
     </div>
@@ -1450,6 +1618,10 @@
         return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
       }
 
+          function openAvatarPopup() {
+        document.getElementById("avatar-picker-modal").classList.add("active");
+      }
+
       window.onload = () => {
         const grid = document.getElementById("avatar-grid");
         avatars.forEach((icon, index) => {
@@ -1460,6 +1632,9 @@
             document.querySelectorAll(".avatar-item").forEach((el) => el.classList.remove("selected"));
             div.classList.add("selected");
             currentUser.avatar = icon;
+            const displayEl = document.getElementById("selected-avatar-display");
+            if (displayEl) displayEl.innerText = icon;
+            closeModal("avatar-picker-modal");
           };
           grid.appendChild(div);
         });
@@ -2271,10 +2446,17 @@
           senderDisplayHtml = `${cleanName} <span class="admin-tag">👑 ADMIN</span>`;
         }
 
-        const isJumbo = isOnlyOneToThreeEmojis(msg.content);
+                const isGifMsg = msg.content && msg.content.startsWith("[GIF]");
+        const isJumbo = !isGifMsg && isOnlyOneToThreeEmojis(msg.content);
         const jumboTextClass = isJumbo ? "jumbo-emoji" : "";
-        const jumboBubbleClass = (isJumbo && !msg.reply_to_text) ? "jumbo-bubble" : "";
-        const formattedBody = isJumbo ? escapeHtml(msg.content) : formatMessageTextWithMentions(msg.content);
+        const jumboBubbleClass = ((isJumbo || isGifMsg) && !msg.reply_to_text) ? "jumbo-bubble" : "";
+        let formattedBody = "";
+        if (isGifMsg) {
+          const cleanGifUrl = escapeHtml(msg.content.replace("[GIF]", "").trim());
+          formattedBody = `<img src="${cleanGifUrl}" class="chat-gif-img" loading="lazy" />`;
+        } else {
+          formattedBody = isJumbo ? escapeHtml(msg.content) : formatMessageTextWithMentions(msg.content);
+        }
 
         const innerContent = `
           <div class="msg-avatar" onclick="mentionUserInRoom('${safeSender}')" title="Tap to @tag">${msg.avatar}</div>
@@ -2704,10 +2886,18 @@
             : `<div style="display:inline-flex; flex-direction:column; border-radius:8px; overflow:hidden; margin-top:4px; border:1px solid rgba(245,158,11,0.55);"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}')" onerror="this.outerHTML='<div class=\\'img-expired-box\\'>⏳ Photo expired</div>'" /><div style="background:linear-gradient(90deg,#f59e0b,#ea580c); color:#fff; font-size:9.5px; font-weight:800; text-align:center; padding:2px 6px;">👆 Double tap to open</div></div>`;
         }
 
-        const isJumbo = !msg.image_url && isOnlyOneToThreeEmojis(msg.content);
+                const isGifMsg = !msg.image_url && msg.content && msg.content.startsWith("[GIF]");
+        const isJumbo = !msg.image_url && !isGifMsg && isOnlyOneToThreeEmojis(msg.content);
         const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
-        const safeContent = escapeHtml(msg.content).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
-        const textHtml = (msg.image_url && msg.content === "📷 Photo") ? "" : `<div class="msg-text ${isJumbo ? "jumbo-emoji" : ""}">${escapeHtml(msg.content)}</div>`;
+        const safeContent = escapeHtml(isGifMsg ? "🎞️ GIF" : msg.content).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+        let textHtml = "";
+        if (isGifMsg) {
+          const cleanGifUrl = escapeHtml(msg.content.replace("[GIF]", "").trim());
+          textHtml = `<img src="${cleanGifUrl}" class="chat-gif-img" loading="lazy" />`;
+        } else if (!(msg.image_url && msg.content === "📷 Photo")) {
+          textHtml = `<div class="msg-text ${isJumbo ? "jumbo-emoji" : ""}">${escapeHtml(msg.content)}</div>`;
+        }
+
         const pickerButtons = reactionEmojis.map((em) => `<span class="emoji-choice" onclick="addDmReaction(event, '${msgKey}', '${em}')">${em}</span>`).join("");
         const seenDotHtml = isMine ? `<span id="dm-seen-${msg.id || msgKey}" class="dm-seen-dot ${msg.is_seen ? "seen" : ""}"></span>` : "";
 
@@ -2916,8 +3106,9 @@
         return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
 
-            function applyTheme(isDark) {
+              function applyTheme(isDark) {
         document.body.classList.toggle("dark-mode", isDark);
+        document.body.classList.toggle("light-mode", !isDark);
         const btn = document.getElementById("dark-mode-btn");
         if (btn) btn.innerText = isDark ? "☀️ Day Mode" : "🌙 Dark Mode";
       }
@@ -2927,15 +3118,17 @@
         applyTheme(isDark);
         localStorage.setItem("zonex_theme", isDark ? "dark" : "light");
       }
-
-      (function () {
-        const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
-        const saved = localStorage.getItem("zonex_theme");
-        applyTheme(saved ? saved === "dark" : darkMedia.matches);
-        darkMedia.addEventListener("change", (e) => {
-          localStorage.removeItem("zonex_theme");
-          applyTheme(e.matches);
-        });
+      
+      (function initTheme() {
+        const savedTheme = localStorage.getItem("zonex_theme");
+        const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (savedTheme === "dark") {
+          applyTheme(true);
+        } else if (savedTheme === "light") {
+          applyTheme(false);
+        } else {
+          applyTheme(systemDark);
+        }
       })();
 
       function showScreen(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active")); document.getElementById(id).classList.add("active"); }
@@ -2982,6 +3175,98 @@
       };
     </script>
     <script>
+                    // === ROCKET-SPEED KLIPY GIF ENGINE (PRELOAD + CACHE) ===
+      const KLIPY_API_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
+      let gifSearchTimer = null;
+      const gifMemoryCache = {};
+
+      function preloadTrendingGifs() {
+        if (!gifMemoryCache["trending"]) {
+          fetchGifs("trending", "room", true);
+        }
+      }
+      setTimeout(preloadTrendingGifs, 1500);
+
+      function toggleGifTray(target) {
+        const tray = document.getElementById(target + "-gif-tray");
+        const emojiTray = document.getElementById(target + "-emoji-tray");
+        if (emojiTray) emojiTray.classList.remove("active");
+        if (!tray) return;
+        tray.classList.toggle("active");
+        if (tray.classList.contains("active")) {
+          const grid = document.getElementById(target + "-gif-grid");
+          if (gifMemoryCache["trending"]) {
+            grid.innerHTML = gifMemoryCache["trending"];
+          } else if (!grid.innerHTML) {
+            fetchGifs("trending", target);
+          }
+        }
+      }
+
+      function quickGifCategory(cat, target) {
+        const inp = document.getElementById(target + "-gif-search");
+        if (inp) inp.value = cat === "trending" ? "" : cat;
+        fetchGifs(cat, target);
+      }
+
+      function searchGifs(query, target) {
+        clearTimeout(gifSearchTimer);
+        gifSearchTimer = setTimeout(() => {
+          fetchGifs(query.trim() || "trending", target);
+        }, 280);
+      }
+
+      async function fetchGifs(query, target, isSilentPreload = false) {
+        const grid = document.getElementById(target + "-gif-grid");
+        if (gifMemoryCache[query]) {
+          if (grid && !isSilentPreload) grid.innerHTML = gifMemoryCache[query];
+          return;
+        }
+        if (grid && !isSilentPreload) {
+          grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#64748b; padding:15px;">⚡ Loading...</div>';
+        }
+        const custId = encodeURIComponent(currentUser.id || "guest_user");
+          const klipyHost = ["https://", "api.", "klipy", ".com", "/api/v1/", KLIPY_API_KEY].join("");
+        const endpoint = query === "trending"
+          ? klipyHost + "/gifs/trending?page=1&per_page=30&customer_id=" + custId + "&locale=in_IN"
+          : klipyHost + "/gifs/search?page=1&per_page=30&q=" + encodeURIComponent(query) + "&customer_id=" + custId + "&locale=in_IN";
+
+        try {
+          const res = await fetch(endpoint);
+          const json = await res.json();
+          const items = (json.data && json.data.data) ? json.data.data : (Array.isArray(json.data) ? json.data : []);
+          if (!items || items.length === 0) {
+            if (grid && !isSilentPreload) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#64748b; padding:15px;">No GIFs found</div>';
+            return;
+          }
+          const html = items.map((g) => {
+            const f = g.file || {};
+            const thumb = (f.xs && f.xs.webp && f.xs.webp.url) || (f.sm && f.sm.webp && f.sm.webp.url) || (f.xs && f.xs.gif && f.xs.gif.url) || (f.sm && f.sm.gif && f.sm.gif.url) || "";
+            const sendUrl = (f.sm && f.sm.gif && f.sm.gif.url) || (f.md && f.md.gif && f.md.gif.url) || thumb;
+            if (!thumb) return "";
+            return `<img src="${thumb}" decoding="async" onclick="sendGifMessage('${sendUrl}', '${target}')" />`;
+          }).join("");
+
+          gifMemoryCache[query] = html;
+          if (grid && !isSilentPreload) grid.innerHTML = html;
+        } catch (e) {
+          if (grid && !isSilentPreload) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:15px;">Network error</div>';
+        }
+      }
+
+      function sendGifMessage(gifUrl, target) {
+        const tray = document.getElementById(target + "-gif-tray");
+        if (tray) tray.classList.remove("active");
+        const gifTag = `[GIF]${gifUrl}`;
+        if (target === "room") {
+          document.getElementById("message-input").value = gifTag;
+          sendMessage(new Event("submit"));
+        } else {
+          document.getElementById("dm-message-input").value = gifTag;
+          sendPrivateMessage(new Event("submit"));
+        }
+      }
+
   function shareSite() {
     const siteUrl = 'https://zonexchat.onrender.com';
     if (navigator.share) {
