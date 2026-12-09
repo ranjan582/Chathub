@@ -897,6 +897,18 @@
       .clean-faq-box h4 { font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
       body.dark-mode .clean-faq-box h4 { color: #f8fafc; }
       .clean-faq-box p { font-size: 12.5px; color: #64748b; line-height: 1.5; }
+      @media (max-width: 480px) {
+  html, body {
+    align-items: flex-start;
+    height: 100%;
+  }
+  .app-container {
+    height: 100%;
+    max-height: 100%;
+  }
+}
+
+
     </style>
   </head>
   <body onclick="closeAllEmojiPickers()">
@@ -2114,15 +2126,18 @@
           .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `room=eq.${roomId}` }, (payload) => {
             const emptyHint = document.getElementById("empty-msg");
             if (emptyHint) emptyHint.remove();
-            if (payload.eventType === "INSERT") {
-              if (roomMessagesMap[payload.new.id]) return;
-              const isAlreadyShown = Object.values(roomMessagesMap).some(
-                (m) => m.username === payload.new.username && m.content === payload.new.content && Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 6000
-              );
-              if (isAlreadyShown) return;
-              roomMessagesMap[payload.new.id] = payload.new;
-              renderOrUpdateRoomMessage(payload.new);
-            } else if (payload.eventType === "UPDATE" && roomMessagesMap[payload.new.id]) {
+           if (payload.eventType === "INSERT") {
+  if (roomMessagesMap[payload.new.id]) return;
+  const isMyOwnEcho = payload.new.username === getFormattedSenderName() &&
+    Object.values(roomMessagesMap).some(
+      (m) => m.content === payload.new.content && Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 10000
+    );
+  if (isMyOwnEcho) return;
+  roomMessagesMap[payload.new.id] = payload.new;
+  renderOrUpdateRoomMessage(payload.new);
+}
+
+           else if (payload.eventType === "UPDATE" && roomMessagesMap[payload.new.id]) {
               roomMessagesMap[payload.new.id] = payload.new;
               renderOrUpdateRoomMessage(payload.new);
             }
@@ -2753,23 +2768,49 @@
           .subscribe();
       }
 
-      async function loadPastDmHistory() {
-        const { data, error } = await supabaseClient.from("private_messages").select("*").or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`).order("created_at", { ascending: true }).limit(150);
+            async function loadPastDmHistory() {
+        const { data, error } = await supabaseClient
+          .from("private_messages")
+          .select("*")
+          .or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+          .order("created_at", { ascending: false })
+          .limit(1000);
+
         if (error || !data) return;
         dmConversations = {};
-        data.forEach((msg) => {
+
+        data.reverse().forEach((msg) => {
           const isMe = msg.sender_id === currentUser.id;
           const partnerId = isMe ? msg.receiver_id : msg.sender_id;
           const partnerName = isMe ? (msg.receiver_name || "User") : msg.sender_name;
           const onlineMatch = allOnlineUsers.find((u) => u.id === partnerId);
-          const partnerAvatar = !isMe ? msg.sender_avatar : (onlineMatch ? onlineMatch.avatar : (dmConversations[partnerId]?.avatar || "😎"));
+          const partnerAvatar = !isMe
+            ? msg.sender_avatar
+            : (onlineMatch ? onlineMatch.avatar : (dmConversations[partnerId]?.avatar || "😎"));
+
           if (!dmConversations[partnerId]) {
-            dmConversations[partnerId] = { id: partnerId, name: partnerName, avatar: partnerAvatar, unreadCount: 0, lastActivity: new Date(msg.created_at).getTime(), messages: [] };
+            dmConversations[partnerId] = {
+              id: partnerId,
+              name: partnerName,
+              avatar: partnerAvatar,
+              unreadCount: 0,
+              lastActivity: new Date(msg.created_at).getTime(),
+              messages: []
+            };
           }
+
+          if (!isMe && msg.is_seen === false) {
+            dmConversations[partnerId].unreadCount += 1;
+          }
+
           dmConversations[partnerId].messages.push(msg);
           dmConversations[partnerId].lastActivity = new Date(msg.created_at).getTime();
-          if (dmConversations[partnerId].messages.length > MAX_DM_MESSAGES) dmConversations[partnerId].messages = dmConversations[partnerId].messages.slice(-MAX_DM_MESSAGES);
+
+          if (dmConversations[partnerId].messages.length > MAX_DM_MESSAGES) {
+            dmConversations[partnerId].messages = dmConversations[partnerId].messages.slice(-MAX_DM_MESSAGES);
+          }
         });
+
         updateDmBadges();
       }
 
@@ -3106,11 +3147,14 @@
         return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
 
-              function applyTheme(isDark) {
+                    function applyTheme(isDark) {
         document.body.classList.toggle("dark-mode", isDark);
         document.body.classList.toggle("light-mode", !isDark);
         const btn = document.getElementById("dark-mode-btn");
         if (btn) btn.innerText = isDark ? "☀️ Day Mode" : "🌙 Dark Mode";
+        document.querySelectorAll('button[title="Theme"]').forEach((el) => {
+          el.innerText = isDark ? "☀️" : "🌙";
+        });
       }
 
       function toggleDarkMode() {
