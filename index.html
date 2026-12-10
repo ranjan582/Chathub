@@ -1952,7 +1952,7 @@
               appendRoomSystemLine(payload.userName, payload.action);
             }
           })
-          .on("broadcast", { event: "instant_room_msg" }, ({ payload }) => {
+                  .on("broadcast", { event: "instant_room_msg" }, ({ payload }) => {
             if (!payload || payload.senderId === currentUser.id) return;
             if (payload.room && payload.room !== currentRoom) {
               hotRoomsSet.add(payload.room);
@@ -1961,11 +1961,21 @@
             }
             const emptyHint = document.getElementById("empty-msg");
             if (emptyHint) emptyHint.remove();
-            if (!roomMessagesMap[payload.msg.id]) {
-              roomMessagesMap[payload.msg.id] = payload.msg;
-              renderOrUpdateRoomMessage(payload.msg);
+
+            const incoming = payload.msg;
+            const alreadyExists = roomMessagesMap[incoming.id] || Object.values(roomMessagesMap).some(
+              (m) =>
+                m.username === incoming.username &&
+                m.content === incoming.content &&
+                Math.abs(new Date(m.created_at) - new Date(incoming.created_at)) < 15000
+            );
+
+            if (!alreadyExists) {
+              roomMessagesMap[incoming.id] = incoming;
+              renderOrUpdateRoomMessage(incoming);
             }
           })
+
           .on("broadcast", { event: "instant_room_reaction" }, ({ payload }) => {
             if (payload && currentRoom && payload.room === currentRoom && payload.senderId !== currentUser.id && roomMessagesMap[payload.msgId]) {
               roomMessagesMap[payload.msgId].reactions = payload.reactions;
@@ -2112,23 +2122,41 @@
           .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `room=eq.${roomId}` }, (payload) => {
             const emptyHint = document.getElementById("empty-msg");
             if (emptyHint) emptyHint.remove();
-                     if (payload.eventType === "INSERT") {
-            if (roomMessagesMap[payload.new.id]) return;
-            const isDuplicate = Object.values(roomMessagesMap).some(
-              (m) =>
-                m.username === payload.new.username &&
-                m.content === payload.new.content &&
-                Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 8000
-            );
-            if (isDuplicate) return;
-            roomMessagesMap[payload.new.id] = payload.new;
-            renderOrUpdateRoomMessage(payload.new);
-          }
+                                if (payload.eventType === "INSERT") {
+              if (roomMessagesMap[payload.new.id]) return;
 
-           else if (payload.eventType === "UPDATE" && roomMessagesMap[payload.new.id]) {
+              const tempMatchId = Object.keys(roomMessagesMap).find((k) => {
+                const m = roomMessagesMap[k];
+                return (
+                  String(k).startsWith("msg_") &&
+                  m.username === payload.new.username &&
+                  m.content === payload.new.content
+                );
+              });
+
+              if (tempMatchId) {
+                delete roomMessagesMap[tempMatchId];
+                roomMessagesMap[payload.new.id] = payload.new;
+                const row = document.getElementById("msg-row-" + tempMatchId);
+                if (row) row.id = "msg-row-" + payload.new.id;
+                return;
+              }
+
+              const isDuplicate = Object.values(roomMessagesMap).some(
+                (m) =>
+                  m.username === payload.new.username &&
+                  m.content === payload.new.content &&
+                  Math.abs(new Date(m.created_at) - new Date(payload.new.created_at)) < 15000
+              );
+              if (isDuplicate) return;
+
+              roomMessagesMap[payload.new.id] = payload.new;
+              renderOrUpdateRoomMessage(payload.new);
+            } else if (payload.eventType === "UPDATE" && roomMessagesMap[payload.new.id]) {
               roomMessagesMap[payload.new.id] = payload.new;
               renderOrUpdateRoomMessage(payload.new);
             }
+
           })
           .subscribe();
       }
@@ -2704,9 +2732,11 @@
         });
       }
 
-      function handleIncomingDmInstant(msg) {
+           function handleIncomingDmInstant(msg) {
         const senderId = msg.sender_id;
         if (isDmUserBlocked(senderId)) return;
+        if (dmMessagesMap[msg.id]) return;
+
         if (!dmConversations[senderId]) {
           dmConversations[senderId] = { id: senderId, name: msg.sender_name, avatar: msg.sender_avatar, unreadCount: 0, lastActivity: Date.now(), messages: [] };
         } else {
@@ -2714,11 +2744,22 @@
           dmConversations[senderId].avatar = msg.sender_avatar;
           dmConversations[senderId].lastActivity = Date.now();
         }
-        if (dmConversations[senderId].messages.some((m) => m.id === msg.id || (m.content === msg.content && Math.abs(new Date(m.created_at) - new Date(msg.created_at)) < 4000))) return;
 
+        const isDup = dmConversations[senderId].messages.some(
+          (m) =>
+            m.id === msg.id ||
+            (m.sender_id === msg.sender_id &&
+              m.content === msg.content &&
+              Math.abs(new Date(m.created_at) - new Date(msg.created_at)) < 15000)
+        );
+        if (isDup) return;
+
+        dmMessagesMap[msg.id] = msg;
         playSweetDmRingtone();
         dmConversations[senderId].messages.push(msg);
-        if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) dmConversations[senderId].messages = dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
+        if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) {
+          dmConversations[senderId].messages = dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
+        }
 
         if (activeDmPartner && activeDmPartner.id === senderId) {
           document.getElementById("dm-typing-indicator-bar").style.display = "none";
