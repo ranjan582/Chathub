@@ -643,17 +643,38 @@
         <div id="logs-container">Loading logs...</div>
       </div>
       <div id="group-monitor-tab" class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h3 style="font-size:15px">💬 Recent Group Chats (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadGroupChatsForAdmin()">🔄 Reload</button>
-        </div>
-        <div id="admin-group-list">Loading group messages...</div>
-      </div>
-      <div id="dm-monitor-tab" class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <h3 style="font-size:15px">📩 Recent Private DMs & Photos (Select karke Save karein)</h3><button class="btn btn-success btn-sm" onclick="loadDmChatsForAdmin()">🔄 Reload</button>
-        </div>
-        <div id="admin-dm-list">Loading DMs & photos...</div>
-      </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <h3 style="font-size:15px">💬 Group Chat Monitor</h3>
+    <button class="btn btn-success btn-sm" onclick="loadGroupChatsForAdmin()">🔄 Reload</button>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <select id="group-room-filter" onchange="filterGroupChatsForAdmin()" style="flex:1;min-width:130px">
+      <option value="">All Rooms</option>
+    </select>
+    <input id="group-search-filter" type="text" oninput="filterGroupChatsForAdmin()" placeholder="🔍 Username ya message search..." style="flex:2;min-width:180px">
+  </div>
+
+  <div id="admin-group-list">Loading group messages...</div>
+  <div id="group-load-more" style="text-align:center;margin-top:12px"></div>
+</div>
+
+<div id="dm-monitor-tab" class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <h3 style="font-size:15px">📩 DM & Photos Monitor</h3>
+    <button class="btn btn-success btn-sm" onclick="loadDmChatsForAdmin()">🔄 Reload</button>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <select id="dm-user-filter" onchange="filterDmChatsForAdmin()" style="flex:1;min-width:130px">
+      <option value="">All Users</option>
+    </select>
+    <input id="dm-search-filter" type="text" oninput="filterDmChatsForAdmin()" placeholder="🔍 Sender, receiver ya message search..." style="flex:2;min-width:180px">
+  </div>
+
+  <div id="admin-dm-list">Loading DMs & photos...</div>
+  <div id="dm-load-more" style="text-align:center;margin-top:12px"></div>
+</div>
       <div id="saved-box-tab" class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
           <h3 style="font-size:15px">⭐ Saved Box (Chuninda Chats, Pics & User Info)</h3><button class="btn btn-success btn-sm" onclick="loadSavedEvidence()">🔄 Reload</button>
@@ -1381,48 +1402,252 @@ function filterBanUserCards(){
         div.textContent = String(text);
         return div.innerHTML;
       }
-      async function loadGroupChatsForAdmin() {
-        const container = document.getElementById("admin-group-list");
-        container.innerHTML = '<p style="color:var(--muted);font-size:13px">Loading group messages...</p>';
-        const {
-          data,
-          error
-        } = await supabaseClient.from("messages").select("*").order("created_at", {
-          ascending: false
-        }).limit(50);
-        if (error || !data || !data.length) {
-          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Koi group message nahi mila.</p>';
-          return;
-        }
-        container.innerHTML = data.map(m => {
-          const safeSender = escapeHtml(m.username),
-            safeRoom = escapeHtml(m.room),
-            safeContent = escapeHtml(m.content);
-          return `<div class="list-item"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(m.avatar||"👤")} ${safeSender} <span class="badge badge-room">Room: ${safeRoom}</span></div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">${m.created_at?new Date(m.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('Group','${escapeJsArg(m.room)}','${escapeJsArg(m.username)}','Group_User','${escapeJsArg(m.content)}','','${escapeJsArg(m.created_at)}')">⭐ Save</button></div>`;
-        }).join("");
-      }
-      async function loadDmChatsForAdmin() {
-        const container = document.getElementById("admin-dm-list");
-        container.innerHTML = '<p style="color:var(--muted);font-size:13px">Loading DMs & photos...</p>';
-        const {
-          data,
-          error
-        } = await supabaseClient.from("private_messages").select("*").order("created_at", {
-          ascending: false
-        }).limit(50);
-        if (error || !data || !data.length) {
-          container.innerHTML = '<p style="color:var(--muted);font-size:13px">Koi DM ya photo nahi mili.</p>';
-          return;
-        }
-        container.innerHTML = data.map(d => {
-          const safeSender = escapeHtml(d.sender_name),
-            safeReceiver = escapeHtml(d.receiver_name || "User"),
-            safeContent = escapeHtml(d.content || "");
-          const imgUrl = d.image_url ? escapeHtml(d.image_url) : "";
-          const imgPreview = imgUrl ? `<div style="margin-top:6px"><img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')" style="max-width:120px;max-height:120px;border-radius:6px;cursor:pointer;border:1px solid #475569"></div>` : "";
-          return `<div class="list-item" style="align-items:flex-start"><div style="flex:1;min-width:220px"><div style="font-size:13px;font-weight:700">${escapeHtml(d.sender_avatar||"👤")} ${safeSender} ➡️ <span style="color:#38bdf8">${safeReceiver}</span></div><div style="font-size:11px;color:var(--muted)">Sender ID: ${escapeHtml(d.sender_id)}</div><div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div>${imgPreview}<div style="font-size:10px;color:var(--muted);margin-top:3px">${d.created_at?new Date(d.created_at).toLocaleString():""}</div></div><button class="btn btn-sm" style="background:#f59e0b;color:#0f172a" onclick="saveToEvidenceBox('DM','To: ${escapeJsArg(d.receiver_name||"User")}','${escapeJsArg(d.sender_name)}','${escapeJsArg(d.sender_id)}','${escapeJsArg(d.content||"")}','${escapeJsArg(imgUrl)}','${escapeJsArg(d.created_at)}')">⭐ Save</button></div>`;
-        }).join("");
-      }
+     // ===== GROUP CHAT PAGINATION + FILTER =====
+
+let adminGroupOffset = 0;
+let adminGroupRows = [];
+let adminGroupFinished = false;
+const ADMIN_CHAT_PAGE_SIZE = 100;
+
+async function loadGroupChatsForAdmin(reset = true) {
+  const container = document.getElementById("admin-group-list");
+  const moreBox = document.getElementById("group-load-more");
+
+  if (reset) {
+    adminGroupOffset = 0;
+    adminGroupRows = [];
+    adminGroupFinished = false;
+    container.innerHTML = "Loading group messages...";
+  }
+
+  if (adminGroupFinished) return;
+  moreBox.innerHTML = "Loading...";
+
+  const { data, error } = await supabaseClient
+    .from("messages")
+    .select("*")
+    .or("is_dm.is.null,is_dm.eq.false")
+    .order("created_at", { ascending: false })
+    .range(adminGroupOffset, adminGroupOffset + ADMIN_CHAT_PAGE_SIZE - 1);
+
+  if (error) {
+    moreBox.innerHTML = "";
+    container.innerHTML = "❌ Group messages load nahi hue: " + escapeHtml(error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    adminGroupFinished = true;
+    renderGroupChatsForAdmin();
+    return;
+  }
+
+  adminGroupRows = adminGroupRows.concat(data);
+  adminGroupOffset += data.length;
+
+  if (data.length < ADMIN_CHAT_PAGE_SIZE) {
+    adminGroupFinished = true;
+  }
+
+  const roomSelect = document.getElementById("group-room-filter");
+  const selectedRoom = roomSelect.value;
+  const rooms = [...new Set(adminGroupRows.map(m => m.room).filter(Boolean))];
+
+  roomSelect.innerHTML =
+    '<option value="">All Rooms</option>' +
+    rooms.map(room =>
+      `<option value="${escapeHtml(room)}">${escapeHtml(room)}</option>`
+    ).join("");
+
+  roomSelect.value = rooms.includes(selectedRoom) ? selectedRoom : "";
+
+  renderGroupChatsForAdmin();
+}
+
+function filterGroupChatsForAdmin() {
+  renderGroupChatsForAdmin();
+}
+
+function loadMoreGroupChatsForAdmin() {
+  loadGroupChatsForAdmin(false);
+}
+
+function renderGroupChatsForAdmin() {
+  const container = document.getElementById("admin-group-list");
+  const moreBox = document.getElementById("group-load-more");
+  const selectedRoom = document.getElementById("group-room-filter").value;
+  const search = document.getElementById("group-search-filter").value.trim().toLowerCase();
+
+  const filtered = adminGroupRows.filter(m => {
+    const roomMatch = !selectedRoom || m.room === selectedRoom;
+    const searchText = `${m.username || ""} ${m.content || ""} ${m.room || ""}`.toLowerCase();
+    return roomMatch && (!search || searchText.includes(search));
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = '<p style="color:var(--muted)">Koi matching group message nahi mila.</p>';
+  } else {
+    container.innerHTML = filtered.map(m => {
+      const safeSender = escapeHtml(m.username);
+      const safeRoom = escapeHtml(m.room);
+      const safeContent = escapeHtml(m.content);
+
+      return `<div class="list-item">
+        <div style="flex:1;min-width:220px">
+          <div style="font-size:13px;font-weight:700">
+            ${escapeHtml(m.avatar || "👤")} ${safeSender}
+            <span class="badge badge-room">Room: ${safeRoom}</span>
+          </div>
+          <div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">
+            ${m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+          </div>
+        </div>
+        <button class="btn btn-sm" style="background:#f59e0b;color:#0f172a"
+          onclick="saveToEvidenceBox('Group','${escapeJsArg(m.room)}','${escapeJsArg(m.username)}','Group_User','${escapeJsArg(m.content)}','','${escapeJsArg(m.created_at)}')">
+          ⭐ Save
+        </button>
+      </div>`;
+    }).join("");
+  }
+
+  moreBox.innerHTML = adminGroupFinished
+    ? `<small style="color:var(--muted)">Loaded messages: ${adminGroupRows.length} • Aur purane messages nahi mile.</small>`
+    : `<button class="btn btn-success" onclick="loadMoreGroupChatsForAdmin()">⬇️ Load Older Messages</button>
+       <p style="font-size:11px;color:var(--muted)">Loaded: ${adminGroupRows.length}</p>`;
+}
+
+
+// ===== PRIVATE DM PAGINATION + FILTER =====
+
+let adminDmOffset = 0;
+let adminDmRows = [];
+let adminDmFinished = false;
+
+async function loadDmChatsForAdmin(reset = true) {
+  const container = document.getElementById("admin-dm-list");
+  const moreBox = document.getElementById("dm-load-more");
+
+  if (reset) {
+    adminDmOffset = 0;
+    adminDmRows = [];
+    adminDmFinished = false;
+    container.innerHTML = "Loading DMs & photos...";
+  }
+
+  if (adminDmFinished) return;
+  moreBox.innerHTML = "Loading...";
+
+  const { data, error } = await supabaseClient
+    .from("private_messages")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .range(adminDmOffset, adminDmOffset + ADMIN_CHAT_PAGE_SIZE - 1);
+
+  if (error) {
+    moreBox.innerHTML = "";
+    container.innerHTML = "❌ DM messages load nahi hue: " + escapeHtml(error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    adminDmFinished = true;
+    renderDmChatsForAdmin();
+    return;
+  }
+
+  adminDmRows = adminDmRows.concat(data);
+  adminDmOffset += data.length;
+
+  if (data.length < ADMIN_CHAT_PAGE_SIZE) {
+    adminDmFinished = true;
+  }
+
+  const userSelect = document.getElementById("dm-user-filter");
+  const selectedUser = userSelect.value;
+
+  const users = [...new Set(
+    adminDmRows.flatMap(d => [d.sender_name, d.receiver_name]).filter(Boolean)
+  )].sort();
+
+  userSelect.innerHTML =
+    '<option value="">All Users</option>' +
+    users.map(name =>
+      `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+    ).join("");
+
+  userSelect.value = users.includes(selectedUser) ? selectedUser : "";
+
+  renderDmChatsForAdmin();
+}
+
+function filterDmChatsForAdmin() {
+  renderDmChatsForAdmin();
+}
+
+function loadMoreDmChatsForAdmin() {
+  loadDmChatsForAdmin(false);
+}
+
+function renderDmChatsForAdmin() {
+  const container = document.getElementById("admin-dm-list");
+  const moreBox = document.getElementById("dm-load-more");
+  const selectedUser = document.getElementById("dm-user-filter").value;
+  const search = document.getElementById("dm-search-filter").value.trim().toLowerCase();
+
+  const filtered = adminDmRows.filter(d => {
+    const userMatch = !selectedUser ||
+      d.sender_name === selectedUser ||
+      d.receiver_name === selectedUser;
+
+    const searchText =
+      `${d.sender_name || ""} ${d.receiver_name || ""} ${d.content || ""}`.toLowerCase();
+
+    return userMatch && (!search || searchText.includes(search));
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = '<p style="color:var(--muted)">Koi matching DM nahi mili.</p>';
+  } else {
+    container.innerHTML = filtered.map(d => {
+      const safeSender = escapeHtml(d.sender_name);
+      const safeReceiver = escapeHtml(d.receiver_name || "User");
+      const safeContent = escapeHtml(d.content || "");
+      const imgUrl = d.image_url ? escapeHtml(d.image_url) : "";
+
+      const imgPreview = imgUrl
+        ? `<div style="margin-top:6px">
+             <img src="${imgUrl}" onclick="openAdminProofModal('${imgUrl}')"
+               style="max-width:120px;max-height:120px;border-radius:6px;cursor:pointer;border:1px solid #475569">
+           </div>`
+        : "";
+
+      return `<div class="list-item" style="align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <div style="font-size:13px;font-weight:700">
+            ${escapeHtml(d.sender_avatar || "👤")} ${safeSender}
+            ➡️ <span style="color:#38bdf8">${safeReceiver}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted)">Sender ID: ${escapeHtml(d.sender_id)}</div>
+          <div style="font-size:13px;color:#e2e8f0;margin-top:4px">${safeContent}</div>
+          ${imgPreview}
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">
+            ${d.created_at ? new Date(d.created_at).toLocaleString() : ""}
+          </div>
+        </div>
+        <button class="btn btn-sm" style="background:#f59e0b;color:#0f172a"
+          onclick="saveToEvidenceBox('DM','To: ${escapeJsArg(d.receiver_name || "User")}','${escapeJsArg(d.sender_name)}','${escapeJsArg(d.sender_id)}','${escapeJsArg(d.content || "")}','${escapeJsArg(imgUrl)}','${escapeJsArg(d.created_at)}')">
+          ⭐ Save
+        </button>
+      </div>`;
+    }).join("");
+  }
+
+  moreBox.innerHTML = adminDmFinished
+    ? `<small style="color:var(--muted)">Loaded messages: ${adminDmRows.length} • Aur purane messages nahi mile.</small>`
+    : `<button class="btn btn-success" onclick="loadMoreDmChatsForAdmin()">⬇️ Load Older Messages</button>
+       <p style="font-size:11px;color:var(--muted)">Loaded: ${adminDmRows.length}</p>`;
+}
       async function saveToEvidenceBox(chatType, roomOrPartner, senderName, userId, content, imageUrl, originalTime) {
         const {
           error
