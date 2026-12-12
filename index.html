@@ -2108,19 +2108,16 @@
             if (payload.targetId === currentUser.id) { alert("⚡ You have been kicked from the chat by the Admin!"); logout(); }
                       })
 
-                      .on("broadcast", { event: "dm_shared_theme" }, ({ payload }) => {
+                                .on("broadcast", { event: "dm_shared_theme" }, ({ payload }) => {
             if (!payload || payload.targetId !== currentUser.id) return;
+            localStorage.setItem("zonex_dm_theme_" + payload.senderId, JSON.stringify({ bg: payload.bg, mine: payload.mine }));
             if (activeDmPartner && activeDmPartner.id === payload.senderId) {
-              var t = chatThemePresets.find(function(x) { return x.id === payload.themeId; });
-              if (t) {
-                localStorage.setItem("zonex_chat_theme_id", t.id);
-                applyThemeStylesToChat(t.bg, t.mine);
-                var dmBar = document.getElementById("dm-typing-indicator-bar");
-                if (dmBar) {
-                  dmBar.innerText = "🎨 " + payload.senderName + " changed chat wallpaper to " + t.name;
-                  dmBar.style.display = "block";
-                  setTimeout(function() { dmBar.style.display = "none"; }, 3000);
-                }
+              applyThemeStylesToChat(payload.bg, payload.mine);
+              var dmBar = document.getElementById("dm-typing-indicator-bar");
+              if (dmBar) {
+                dmBar.innerText = "🎨 " + payload.senderName + " set chat wallpaper to " + (payload.label || "New Theme");
+                dmBar.style.display = "block";
+                setTimeout(function() { dmBar.style.display = "none"; }, 3000);
               }
             }
           })
@@ -2769,6 +2766,9 @@
         statusEl.innerText = "Last 15 messages saved";
         statusEl.classList.remove("typing-active");
         updateDmBlockUI();
+                var savedPartnerTheme = JSON.parse(localStorage.getItem("zonex_dm_theme_" + partnerId) || "null");
+        applyThemeStylesToChat(savedPartnerTheme ? savedPartnerTheme.bg : "", savedPartnerTheme ? savedPartnerTheme.mine : "");
+
         const dmArea = document.getElementById("dm-messages-area");
         dmArea.innerHTML = "";
         dmConversations[partnerId].messages.forEach(appendDmBubble);
@@ -3714,63 +3714,74 @@
     document.getElementById("theme-studio-modal").classList.add("active");
   }
 
-  function applyThemeStylesToChat(bgVal, mineVal) {
+    function applyThemeStylesToChat(bgVal, mineVal) {
     var st = document.getElementById("zonex-custom-chat-style");
     if (!st) { st = document.createElement("style"); st.id = "zonex-custom-chat-style"; document.head.appendChild(st); }
-    st.innerHTML = (!bgVal && !mineVal) ? "" : "#messages-area,#dm-messages-area{background:" + bgVal + "!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:" + mineVal + "!important;color:#fff!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}";
+    st.innerHTML = (!bgVal && !mineVal) ? "" : "#dm-messages-area{background:" + bgVal + "!important;}#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble){background:" + mineVal + "!important;color:#fff!important;}#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}";
   }
 
-    function selectChatTheme(id) {
-    var t = chatThemePresets.find(function(x) { return x.id === id; });
-    if (!t) return;
-    localStorage.setItem("zonex_chat_theme_id", id);
-    applyThemeStylesToChat(t.bg, t.mine);
-    closeModal("theme-studio-modal");
-    // Agar DM khula hai to saamne wale partner ko bhi live theme bhejein
-    if (typeof activeDmPartner !== "undefined" && activeDmPartner && typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "dm_shared_theme",
-        payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, themeId: id }
-      }).catch(function(){});
+     function broadcastDmWallpaper(bgCss, mineCol, labelName) {
+    if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
+      localStorage.setItem("zonex_dm_theme_" + activeDmPartner.id, JSON.stringify({ bg: bgCss, mine: mineCol }));
+      if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "dm_shared_theme",
+          payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, bg: bgCss, mine: mineCol, label: labelName }
+        }).catch(function(){});
+      }
     }
   }
 
-  function handleCustomWallpaperUpload(e) {
+  function selectChatTheme(id) {
+    var t = chatThemePresets.find(function(x) { return x.id === id; });
+    if (!t) return;
+    applyThemeStylesToChat(t.bg, t.mine);
+    closeModal("theme-studio-modal");
+    broadcastDmWallpaper(t.bg, t.mine, t.name);
+  }
+
+  async function handleCustomWallpaperUpload(e) {
     var file = e.target.files[0];
     if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function(ev) {
-      var img = new Image();
-      img.onload = function() {
-        var canvas = document.createElement("canvas");
-        var w = img.width, h = img.height;
-        if (w > 720) { h = Math.round((h * 720) / w); w = 720; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-        var bgCss = "linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('" + dataUrl + "') center/cover";
-        var mineCol = document.getElementById("custom-mine-picker").value || "#0f766e";
-        try {
-          localStorage.setItem("zonex_chat_theme_id", "custom");
-          localStorage.setItem("zonex_custom_bg", bgCss);
-          localStorage.setItem("zonex_custom_mine", mineCol);
-          applyThemeStylesToChat(bgCss, mineCol);
-          closeModal("theme-studio-modal");
-        } catch (err) { alert("Image too large, please pick a smaller photo."); }
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    if (typeof activeDmPartner === "undefined" || !activeDmPartner) {
+      return alert("Please open a Private DM chat first to share a gallery wallpaper!");
+    }
+    closeModal("theme-studio-modal");
+    var dmBar = document.getElementById("dm-typing-indicator-bar");
+    if (dmBar) { dmBar.innerText = "⏳ Uploading & sharing wallpaper with " + activeDmPartner.name + "..."; dmBar.style.display = "block"; }
+
+    try {
+      var blob = await compressImageFile(file);
+      var fileName = "wp_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7) + ".jpg";
+      var upRes = await supabaseClient.storage.from("chat-images").upload(fileName, blob, { contentType: "image/jpeg" });
+      if (upRes.error) {
+        if (dmBar) dmBar.style.display = "none";
+        return alert("Upload failed: " + upRes.error.message);
+      }
+      var publicUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fileName).data.publicUrl;
+      var bgCss = "linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('" + publicUrl + "') center/cover";
+      var mineCol = document.getElementById("custom-mine-picker").value || "#0f766e";
+
+      applyThemeStylesToChat(bgCss, mineCol);
+      broadcastDmWallpaper(bgCss, mineCol, "📸 Custom Gallery Photo");
+      if (dmBar) {
+        dmBar.innerText = "🎨 Wallpaper shared with " + activeDmPartner.name + "!";
+        setTimeout(function() { dmBar.style.display = "none"; }, 2500);
+      }
+    } catch (err) {
+      if (dmBar) dmBar.style.display = "none";
+      alert("Error: " + err.message);
+    }
   }
 
   function applyCustomUserColors() {
     var bg = document.getElementById("custom-bg-picker").value, mine = document.getElementById("custom-mine-picker").value;
-    localStorage.setItem("zonex_chat_theme_id", "custom");
-    localStorage.setItem("zonex_custom_bg", bg); localStorage.setItem("zonex_custom_mine", mine);
     applyThemeStylesToChat(bg, mine);
+    broadcastDmWallpaper(bg, mine, "🖌️ Custom Color");
   }
   function resetChatTheme() { selectChatTheme("default"); }
+
 
 
   (function() {
