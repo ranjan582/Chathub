@@ -2121,6 +2121,12 @@
               }
             }
           })
+          .on("broadcast", { event: "dm_vanish_sync" }, ({ payload }) => {
+            if (!payload || payload.targetId !== currentUser.id) return;
+            if (activeDmPartner && activeDmPartner.id === payload.senderId) {
+              setVanishModeState(payload.isVanish, false);
+            }
+          })
 
           .subscribe(async (status) => {
             if (status === "SUBSCRIBED") {
@@ -3871,24 +3877,62 @@
   }
   function scrollToBottomRoom() { var a = document.getElementById("messages-area"), f = document.getElementById("room-scroll-fab"); if (a) a.scrollTop = a.scrollHeight; if (f) f.style.display = "none"; }
 
-  var isDmVanishMode = false;
-  function toggleDmVanishMode() {
-    isDmVanishMode = !isDmVanishMode;
+   var isDmVanishMode = false;
+  function setVanishModeState(state, shouldBroadcast) {
+    isDmVanishMode = state;
     var btn = document.getElementById("dm-vanish-btn");
-    if (btn) { btn.style.color = isDmVanishMode ? "#fb7185" : "#f8fafc"; btn.innerText = isDmVanishMode ? "👻 Vanish Mode: ON" : "👻 Vanish Mode: OFF"; }
-    alert(isDmVanishMode ? "👻 Vanish Mode ON: New DM messages will vanish after 10 seconds!" : "👻 Vanish Mode OFF");
+    if (btn) {
+      btn.style.color = isDmVanishMode ? "#fb7185" : "#f8fafc";
+      btn.innerText = isDmVanishMode ? "👻 Vanish Mode: ON" : "👻 Vanish Mode: OFF";
+    }
+    var dmBar = document.getElementById("dm-typing-indicator-bar");
+    if (dmBar) {
+      dmBar.innerText = isDmVanishMode ? "👻 Vanish Mode ON: Messages & Pics disappear in 10s!" : "👻 Vanish Mode turned OFF";
+      dmBar.style.display = "block";
+      setTimeout(function() { dmBar.style.display = "none"; }, 3000);
+    }
+    if (shouldBroadcast && typeof activeDmPartner !== "undefined" && activeDmPartner && typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "dm_vanish_sync",
+        payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, isVanish: isDmVanishMode }
+      }).catch(function(){});
+    }
   }
+
+  function toggleDmVanishMode() { setVanishModeState(!isDmVanishMode, true); }
+
   if (!window._zonexDmHooked) {
     window._zonexDmHooked = true;
     var _oldAppend = appendDmBubble;
     appendDmBubble = function(msg) {
       _oldAppend(msg);
       if (isDmVanishMode) {
-        var rows = document.querySelectorAll("#dm-messages-area .msg-row"), last = rows[rows.length - 1];
-        if (last) setTimeout(function() { last.style.opacity = "0"; setTimeout(function() { last.remove(); }, 400); }, 10000);
+        var rows = document.querySelectorAll("#dm-messages-area .msg-row");
+        var last = rows[rows.length - 1];
+        if (last) {
+          setTimeout(function() {
+            last.style.transition = "opacity 0.5s ease";
+            last.style.opacity = "0";
+            setTimeout(function() { last.remove(); }, 500);
+            if (activeDmPartner && dmConversations[activeDmPartner.id]) {
+              dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.filter(function(m) { return m.id !== msg.id; });
+            }
+            if (msg.sender_id === currentUser.id && typeof supabaseClient !== "undefined" && supabaseClient) {
+              if (msg.image_url && msg.image_url.indexOf("/chat-images/") > -1) {
+                var fName = msg.image_url.split("/chat-images/")[1];
+                if (fName) supabaseClient.storage.from("chat-images").remove([fName]).catch(function(){});
+              }
+              if (msg.id && String(msg.id).indexOf("dm_") !== 0) {
+                supabaseClient.from("private_messages").delete().eq("id", msg.id).catch(function(){});
+              }
+            }
+          }, 10000);
+        }
       }
     };
   }
+
   function toggleRoomMoreMenu(e) {
     if (e) e.stopPropagation();
     var m = document.getElementById("room-more-dropdown");
