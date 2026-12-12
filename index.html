@@ -1388,25 +1388,27 @@
       <!-- PRIVATE DM CHAT MODAL -->
       <div id="private-chat-modal" class="modal-overlay" onclick="closeModalOnBg(event, 'private-chat-modal')">
         <div class="dm-chat-sheet" id="dm-chat-sheet-box">
-          <div class="modal-header">
-            <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-              <span id="dm-partner-avatar" style="font-size: 20px;">😎</span>
-              <div style="min-width: 0;">
+                    <div class="modal-header" style="padding: 10px 12px;">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+              <span id="dm-partner-avatar" style="font-size: 22px; flex-shrink: 0;">😎</span>
+              <div style="min-width: 0; flex: 1;">
                 <div id="dm-partner-name" style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">User</div>
-                <div id="dm-typing-status" class="dm-status-text">Last 15 messages saved</div>
+                <div id="dm-typing-status" class="dm-status-text" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Last 15 messages saved</div>
               </div>
             </div>
-            <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
-                              <button type="button" class="btn-sm" id="dm-vanish-btn" onclick="toggleDmVanishMode()" title="10s Vanish Mode" style="font-size: 12px; padding: 5px 7px;">👻</button>
-              <button type="button" class="btn-sm" onclick="openThemeStudio()" title="Chat Themes" style="font-size: 12px; padding: 5px 7px;">🎨</button>
-
-              <button type="button" class="btn-block-dm" style="background: #f59e0b;" onclick="reportDmPartner()">🚩 Report</button>
-              
-              <button type="button" class="btn-block-dm" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner()">🚫 Block</button>
-              <button type="button" class="btn-sm" id="dm-fullscreen-btn" onclick="toggleDmFullScreen()" title="Toggle Full Screen" style="font-size: 14px; padding: 5px 8px;">⤢</button>
-              <button type="button" class="btn-sm" onclick="closePrivateChat()">✖</button>
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0; position: relative;">
+              <button type="button" class="btn-sm" id="dm-fullscreen-btn" onclick="toggleDmFullScreen()" title="Toggle Full Screen" style="font-size: 14px; padding: 6px 8px;">⤢</button>
+              <button type="button" class="btn-sm" onclick="toggleDmMoreMenu(event)" title="DM Options" style="font-size: 15px; font-weight: 900; padding: 5px 10px;">⋮</button>
+              <button type="button" class="btn-sm" onclick="closePrivateChat()" style="padding: 6px 9px;">✖</button>
+              <div id="dm-more-dropdown" style="display: none; position: absolute; top: 38px; right: 32px; background: #1e293b; border: 1.5px solid #334155; border-radius: 12px; padding: 6px; min-width: 175px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); z-index: 999; flex-direction: column; gap: 4px;">
+                <button type="button" id="dm-vanish-btn" onclick="toggleDmVanishMode(); toggleDmMoreMenu(event);" style="background: none; border: none; color: #f8fafc; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">👻 Vanish Mode: OFF</button>
+                <button type="button" onclick="openThemeStudio(); toggleDmMoreMenu(event);" style="background: none; border: none; color: #f8fafc; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🎨 Shared Wallpaper</button>
+                <button type="button" onclick="reportDmPartner(); toggleDmMoreMenu(event);" style="background: none; border: none; color: #fbbf24; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🚩 Report User</button>
+                <button type="button" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner(); toggleDmMoreMenu(event);" style="background: none; border: none; color: #f87171; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🚫 Block User</button>
+              </div>
             </div>
           </div>
+
           <div class="messages-area" id="dm-messages-area"></div>
           <div id="dm-typing-indicator-bar" style="background: rgba(255, 92, 92, 0.14); color: #ff5c5c; font-size: 12px; font-weight: 700; font-style: italic; padding: 4px 14px; display: none; border-top: 1px solid rgba(255, 92, 92, 0.25);"></div>
 
@@ -3510,7 +3512,7 @@
   var legalDocsData = {
        privacy: `
       <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">🛡️ Privacy Policy & Data Transparency</h3>
-      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;"><strong>Last Updated:</strong> December 2026 • Applies to ZonexChat (https://onrender.com)</p>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;"><strong>Last Updated:</strong> December 2026 • Applies to ZonexChat (https://zonexchat.onrender.com)</p>
       <p>At <strong>ZonexChat</strong>, user privacy, safety, and transparency come first. This document clearly explains what information we collect, what we never collect, how moderation works, and how your data automatically deletes.</p>
 
       <h4>1. What Information We Collect (And Why)</h4>
@@ -3688,7 +3690,7 @@
     }, 1500);
   }
    // === TUKDA 3: ENGLISH THEMES, HD WALLPAPERS & CUSTOM PHOTO UPLOAD ===
-  var chatThemePresets = [
+    var chatThemePresets = [
     { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
     { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
     { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
@@ -3698,6 +3700,7 @@
     { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
     { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
   ];
+
 
   function openThemeStudio() {
     var grid = document.getElementById("theme-preset-grid");
@@ -3778,16 +3781,72 @@
 
   function toggleFunTray() { var t = document.getElementById("room-fun-tray"); if (t) t.classList.toggle("active"); }
 
-  var iceBreakerBank = {
-    romantic: ["💖 Romantic Q: Pehli nazar ka pyar sach hota hai ya sirf filmon mein?", "💖 Romantic Q: Long drive par kaunsa gaana bajna chahiye?"],
-    chatpata: ["🌶️ Chatpata Dare: Kisi ek member ko @tag karke unki ek mast khoobi likho!", "🌶️ Chatpata Q: Room mein sabse zyada nautanki kaun karta hai?"],
-    truth: ["🔥 Truth: Aaj tak ka sabse bada jhooth jo ghar par bola hai?", "🔥 Truth: Aapka sabse pehla crush kaun tha?"],
-    shayari: ["✍️ Shayari: Muskurahat unki kuch is tarah dil mein utar gayi, jaise barish ki pehli boond mitti ko mehka gayi ✨", "✍️ Shayari: Waqt kitna bhi badal jaye, kuch log hamesha dil ke kareeb rehte hain 💖"]
+    var iceBreakerBank = {
+    romantic: [
+      "💖 Romantic Q: Pehli nazar ka pyar sach hota hai ya sirf filmon mein?",
+      "💖 Romantic Q: Long drive par kaunsa gaana bajna chahiye?",
+      "💖 Romantic Q: Aapke hisaab se sabse pyari tareef (compliment) kya hoti hai?",
+      "💖 Romantic Q: Barish ki shaam ho aur ek cup chai—kise yaad karoge?",
+      "💖 Romantic Q: Kisi ki sabse pehli kaunsi baat aapka dil jeet leti hai?",
+      "💖 Romantic Q: Agar aapko kisi ko ek gaana dedicate karna ho to kaunsa hoga?",
+      "💖 Romantic Q: Midnight walk ya rooftop stargazing—kya zyada romantic hai?",
+      "💖 Romantic Q: Pyaar mein sabse zaroori kya hai—bharosa ya waqt?",
+      "💖 Romantic Q: Kya aap believe karte hain ki har kisi ke liye ek soulmate bana hai?",
+      "💖 Romantic Q: Aapki dream date kaisi honi chahiye?"
+    ],
+    chatpata: [
+      "🌶️ Chatpata Dare: Kisi ek member ko @tag karke unki ek mast khoobi likho!",
+      "🌶️ Chatpata Q: Room mein sabse zyada nautanki kaun karta hai? Naam batao!",
+      "🌶️ Chatpata Dare: Apni phone battery % batao—50% se kam hai to ek joke sunao!",
+      "🌶️ Chatpata Q: Agar aapko ek din ke liye is room ka Admin bana diya jaye to kya karoge?",
+      "🌶️ Chatpata Dare: Bina 'Haan' ya 'Na' bole agle 3 sawalon ke jawab do!",
+      "🌶️ Chatpata Q: Pani puri ya Pizza—ek hi chunna ho to kya loge?",
+      "🌶️ Chatpata Dare: Apne keyboard ke pehle 3 suggested emojis chat mein bhejo!",
+      "🌶️ Chatpata Q: Sabse ajeeb nickname jo aapke doston ne aapka rakha hai?",
+      "🌶️ Chatpata Dare: Kisi ek online user ko ek filmy dialogue maaro!",
+      "🌶️ Chatpata Q: Aapki sabse badi aadat kya hai jo sabko hasati hai?"
+    ],
+    truth: [
+      "🔥 Truth: Aaj tak ka sabse bada jhooth jo aapne ghar par bola hai?",
+      "🔥 Truth: Aapka sabse pehla crush kaun tha?",
+      "🔥 Truth: Agar 1 din ke liye invisible ho jao to sabse pehle kya karoge?",
+      "🔥 Truth: Kya aapne kabhi kisi ka message padh kar jaan-boojh kar ignore kiya hai?",
+      "🔥 Truth: Aapki phone gallery mein sabse ajeeb photo kaunsi hai?",
+      "🔥 Truth: Bachpan ki kaunsi shararat par sabse zyada daant padi thi?",
+      "🔥 Truth: Kisi aise insaan ka naam batao jisse aap aaj bhi baat karna chahte ho?",
+      "🔥 Truth: Aapka sabse bada secret talent kya hai?",
+      "🔥 Truth: Kya aapne kabhi kisi ko fake ID se stalk kiya hai?",
+      "🔥 Truth: Zindagi ka sabse memorable pal kaunsa raha hai?"
+    ],
+    shayari: [
+      "✍️ Shayari: Muskurahat unki kuch is tarah dil mein utar gayi, jaise barish ki pehli boond mitti ko mehka gayi ✨",
+      "✍️ Shayari: Waqt kitna bhi badal jaye, kuch log hamesha dil ke kareeb rehte hain 💖",
+      "✍️ Shayari: Mehfil mein aaye ho to kuch baat bhi karo, khamosh rehne se sirf yaadein banti hain 🌙",
+      "✍️ Shayari: Lafzon mein kya tareef karun aapki, aapki saadgi hi sabse khoobsurat hai 🌸",
+      "✍️ Shayari: Kuch rishte anjaane mein ban jaate hain, aur phir zindagi ki sabse pyari aadat ban jaate hain 💫",
+      "✍️ Shayari: Chand bhi sharma jaye jab aap muskurate ho, lagta hai poori mehfil mein noor barsate ho ✨",
+      "✍️ Shayari: Dil ki baatein har kisi se kahi nahi jaati, kuch khamoshiyan sirf samajhne walon ke liye hoti hain 🌹",
+      "✍️ Shayari: Shaam dhalte hi teri yaadon ka shehar saj jaata hai, aur phir neend se zyada tera khayal achha lagta hai 🌃",
+      "✍️ Shayari: Humne maanga tha sukoon ek pal ke liye, aur kismat ne aap jaise dost se mila diya 🤝",
+      "✍️ Shayari: Baat sirf itni si hai ki tum achhe lagte ho, warna duniya mein chehre to hazaar hain 💕"
+    ]
   };
+
+  var usedIceBreakers = { romantic: [], chatpata: [], truth: [], shayari: [] };
 
   function sendIceBreaker(type) {
     toggleFunTray();
-    var txt = type === "dice" ? "🎲 Rolled a Dice and got: [ " + (Math.floor(Math.random() * 6) + 1) + " ]!" : iceBreakerBank[type][Math.floor(Math.random() * 2)];
+    var txt = "";
+    if (type === "dice") {
+      txt = "🎲 Rolled a Dice and got: [ " + (Math.floor(Math.random() * 6) + 1) + " ]!";
+    } else {
+      var list = iceBreakerBank[type] || iceBreakerBank.romantic;
+      if (usedIceBreakers[type].length >= list.length) usedIceBreakers[type] = [];
+      var avail = list.filter(function(_, idx) { return usedIceBreakers[type].indexOf(idx) === -1; });
+      var pick = avail[Math.floor(Math.random() * avail.length)];
+      usedIceBreakers[type].push(list.indexOf(pick));
+      txt = pick;
+    }
     var inp = document.getElementById("message-input");
     if (inp) { inp.value = txt; sendMessage(new Event("submit")); }
   }
@@ -3805,7 +3864,7 @@
   function toggleDmVanishMode() {
     isDmVanishMode = !isDmVanishMode;
     var btn = document.getElementById("dm-vanish-btn");
-    if (btn) { btn.style.background = isDmVanishMode ? "#e11d48" : "rgba(255,255,255,0.2)"; btn.innerText = isDmVanishMode ? "👻 ON" : "👻"; }
+    if (btn) { btn.style.color = isDmVanishMode ? "#fb7185" : "#f8fafc"; btn.innerText = isDmVanishMode ? "👻 Vanish Mode: ON" : "👻 Vanish Mode: OFF"; }
     alert(isDmVanishMode ? "👻 Vanish Mode ON: New DM messages will vanish after 10 seconds!" : "👻 Vanish Mode OFF");
   }
   if (!window._zonexDmHooked) {
@@ -3824,9 +3883,15 @@
     var m = document.getElementById("room-more-dropdown");
     if (m) m.style.display = (m.style.display === "flex") ? "none" : "flex";
   }
+  function toggleDmMoreMenu(e) {
+    if (e) e.stopPropagation();
+    var m = document.getElementById("dm-more-dropdown");
+    if (m) m.style.display = (m.style.display === "flex") ? "none" : "flex";
+  }
   document.addEventListener("click", function() {
-    var m = document.getElementById("room-more-dropdown");
-    if (m) m.style.display = "none";
+    var m1 = document.getElementById("room-more-dropdown"), m2 = document.getElementById("dm-more-dropdown");
+    if (m1) m1.style.display = "none";
+    if (m2) m2.style.display = "none";
   });
 
 </script>
