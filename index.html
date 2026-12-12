@@ -866,6 +866,31 @@
       body.dark-mode .mention-popup-item { color: #f8fafc; }
       .mention-popup-item:hover { background: rgba(15, 118, 110, 0.18); }
 
+      /* === LEGAL HUB, THEMES & FUN GAMES === */
+      .legal-tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid #cbd5e1; scrollbar-width: none; }
+      .legal-tabs-bar::-webkit-scrollbar { display: none; }
+      .legal-tab-btn { background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+      .legal-tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+      .legal-doc-content { font-size: 12.5px; line-height: 1.65; color: #334155; max-height: 55vh; overflow-y: auto; text-align: left; }
+      .legal-doc-content h4 { color: var(--primary); font-size: 14px; margin: 10px 0 4px 0; }
+      .legal-doc-content ul { padding-left: 18px; margin-bottom: 8px; }
+      body.dark-mode .legal-tab-btn { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+      body.dark-mode .legal-doc-content { color: #cbd5e1; }
+      body.dark-mode .legal-doc-content h4 { color: #2dd4bf; }
+      .site-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin-bottom: 10px; }
+      .site-footer-links a { color: var(--primary); font-weight: 700; text-decoration: none; font-size: 11.5px; cursor: pointer; }
+      body.dark-mode .site-footer-links a { color: #2dd4bf; }
+      .theme-preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+      .theme-preset-card { padding: 10px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+      .theme-preset-card.active-theme { border-color: #f97316 !important; }
+      .theme-swatch { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; border: 2px solid #fff; }
+      .scroll-bottom-fab { position: absolute; bottom: 68px; right: 14px; background: var(--primary); color: #fff; border: 2px solid #fff; border-radius: 20px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; display: none; z-index: 60; }
+      .fun-tray { background: #f8fafc; border-top: 1px solid #cbd5e1; padding: 8px 10px; display: none; gap: 8px; overflow-x: auto; flex-shrink: 0; }
+      .fun-tray.active { display: flex; }
+      body.dark-mode .fun-tray { background: #162032 !important; border-color: #334155 !important; }
+      .fun-chip-btn { background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; border: none; padding: 6px 12px; border-radius: 16px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+      .fun-chip-btn.spicy { background: linear-gradient(135deg, #ec4899, #f97316); }
+      .fun-chip-btn.love { background: linear-gradient(135deg, #e11d48, #db2777); }
 
       /* LANDING PAGE */
       .clean-landing { flex: 1; overflow-y: auto; background: #ffffff; color: #1e293b; padding: 0 0 40px 0; }
@@ -1111,13 +1136,21 @@
             </div>
           </div>
 
-          <!-- FOOTER -->
-          <div style="padding: 16px 18px 0 18px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0;">
-            <div style="margin-bottom: 6px;">
-              <a href="#" onclick="reopenPolicy(event)" style="color: var(--primary); font-weight: 700; text-decoration: none;">Privacy Policy & Community Rules</a>
+                    <!-- FOOTER -->
+          <div style="padding: 20px 18px 12px 18px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0; background: rgba(15, 118, 110, 0.03);">
+            <div class="site-footer-links">
+              <a onclick="openLegalHub('about')">About Us</a>
+              <a onclick="openLegalHub('privacy')">Privacy Policy</a>
+              <a onclick="openLegalHub('terms')">Terms & Conditions</a>
+              <a onclick="openLegalHub('guidelines')">Community Guidelines</a>
+              <a onclick="openLegalHub('disclaimer')">Disclaimer</a>
+              <a onclick="openLegalHub('dmca')">DMCA</a>
+              <a onclick="openLegalHub('advertise')">Advertise With Us</a>
+              <a onclick="openLegalHub('contact')">Contact Us</a>
             </div>
-            <div>© 2026 ZonexChat • Clean Real-Time Social Chat Platform</div>
+            <div style="margin-top: 6px; font-size: 11px;">© 2026 <strong>ZonexChat</strong> • Safe Real-Time Social Chat Platform</div>
           </div>
+
         </div>
       </div>
 
@@ -1246,34 +1279,40 @@
 
       <!-- ROOM CHAT SCREEN -->
       <div id="chat-screen" class="screen">
-        <div class="header">
-          <div class="header-left">
-            <button class="btn-sm" onclick="backToLobby()">← Back</button>
-            <div>
-              <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px;">
-                <span id="current-room-title">Room Name</span>
-                <span class="conn-status-pill" id="chat-conn-pill">⚡ LIVE</span>
+                <div class="header" style="padding: 9px 10px;">
+          <div class="header-left" style="gap: 6px; flex: 1; min-width: 0;">
+            <button class="btn-sm" onclick="backToLobby()" style="padding: 6px 8px; flex-shrink: 0;">←</button>
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 5px;">
+                <span id="current-room-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Room Name</span>
+                <span class="conn-status-pill" id="chat-conn-pill" style="flex-shrink: 0;">⚡ LIVE</span>
               </div>
-              <div style="font-size: 11px; opacity: 0.85" id="room-online-subtitle">
+              <div style="font-size: 10.5px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="room-online-subtitle">
                 Tap bubble to react • Tap name to @tag
               </div>
             </div>
           </div>
-          <div class="header-right">
-              <button type="button" class="icon-btn" onclick="shareSite()" title="Invite Friends">🔗</button>
-
-            <button class="icon-btn" onclick="toggleSoundMute()" id="chat-sound-btn" title="Sound">🔔</button>
-            <button class="icon-btn" onclick="openDmInbox()" title="Private Messages">
+          <div class="header-right" style="gap: 5px; position: relative;">
+            <button class="icon-btn" onclick="openDmInbox()" title="Private Messages" style="padding: 6px 8px;">
               📩 <span class="badge-count" id="chat-dm-badge" style="display: none">0</span>
             </button>
-            <button class="icon-btn" onclick="openActiveUsersModal()" title="Active Users in Room">
+            <button class="icon-btn" onclick="openActiveUsersModal()" title="Active Users" style="padding: 6px 8px;">
               👥 <span id="room-online-count">0</span>
             </button>
+            <button type="button" class="icon-btn" onclick="toggleRoomMoreMenu(event)" title="More Options" style="padding: 6px 10px; font-weight: 900;">⋮</button>
+            <div id="room-more-dropdown" style="display: none; position: absolute; top: 40px; right: 0; background: #1e293b; border: 1.5px solid #334155; border-radius: 12px; padding: 6px; min-width: 155px; box-shadow: 0 8px 20px rgba(0,0,0,0.45); z-index: 999; flex-direction: column; gap: 4px;">
+              <button type="button" onclick="openThemeStudio(); toggleRoomMoreMenu(event);" style="background: none; border: none; color: #f8fafc; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🎨 Chat Themes</button>
+              <button type="button" onclick="shareSite(); toggleRoomMoreMenu(event);" style="background: none; border: none; color: #f8fafc; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🔗 Invite Friends</button>
+              <button type="button" onclick="toggleSoundMute(); toggleRoomMoreMenu(event);" style="background: none; border: none; color: #f8fafc; text-align: left; padding: 8px 10px; font-size: 12.5px; font-weight: 700; border-radius: 8px; cursor: pointer;">🔔 Sound: <span id="chat-sound-btn">ON</span></button>
+            </div>
           </div>
         </div>
+
         <button type="button" class="floating-corner-rooms-btn" onclick="openQuickRoomSwitcher()">🚪 Rooms</button>
 
         <div class="messages-area" id="messages-area"></div>
+                <button type="button" class="scroll-bottom-fab" id="room-scroll-fab" onclick="scrollToBottomRoom()">⬇️ New Msg</button>
+
                 <div class="typing-bar" id="typing-indicator"></div>
 
                 <div class="mention-popup-list" id="room-mention-popup"></div>
@@ -1294,6 +1333,14 @@
           </div>
           <div class="gif-grid" id="room-gif-grid"></div>
         </div>
+        <!-- FUN ICE-BREAKER TRAY -->
+        <div class="fun-tray" id="room-fun-tray">
+          <button type="button" class="fun-chip-btn love" onclick="sendIceBreaker('romantic')">💖 Romantic Qs</button>
+          <button type="button" class="fun-chip-btn spicy" onclick="sendIceBreaker('chatpata')">🌶️ Chatpata Dare</button>
+          <button type="button" class="fun-chip-btn" onclick="sendIceBreaker('truth')">🔥 Truth</button>
+          <button type="button" class="fun-chip-btn" onclick="sendIceBreaker('dice')">🎲 Roll Dice</button>
+          <button type="button" class="fun-chip-btn" onclick="sendIceBreaker('shayari')">✍️ Shayari</button>
+        </div>
 
         <!-- REPLY PREVIEW BAR -->
         <div class="reply-preview-bar" id="room-reply-preview">
@@ -1306,6 +1353,8 @@
 
         <form class="chat-input-area" onsubmit="sendMessage(event)">
           <button type="button" class="dm-media-btn" onclick="toggleQuickEmojiTray('room-emoji-tray')" title="Quick Emojis">😊</button>
+                    <button type="button" class="dm-media-btn" onclick="toggleFunTray()" title="Romantic & Chatpata Games">🎲</button>
+
           <button type="button" class="dm-media-btn" onclick="toggleGifTray('room')" style="font-size: 10.5px; font-weight: 800;" title="Send GIF">GIF</button>
           <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off" oninput="handleTyping()" />
           <button type="submit" class="btn-send" id="send-btn">➤</button>
@@ -1348,7 +1397,11 @@
               </div>
             </div>
             <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                              <button type="button" class="btn-sm" id="dm-vanish-btn" onclick="toggleDmVanishMode()" title="10s Vanish Mode" style="font-size: 12px; padding: 5px 7px;">👻</button>
+              <button type="button" class="btn-sm" onclick="openThemeStudio()" title="Chat Themes" style="font-size: 12px; padding: 5px 7px;">🎨</button>
+
               <button type="button" class="btn-block-dm" style="background: #f59e0b;" onclick="reportDmPartner()">🚩 Report</button>
+              
               <button type="button" class="btn-block-dm" id="dm-block-toggle-btn" onclick="toggleBlockDmPartner()">🚫 Block</button>
               <button type="button" class="btn-sm" id="dm-fullscreen-btn" onclick="toggleDmFullScreen()" title="Toggle Full Screen" style="font-size: 14px; padding: 5px 8px;">⤢</button>
               <button type="button" class="btn-sm" onclick="closePrivateChat()">✖</button>
@@ -1504,6 +1557,63 @@
           <button type="button" class="btn-primary" style="background: #ef4444; width: 40%; margin-top: 0;" onclick="cancelPhotoSend()">✖ Cancel</button>
           <button type="button" class="btn-primary" id="confirm-send-photo-btn" style="background: #22c55e; width: 60%; margin-top: 0;" onclick="confirmAndSendPhoto()">➤ Send Photo</button>
         </div>
+      </div>
+    </div>
+        <!-- FULL-SCREEN LEGAL, TRANSPARENCY & BUSINESS PAGE -->
+    <div id="legal-hub-modal" class="modal-overlay royal-fullscreen-overlay" style="z-index: 1000; background: var(--bg);">
+      <div class="warning-card royal-fullscreen-card" style="padding: 0; border-radius: 0; display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh;">
+        <div class="header" style="padding: 12px 14px; flex-shrink: 0;">
+          <div class="header-left">
+            <button type="button" class="btn-sm" onclick="closeModal('legal-hub-modal')">← Back</button>
+            <div style="font-weight: 800; font-size: 15px;">⚖️ ZonexChat Legal & Privacy</div>
+          </div>
+          <button type="button" class="icon-btn" onclick="toggleDarkMode()" title="Theme">🌙</button>
+        </div>
+        <div style="padding: 10px 14px 0 14px; flex-shrink: 0;">
+          <div class="legal-tabs-bar" id="legal-tabs-bar">
+            <button type="button" class="legal-tab-btn active" data-tab="privacy" onclick="switchLegalTab('privacy')">Privacy Policy</button>
+            <button type="button" class="legal-tab-btn" data-tab="terms" onclick="switchLegalTab('terms')">Terms</button>
+            <button type="button" class="legal-tab-btn" data-tab="guidelines" onclick="switchLegalTab('guidelines')">Guidelines</button>
+            <button type="button" class="legal-tab-btn" data-tab="disclaimer" onclick="switchLegalTab('disclaimer')">Disclaimer</button>
+            <button type="button" class="legal-tab-btn" data-tab="dmca" onclick="switchLegalTab('dmca')">DMCA</button>
+            <button type="button" class="legal-tab-btn" data-tab="about" onclick="switchLegalTab('about')">About Us</button>
+            <button type="button" class="legal-tab-btn" data-tab="advertise" onclick="switchLegalTab('advertise')">Advertise</button>
+            <button type="button" class="legal-tab-btn" data-tab="contact" onclick="switchLegalTab('contact')">Contact Us</button>
+          </div>
+        </div>
+        <div class="legal-doc-content" id="legal-doc-body" style="flex: 1; max-height: none; padding: 10px 16px 30px 16px; overflow-y: auto; font-size: 13.5px; line-height: 1.75;"></div>
+      </div>
+    </div>
+
+        <!-- THEME STUDIO MODAL (ENGLISH + HD WALLPAPERS + PHOTO UPLOAD) -->
+    <div id="theme-studio-modal" class="modal-overlay center-modal" style="z-index: 1050;" onclick="closeModalOnBg(event, 'theme-studio-modal')">
+      <div class="warning-card" style="max-width: 390px; padding: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="font-size: 16px; color: var(--primary);">🎨 Chat Wallpapers & Themes</h3>
+          <button type="button" class="btn-sm" style="background: #e2e8f0; color: #334155;" onclick="closeModal('theme-studio-modal')">✖</button>
+        </div>
+        <div class="theme-preset-grid" id="theme-preset-grid"></div>
+        <div style="background: rgba(15,118,110,0.06); padding: 10px; border-radius: 12px; border: 1px solid #cbd5e1; margin-top: 6px;">
+          <div style="font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">🖼️ Custom Wallpaper & Bubble Colors:</div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px;">
+            <input type="file" id="custom-bg-photo-input" accept="image/*" style="display: none;" onchange="handleCustomWallpaperUpload(event)" />
+            <button type="button" class="btn-sm" style="background: var(--primary);" onclick="document.getElementById('custom-bg-photo-input').click()">📸 Choose Photo</button>
+            <label>BG: <input type="color" id="custom-bg-picker" value="#ffe4e6" onchange="applyCustomUserColors()" style="width: 28px; height: 24px; border: none; cursor: pointer; vertical-align: middle;" /></label>
+            <label>Bubble: <input type="color" id="custom-mine-picker" value="#e11d48" onchange="applyCustomUserColors()" style="width: 28px; height: 24px; border: none; cursor: pointer; vertical-align: middle;" /></label>
+            <button type="button" class="btn-sm" style="background: #64748b;" onclick="resetChatTheme()">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- COOKIE CONSENT BAR -->
+    <div id="cookie-consent-bar" style="display:none; position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:92%; max-width:400px; background:rgba(15,23,42,0.96); color:#f8fafc; padding:12px 14px; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.45); z-index:99990; border:1px solid #334155; font-size:11.5px; line-height:1.45;">
+      <div style="margin-bottom:8px;">
+        🍪 <strong>We value your privacy:</strong> ZonexChat uses cookies to enhance chat speed and serve relevant ads. <a onclick="openLegalHub('privacy')" style="color:#2dd4bf; text-decoration:underline; cursor:pointer;">Learn more</a>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" onclick="acceptCookies()" style="background:var(--primary); color:white; border:none; padding:6px 14px; border-radius:8px; font-weight:700; font-size:11.5px; cursor:pointer;">Accept & Continue</button>
       </div>
     </div>
 
@@ -1994,7 +2104,25 @@
           })
           .on("broadcast", { event: "admin_kick" }, ({ payload }) => {
             if (payload.targetId === currentUser.id) { alert("⚡ You have been kicked from the chat by the Admin!"); logout(); }
+                      })
+
+                      .on("broadcast", { event: "dm_shared_theme" }, ({ payload }) => {
+            if (!payload || payload.targetId !== currentUser.id) return;
+            if (activeDmPartner && activeDmPartner.id === payload.senderId) {
+              var t = chatThemePresets.find(function(x) { return x.id === payload.themeId; });
+              if (t) {
+                localStorage.setItem("zonex_chat_theme_id", t.id);
+                applyThemeStylesToChat(t.bg, t.mine);
+                var dmBar = document.getElementById("dm-typing-indicator-bar");
+                if (dmBar) {
+                  dmBar.innerText = "🎨 " + payload.senderName + " changed chat wallpaper to " + t.name;
+                  dmBar.style.display = "block";
+                  setTimeout(function() { dmBar.style.display = "none"; }, 3000);
+                }
+              }
+            }
           })
+
           .subscribe(async (status) => {
             if (status === "SUBSCRIBED") {
               isChannelSubscribed = true;
@@ -3355,6 +3483,352 @@
       alert('Link copied to clipboard! Share it with your friends.');
     }
   }
+    // === TUKDA 1: MOBILE BACK BUTTON + LEGAL HUB ===
+  var lastBackPressTime = 0;
+  function pushAppHistoryState(s) { try { history.pushState({ z: s }, "", "#" + s); } catch (e) {} }
+  if (!window._zonexNavHooked) {
+    window._zonexNavHooked = true;
+    var _oldShow = showScreen;
+    showScreen = function(id) { _oldShow(id); if (id !== "home-screen") pushAppHistoryState(id); };
+    window.addEventListener("popstate", function() {
+      var open = document.querySelectorAll(".modal-overlay.active");
+      if (open.length > 0) {
+        var top = open[open.length - 1];
+        top.id === "private-chat-modal" ? closePrivateChat() : closeModal(top.id);
+        pushAppHistoryState("m"); return;
+      }
+      if (document.getElementById("chat-screen").classList.contains("active")) { backToLobby(); return; }
+      if (document.getElementById("lobby-screen").classList.contains("active")) { _oldShow("login-screen"); return; }
+      if (document.getElementById("login-screen").classList.contains("active")) { _oldShow("home-screen"); return; }
+      if (Date.now() - lastBackPressTime > 2000) {
+        lastBackPressTime = Date.now(); pushAppHistoryState("h");
+        alert("Press back again to exit ZonexChat");
+      }
+    });
+  }
+
+  var legalDocsData = {
+       privacy: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">🛡️ Privacy Policy & Data Transparency</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;"><strong>Last Updated:</strong> December 2026 • Applies to ZonexChat (https://onrender.com)</p>
+      <p>At <strong>ZonexChat</strong>, user privacy, safety, and transparency come first. This document clearly explains what information we collect, what we never collect, how moderation works, and how your data automatically deletes.</p>
+
+      <h4>1. What Information We Collect (And Why)</h4>
+      <ul>
+        <li><strong>Profile & Account Details:</strong> Your chosen nickname, selected emoji avatar, and encrypted (SHA-256 hashed) password if you register a Reserved ID.</li>
+        <li><strong>Chat & Media Activity:</strong> Public room messages, private Direct Messages (DMs), and shared photos temporarily processed on our cloud database (Supabase) to deliver real-time chat.</li>
+        <li><strong>Technical & Security Logs:</strong> IP address, browser User-Agent, timestamps, and an anonymous device token strictly used to prevent spam, stop bots, and enforce Admin bans.</li>
+      </ul>
+
+      <h4>2. What We NEVER Collect</h4>
+      <ul>
+        <li>We <strong>never</strong> ask for or collect your real legal name, phone number, home address, bank/UPI details, or personal contacts to join chat rooms.</li>
+        <li>We <strong>never</strong> sell, rent, or trade your personal chat data to any third-party marketing companies.</li>
+      </ul>
+
+      <h4>3. Safety Monitoring & Report Review</h4>
+      <p>To keep our community safe from abuse, harassment, and illegal activity, our automated filters and moderation team may review public chat logs. In Private DMs, messages or photos are reviewed <strong>only when a user submits an official 🚩 Report</strong> with proof attachments.</p>
+
+      <h4>4. Automatic Data Deletion Policy (7-Day & 24-Hour Rule)</h4>
+      <ul>
+        <li><strong>Chat Messages (7-Day Auto-Delete):</strong> Even without any issue or report, stored room and private chat history is automatically purged and deleted within <strong>7 days</strong>.</li>
+        <li><strong>Shared Photos (24-Hour Auto-Delete):</strong> All camera and gallery photos sent in Private DMs automatically expire and permanently delete from our servers after <strong>24 hours</strong>.</li>
+      </ul>
+
+      <h4>5. Cookies & Google AdSense (DART Cookie)</h4>
+      <p>ZonexChat uses browser local storage to save your Dark Mode, sound, and chat wallpaper preferences. Third-party ad vendors, including Google, use cookies (such as the DoubleClick DART cookie) to display relevant ads based on your visits. You can opt out anytime through Google Ad Settings.</p>
+
+      <h4>6. Children's Privacy (13+ Age Policy / COPPA)</h4>
+      <p>ZonexChat is strictly intended for users aged <strong>13 years and older</strong>. We do not knowingly allow minors under 13 to use the platform or collect their data.</p>
+
+      <h4>7. Your Rights & Data Deletion Requests (GDPR & CCPA)</h4>
+      <p>You have full right to request access to or permanent deletion of your Reserved ID and activity logs. Simply use our <strong>Contact Us</strong> tab or email us at <strong>zonexchatofficial@gmail.com</strong>.</p>
+    `,
+        terms: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">📜 Terms & Conditions</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;"><strong>Effective Date:</strong> December 2026 • ZonexChat Usage Agreement</p>
+      <p>Welcome to <strong>ZonexChat</strong>. By accessing or using our chat rooms and private messaging features, you agree to follow these Terms and Conditions.</p>
+      <h4>1. Eligibility & Minimum Age (13+ Policy)</h4>
+      <p>You must be at least <strong>13 years of age</strong> (or 18+ where required by local law) to use ZonexChat. By entering any room, you confirm that you meet this age requirement.</p>
+      <h4>2. Guest & Reserved Nickname Accounts</h4>
+      <ul>
+        <li><strong>Guest Access:</strong> Temporary nicknames are linked to your browser session and device token.</li>
+        <li><strong>Reserved IDs:</strong> If you register a username with a password, you are responsible for keeping your password confidential.</li>
+        <li><strong>Impersonation Ban:</strong> Pretending to be an Admin, Moderator, or another user is strictly prohibited.</li>
+      </ul>
+      <h4>3. Prohibited Conduct & Account Suspension</h4>
+      <p>You agree not to transmit viruses, spam links, phishing scams, or illegal content. ZonexChat reserves the right to kick or permanently ban any username, device, or IP address without prior notice.</p>
+    `,
+    guidelines: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">🤝 Community Guidelines & Chat Rules</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Keeping ZonexChat Friendly, Safe & Welcoming for Everyone</p>
+      <h4>1. Be Kind & Respectful</h4>
+      <p>Treat everyone with respect. Hate speech, racism, religious insults, bullying, or abusive language in public rooms or Private DMs will result in an immediate ban.</p>
+      <h4>2. Zero Tolerance for Explicit or Harmful Content</h4>
+      <p>Sharing sexually explicit messages, nudity, violent media, or illegal material via text, GIFs, or photos is strictly forbidden.</p>
+      <h4>3. No Spam & Protect Your Privacy</h4>
+      <ul>
+        <li>Do not flood chat rooms or promote external websites/apps without approval.</li>
+        <li>Never share your real phone number, address, OTPs, or UPI/bank details with strangers.</li>
+        <li>Use the <strong>🚩 Report</strong> button in DMs with proof attachments to report rule breakers.</li>
+      </ul>
+    `,
+    disclaimer: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">⚠️ Disclaimer & Legal Declaration</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Important Legal Notice for Users & Visitors</p>
+      <h4>1. User-Generated Content Responsibility</h4>
+      <p><strong>ZonexChat</strong> is an open, real-time social communication platform. All messages, nicknames, reactions, GIFs, and images posted in chat rooms or Private DMs are created solely by individual users.</p>
+      <h4>2. No Official Endorsement & Interaction Risk</h4>
+      <p>User opinions do not reflect the official policy of ZonexChat. Users interact at their own discretion, and ZonexChat is not liable for any loss or dispute arising from user interactions or third-party advertisements.</p>
+    `,
+    dmca: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">©️ DMCA & Copyright Policy</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Intellectual Property Protection & Content Takedown Procedure</p>
+      <h4>1. Auto-Deletion of Media</h4>
+      <p>All private images uploaded by users automatically delete from our storage servers after <strong>24 hours</strong>, and text logs purge within <strong>7 days</strong>.</p>
+      <h4>2. How to Submit a Takedown Notice</h4>
+      <p>If any content shared on ZonexChat infringes your copyright, send a formal request via our <strong>Contact Us</strong> tab or email <strong>zonexchatofficial@gmail.com</strong> with your contact details, description of the copyrighted work, and the room/username details.</p>
+    `,
+    about: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">💬 About ZonexChat</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Fast, Free & Distraction-Free Real-Time Social Chat</p>
+      <p><strong>ZonexChat</strong> was built with one clear mission: to bring back the fun, speed, and simplicity of real-time social chat rooms without cluttered profiles, spam, or complicated sign-up forms.</p>
+      <h4>1. Why Users Love Instant Chat Rooms</h4>
+      <p>Whether you want to share jokes, practice English, talk in Hindi or Haryanvi, or unwind late at night, ZonexChat lets you jump straight into live conversations in under 10 seconds.</p>
+      <h4>2. Key Platform Features</h4>
+      <ul>
+        <li><strong>8+ Live Themed Rooms:</strong> Masti & Fun, Chit-Chat, Hindi, English, Haryanvi, Sweet, Night Owls, and Lovely.</li>
+        <li><strong>One-Tap Guest & Reserved IDs:</strong> Chat instantly as a Guest or lock your favorite nickname with a password.</li>
+        <li><strong>Rich Private DMs:</strong> Enjoy 1-on-1 chats with shared wallpapers, 24h auto-deleting photos, GIFs, and 10-second Vanish Mode.</li>
+        <li><strong>Privacy-First Design:</strong> Auto-deleting messages (7 days) and photos (24 hours) keep your digital footprint clean.</li>
+      </ul>
+    `,
+    advertise: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">🚀 Advertise & Partner With ZonexChat</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Reach Thousands of Highly Engaged Daily Chatters</p>
+      <p>Looking to promote your mobile app, YouTube channel, gaming platform, or brand? <strong>ZonexChat</strong> offers high-visibility ad placements to an active, mobile-first audience across India and worldwide.</p>
+      <h4>1. Audience & Engagement Highlights</h4>
+      <div style="background:rgba(249,115,22,0.08); border:1px solid rgba(249,115,22,0.35); padding:12px; border-radius:12px; margin-bottom:12px;">
+        <ul style="margin:0;">
+          <li><strong>85%+ Smartphone Traffic:</strong> Active Gen-Z & young adult users chatting daily.</li>
+          <li><strong>15–30 Mins Avg. Session Time:</strong> High repeat visits and real-time screen attention.</li>
+          <li><strong>Brand-Safe Environment:</strong> Active moderation, spam filters, and 24/7 monitoring.</li>
+        </ul>
+      </div>
+      <h4>2. Request Media Kit & Rates</h4>
+      <div style="display:flex; flex-direction:column; gap:8px; background:rgba(15,118,110,0.06); padding:12px; border-radius:12px; border:1px solid #cbd5e1; margin-top:6px;">
+        <input type="text" id="ad-brand-name" placeholder="Company / Brand / Channel Name *" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:13px; outline:none;" />
+        <input type="email" id="ad-brand-email" placeholder="Business Email Address *" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:13px; outline:none;" />
+        <textarea id="ad-brand-msg" rows="4" placeholder="Share ad package (Banner / Lobby Card / Shoutout), budget & link... *" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:13px; font-family:inherit; resize:none; outline:none;"></textarea>
+        <button type="button" onclick="submitAdInquiryForm()" class="btn-primary" style="padding:11px; font-size:14px; background:var(--accent);">💼 Submit Ad Inquiry</button>
+      </div>
+      <p style="margin-top:12px; font-size:12px;">Direct Business Desk: <a href="mailto:zonexchatofficial@gmail.com" style="color:var(--primary); font-weight:700;">zonexchatofficial@gmail.com</a></p>
+    `,
+    contact: `
+      <h3 style="color:var(--primary); font-size:18px; margin-bottom:4px;">📩 Contact Us & Support Desk</h3>
+      <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">We Are Here to Help • Fast Response Within 24–48 Hours</p>
+      <p>Have a question about your Reserved ID, want to request data deletion, report a bug, or discuss a partnership? Send us a direct message below:</p>
+      <h4>1. Direct Support Form (Primary)</h4>
+      <div style="display:flex; flex-direction:column; gap:8px; background:rgba(15,118,110,0.06); padding:12px; border-radius:12px; border:1px solid #cbd5e1; margin-top:6px;">
+        <input type="email" id="public-contact-email" placeholder="Your Email Address *" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:13px; outline:none;" />
+        <textarea id="public-contact-msg" rows="4" placeholder="Write your message, feedback, or data deletion request... *" style="width:100%; padding:10px; border-radius:8px; border:1.5px solid #cbd5e1; font-size:13px; font-family:inherit; resize:none; outline:none;"></textarea>
+        <button type="button" onclick="submitPublicContactForm()" class="btn-primary" style="padding:11px; font-size:14px;">🚀 Send Message Now</button>
+      </div>
+      <h4>2. Official Email Support (Secondary Option)</h4>
+      <p>Prefer sending an email from your Gmail or mail app? Write directly to us at:<br>
+      <a href="mailto:zonexchatofficial@gmail.com" style="color:var(--primary); font-weight:700; font-size:14px;">📧 zonexchatofficial@gmail.com</a></p>
+    `
+  };
+
+
+  // === TUKDA 2: LEGAL TABS, CONTACT & AD FORMS + COOKIES ===
+  function openLegalHub(t) {
+    document.getElementById("legal-hub-modal").classList.add("active");
+    pushAppHistoryState("legal-" + t);
+    switchLegalTab(t || "privacy");
+  }
+
+  function switchLegalTab(t) {
+    document.querySelectorAll(".legal-tab-btn").forEach(function(b) {
+      b.classList.toggle("active", b.dataset.tab === t);
+    });
+    var el = document.getElementById("legal-doc-body");
+    if (el && legalDocsData[t]) { el.innerHTML = legalDocsData[t]; el.scrollTop = 0; }
+  }
+
+  async function submitPublicContactForm() {
+    var em = document.getElementById("public-contact-email").value.trim();
+    var ms = document.getElementById("public-contact-msg").value.trim();
+    if (!em.includes("@") || !ms) return alert("Please enter valid email & message!");
+    var sender = (currentUser && currentUser.name) ? currentUser.name + " (" + em + ")" : "Visitor (" + em + ")";
+    var res = await supabaseClient.from("admin_feedback").insert([{ sender_name: sender, category: "Contact Us (Web)", message: ms }]);
+    if (res.error) alert("Error: " + res.error.message);
+    else { closeModal("legal-hub-modal"); alert("✅ Thank you! Message sent."); }
+  }
+
+  async function submitAdInquiryForm() {
+    var br = document.getElementById("ad-brand-name").value.trim();
+    var em = document.getElementById("ad-brand-email").value.trim();
+    var ms = document.getElementById("ad-brand-msg").value.trim();
+    if (!br || !em.includes("@") || !ms) return alert("Please fill all required fields!");
+    var res = await supabaseClient.from("admin_feedback").insert([{ sender_name: "AD: " + br + " (" + em + ")", category: "Advertise Inquiry", message: ms }]);
+    if (res.error) alert("Error: " + res.error.message);
+    else { closeModal("legal-hub-modal"); alert("✅ Ad inquiry received! We will email you shortly."); }
+  }
+
+  function acceptCookies() {
+    localStorage.setItem("zonex_cookies_accepted", "1");
+    document.getElementById("cookie-consent-bar").style.display = "none";
+  }
+
+  if (!localStorage.getItem("zonex_cookies_accepted")) {
+    setTimeout(function() {
+      var b = document.getElementById("cookie-consent-bar");
+      if (b) b.style.display = "block";
+    }, 1500);
+  }
+   // === TUKDA 3: ENGLISH THEMES, HD WALLPAPERS & CUSTOM PHOTO UPLOAD ===
+  var chatThemePresets = [
+    { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
+    { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
+    { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
+    { id: "starry_night", name: "🌌 Starry Night", tag: "HD Galaxy Pic", bg: "linear-gradient(rgba(11,17,32,0.35),rgba(11,17,32,0.55)),url('https://unsplash.com') center/cover", mine: "#7c3aed" },
+    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.2),rgba(255,228,230,0.35)),url('https://unsplash.com') center/cover", mine: "#db2777" },
+    { id: "calm_forest", name: "🌿 Misty Forest", tag: "HD Nature Pic", bg: "linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#0f766e" },
+    { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
+    { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
+  ];
+
+  function openThemeStudio() {
+    var grid = document.getElementById("theme-preset-grid");
+    var saved = localStorage.getItem("zonex_chat_theme_id") || "default";
+    if (grid) {
+      grid.innerHTML = chatThemePresets.map(function(t) {
+        var darkTxt = t.id !== "default" && t.id !== "romantic_rose" && t.id !== "cherry_blossom";
+        return "<div class='theme-preset-card " + (saved === t.id ? "active-theme" : "") + "' onclick=\"selectChatTheme('" + t.id + "')\" style='background:" + (t.bg || "#f1f5f9") + ";color:" + (darkTxt ? "#fff" : "#1e293b") + ";'><div class='theme-swatch' style='background:" + (t.mine || "#0f766e") + ";'></div><div><div style='font-size:12px;font-weight:800;text-shadow:" + (darkTxt ? "0 1px 2px rgba(0,0,0,0.6)" : "none") + ";'>" + t.name + "</div><div style='font-size:10px;opacity:0.9;'>" + t.tag + "</div></div></div>";
+      }).join("");
+    }
+    document.getElementById("theme-studio-modal").classList.add("active");
+  }
+
+  function applyThemeStylesToChat(bgVal, mineVal) {
+    var st = document.getElementById("zonex-custom-chat-style");
+    if (!st) { st = document.createElement("style"); st.id = "zonex-custom-chat-style"; document.head.appendChild(st); }
+    st.innerHTML = (!bgVal && !mineVal) ? "" : "#messages-area,#dm-messages-area{background:" + bgVal + "!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:" + mineVal + "!important;color:#fff!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}";
+  }
+
+    function selectChatTheme(id) {
+    var t = chatThemePresets.find(function(x) { return x.id === id; });
+    if (!t) return;
+    localStorage.setItem("zonex_chat_theme_id", id);
+    applyThemeStylesToChat(t.bg, t.mine);
+    closeModal("theme-studio-modal");
+    // Agar DM khula hai to saamne wale partner ko bhi live theme bhejein
+    if (typeof activeDmPartner !== "undefined" && activeDmPartner && typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "dm_shared_theme",
+        payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, themeId: id }
+      }).catch(function(){});
+    }
+  }
+
+  function handleCustomWallpaperUpload(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var canvas = document.createElement("canvas");
+        var w = img.width, h = img.height;
+        if (w > 720) { h = Math.round((h * 720) / w); w = 720; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+        var bgCss = "linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('" + dataUrl + "') center/cover";
+        var mineCol = document.getElementById("custom-mine-picker").value || "#0f766e";
+        try {
+          localStorage.setItem("zonex_chat_theme_id", "custom");
+          localStorage.setItem("zonex_custom_bg", bgCss);
+          localStorage.setItem("zonex_custom_mine", mineCol);
+          applyThemeStylesToChat(bgCss, mineCol);
+          closeModal("theme-studio-modal");
+        } catch (err) { alert("Image too large, please pick a smaller photo."); }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyCustomUserColors() {
+    var bg = document.getElementById("custom-bg-picker").value, mine = document.getElementById("custom-mine-picker").value;
+    localStorage.setItem("zonex_chat_theme_id", "custom");
+    localStorage.setItem("zonex_custom_bg", bg); localStorage.setItem("zonex_custom_mine", mine);
+    applyThemeStylesToChat(bg, mine);
+  }
+  function resetChatTheme() { selectChatTheme("default"); }
+
+
+  (function() {
+    var sid = localStorage.getItem("zonex_chat_theme_id");
+    if (sid === "custom") applyThemeStylesToChat(localStorage.getItem("zonex_custom_bg"), localStorage.getItem("zonex_custom_mine"));
+    else if (sid && sid !== "default") { var t = chatThemePresets.find(function(x) { return x.id === sid; }); if (t) applyThemeStylesToChat(t.bg, t.mine); }
+  })();
+
+  function toggleFunTray() { var t = document.getElementById("room-fun-tray"); if (t) t.classList.toggle("active"); }
+
+  var iceBreakerBank = {
+    romantic: ["💖 Romantic Q: Pehli nazar ka pyar sach hota hai ya sirf filmon mein?", "💖 Romantic Q: Long drive par kaunsa gaana bajna chahiye?"],
+    chatpata: ["🌶️ Chatpata Dare: Kisi ek member ko @tag karke unki ek mast khoobi likho!", "🌶️ Chatpata Q: Room mein sabse zyada nautanki kaun karta hai?"],
+    truth: ["🔥 Truth: Aaj tak ka sabse bada jhooth jo ghar par bola hai?", "🔥 Truth: Aapka sabse pehla crush kaun tha?"],
+    shayari: ["✍️ Shayari: Muskurahat unki kuch is tarah dil mein utar gayi, jaise barish ki pehli boond mitti ko mehka gayi ✨", "✍️ Shayari: Waqt kitna bhi badal jaye, kuch log hamesha dil ke kareeb rehte hain 💖"]
+  };
+
+  function sendIceBreaker(type) {
+    toggleFunTray();
+    var txt = type === "dice" ? "🎲 Rolled a Dice and got: [ " + (Math.floor(Math.random() * 6) + 1) + " ]!" : iceBreakerBank[type][Math.floor(Math.random() * 2)];
+    var inp = document.getElementById("message-input");
+    if (inp) { inp.value = txt; sendMessage(new Event("submit")); }
+  }
+
+  var _mArea = document.getElementById("messages-area");
+  if (_mArea) {
+    _mArea.addEventListener("scroll", function() {
+      var fab = document.getElementById("room-scroll-fab");
+      if (fab) fab.style.display = (_mArea.scrollHeight - _mArea.scrollTop - _mArea.clientHeight > 140) ? "block" : "none";
+    });
+  }
+  function scrollToBottomRoom() { var a = document.getElementById("messages-area"), f = document.getElementById("room-scroll-fab"); if (a) a.scrollTop = a.scrollHeight; if (f) f.style.display = "none"; }
+
+  var isDmVanishMode = false;
+  function toggleDmVanishMode() {
+    isDmVanishMode = !isDmVanishMode;
+    var btn = document.getElementById("dm-vanish-btn");
+    if (btn) { btn.style.background = isDmVanishMode ? "#e11d48" : "rgba(255,255,255,0.2)"; btn.innerText = isDmVanishMode ? "👻 ON" : "👻"; }
+    alert(isDmVanishMode ? "👻 Vanish Mode ON: New DM messages will vanish after 10 seconds!" : "👻 Vanish Mode OFF");
+  }
+  if (!window._zonexDmHooked) {
+    window._zonexDmHooked = true;
+    var _oldAppend = appendDmBubble;
+    appendDmBubble = function(msg) {
+      _oldAppend(msg);
+      if (isDmVanishMode) {
+        var rows = document.querySelectorAll("#dm-messages-area .msg-row"), last = rows[rows.length - 1];
+        if (last) setTimeout(function() { last.style.opacity = "0"; setTimeout(function() { last.remove(); }, 400); }, 10000);
+      }
+    };
+  }
+  function toggleRoomMoreMenu(e) {
+    if (e) e.stopPropagation();
+    var m = document.getElementById("room-more-dropdown");
+    if (m) m.style.display = (m.style.display === "flex") ? "none" : "flex";
+  }
+  document.addEventListener("click", function() {
+    var m = document.getElementById("room-more-dropdown");
+    if (m) m.style.display = "none";
+  });
+
 </script>
 
   </body>
