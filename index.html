@@ -1135,6 +1135,37 @@
               <button type="button" class="clean-enter-btn" onclick="showScreen('login-screen')">Enter Chat Now →</button>
             </div>
           </div>
+          <!-- DIRECT HTML SEO GUIDE FOR GOOGLEBOT & USERS -->
+          <div class="clean-block" style="text-align: left;">
+            <h2 class="clean-block-title">Why Choose ZonexChat for Free Indian Online Chat?</h2>
+            <p class="clean-block-sub">
+              <strong>ZonexChat</strong> is India's fast, browser-based live social chat community where you can connect with friendly people from Delhi, Mumbai, Haryana, Uttar Pradesh, Rajasthan, and across the globe. Unlike traditional social apps, you do not need to share your phone number or email address to join our live chat rooms.
+            </p>
+
+            <div class="clean-feature-card">
+              <div class="big-feature-sign">🇮🇳</div>
+              <div class="clean-feature-info">
+                <h3>Regional & Language Chat Rooms (Hindi, Haryanvi & English)</h3>
+                <p>Join dedicated rooms tailored to your vibe. Practice spoken English, enjoy desi humor in our Hindi and Haryanvi rooms, or relax in late-night Night Owls hangouts.</p>
+              </div>
+            </div>
+
+            <div class="clean-feature-card">
+              <div class="big-feature-sign">👻</div>
+              <div class="clean-feature-info">
+                <h3>10-Second Vanish Mode & Shared DM Wallpapers</h3>
+                <p>Enjoy next-generation private messaging with live typing indicators, 24-hour auto-deleting photos, shared chat wallpapers, and 10-second self-destructing Vanish Mode.</p>
+              </div>
+            </div>
+
+            <div class="clean-feature-card">
+              <div class="big-feature-sign">🛡️</div>
+              <div class="clean-feature-info">
+                <h3>24/7 Automated Safety Shield & Clean Environment</h3>
+                <p>Our smart anti-spam and profanity filter automatically blocks abusive language, external spam links, and personal phone numbers to ensure a respectful chat experience for everyone.</p>
+              </div>
+            </div>
+          </div>
 
                     <!-- FOOTER -->
           <div style="padding: 20px 18px 12px 18px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0; background: rgba(15, 118, 110, 0.03);">
@@ -6408,6 +6439,179 @@ function selectUserFontFamily(fontId) {
   if (instBtn) {
     instBtn.style.display = "block";
   }
+})();
+// === INTERLINKED HUB PART 1 (HELP, HOW TO USE & DO'S/DON'TS) ===
+window.zonexLinkPopup = function(key, label) {
+  return `<a onclick="switchLegalTab('${key}')" style="color:var(--accent); font-weight:800; text-decoration:underline; cursor:pointer;">${label}</a>`;
+};
+
+if (typeof legalDocsData === "object") {
+  legalDocsData.help = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">🆘 Help & Support Center</h3>
+    <p>Welcome to <strong>ZonexChat Help Desk</strong>. Check our ${zonexLinkPopup('howto', 'How to Use Guide')} and ${zonexLinkPopup('dosdonts', "Do's & Don'ts")} before messaging support.</p>
+    <ul>
+      <li><strong>Typing Locked?</strong> Sending links or phone numbers triggers a 1-minute mute. See ${zonexLinkPopup('penalties', 'Ban & Mute Rules')}.</li>
+      <li><strong>Photo Disappeared?</strong> DM photos auto-delete in 24 hours per our ${zonexLinkPopup('privacy', 'Privacy Policy')}.</li>
+      <li><strong>Need Help?</strong> Use our ${zonexLinkPopup('contact', 'Contact Form')} anytime.</li>
+    </ul>
+    <p>Explore: ${zonexLinkPopup('safety_tips', '🛡️ Safety Tips')} • ${zonexLinkPopup('troubleshoot', '🔧 Troubleshooting')} • ${zonexLinkPopup('disclaimer', '⚠️ Disclaimer')}</p>
+  `;
+
+  legalDocsData.howto = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">📘 How to Use ZonexChat</h3>
+    <p>Learn all features fast or visit ${zonexLinkPopup('troubleshoot', 'Troubleshooting')} if needed.</p>
+    <ul>
+      <li><strong>Guest vs Reserved ID:</strong> Chat instantly as Guest or lock your nickname with a password under ${zonexLinkPopup('terms', 'Terms')}.</li>
+      <li><strong>@Mention & Wallpapers:</strong> Tap any avatar to @tag. In Private DMs, open top-right <b>⋮</b> menu for <b>Shared Wallpaper</b> & <b>10s Vanish Mode</b>.</li>
+    </ul>
+    <p>Next: ${zonexLinkPopup('dosdonts', "✅ Do's & Don'ts")} • ${zonexLinkPopup('help', '🆘 Help Center')} • ${zonexLinkPopup('faq_full', '❓ Full FAQ')}</p>
+  `;
+
+  legalDocsData.dosdonts = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">⚖️ Do's & Don'ts</h3>
+    <p>Follow these rules to avoid penalties listed in ${zonexLinkPopup('penalties', 'Ban & Mute Rules')}.</p>
+    <ul>
+      <li><strong>DO:</strong> Use polls, GIFs, themes, and the <b>🚩 Report</b> button if anyone misbehaves.</li>
+      <li><strong>DON'T:</strong> Never share mobile numbers, social IDs, or external links in rooms.</li>
+    </ul>
+    <p>Related: ${zonexLinkPopup('guidelines', '🤝 Guidelines')} • ${zonexLinkPopup('safety_tips', '🛡️ Safety Tips')} • ${zonexLinkPopup('privacy', '🛡️ Privacy Policy')}</p>
+  `;
+}
+// === INTERLINKED HUB PART 2 (SAFETY, PENALTIES, TROUBLESHOOT & CROSS-LINKS) ===
+if (typeof legalDocsData === "object") {
+  legalDocsData.safety_tips = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">🛡️ Online Chat Safety Tips</h3>
+    <p>Protect your privacy while chatting. Read our ${zonexLinkPopup('privacy', 'Privacy Policy')} and ${zonexLinkPopup('guidelines', 'Community Guidelines')}.</p>
+    <ul>
+      <li><strong>Keep Info Secret:</strong> Never share phone numbers, address, OTP, or bank/UPI details with strangers.</li>
+      <li><strong>Block & Report:</strong> Use <b>🚫 Block</b> or <b>🚩 Report</b> inside Private DMs if anyone bothers you.</li>
+    </ul>
+    <p>Next: ${zonexLinkPopup('dosdonts', "⚖️ Do's & Don'ts")} • ${zonexLinkPopup('penalties', '🚨 Ban Rules')} • ${zonexLinkPopup('help', '🆘 Help Desk')}</p>
+  `;
+
+  legalDocsData.penalties = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">🚨 Auto-Mute & Ban Rules</h3>
+    <p>Our 24/7 Safety Shield enforces ${zonexLinkPopup('terms', 'Terms & Conditions')} automatically.</p>
+    <ul>
+      <li><strong>3-Strike Auto-Mute:</strong> 3 warnings for abuse, links, or phone numbers lock your chat for 60 seconds.</li>
+      <li><strong>Permanent Ban:</strong> Severe violations result in a permanent username, device, and IP ban.</li>
+    </ul>
+    <p>See: ${zonexLinkPopup('disclaimer', '⚠️ Disclaimer')} • ${zonexLinkPopup('dmca', '©️ DMCA')} • ${zonexLinkPopup('help', '🆘 Help & Support')}</p>
+  `;
+
+  legalDocsData.troubleshoot = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">🔧 Troubleshooting Guide</h3>
+    <p>Quick fixes for common issues. Need more help? Visit ${zonexLinkPopup('help', 'Help & Support')}.</p>
+    <ul>
+      <li><strong>"Syncing..." Status:</strong> Switch network or minimize and reopen the tab for instant auto-reconnect.</li>
+      <li><strong>Wallpaper Hidden:</strong> Disable "Pure Text Only" mode inside <b>Chat Control (🛠️)</b>. See ${zonexLinkPopup('howto', 'User Manual')}.</li>
+    </ul>
+    <p>Explore: ${zonexLinkPopup('faq_full', '❓ Full FAQ')} • ${zonexLinkPopup('about', '💬 About Us')}</p>
+  `;
+
+  legalDocsData.faq_full = `
+    <h3 style="color:var(--primary); font-size:18px; margin-bottom:6px;">❓ Complete User FAQ</h3>
+    <p>Answers to common questions. Also see ${zonexLinkPopup('about', 'About Us')} and ${zonexLinkPopup('advertise', 'Advertise With Us')}.</p>
+    <ul>
+      <li><strong>Data Auto-Delete:</strong> Messages auto-delete in 7 days and DM photos in 24 hours (${zonexLinkPopup('privacy', 'Privacy Policy')}).</li>
+      <li><strong>App Install:</strong> Tap <b>📲 Install ZonexChat App</b> on the home screen (${zonexLinkPopup('howto', 'How to Use')}).</li>
+    </ul>
+    <p>Read: ${zonexLinkPopup('disclaimer', '⚠️ Disclaimer')} • ${zonexLinkPopup('terms', '📜 Terms')}</p>
+  `;
+
+  legalDocsData.privacy += `<p style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;"><strong>Related:</strong> ${zonexLinkPopup('terms', 'Terms')} • ${zonexLinkPopup('disclaimer', 'Disclaimer')} • ${zonexLinkPopup('safety_tips', 'Safety Tips')} • ${zonexLinkPopup('help', 'Help')}</p>`;
+  legalDocsData.terms += `<p style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;"><strong>Related:</strong> ${zonexLinkPopup('privacy', 'Privacy')} • ${zonexLinkPopup('penalties', 'Ban Rules')} • ${zonexLinkPopup('guidelines', 'Guidelines')}</p>`;
+  legalDocsData.disclaimer += `<p style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;"><strong>Related:</strong> ${zonexLinkPopup('privacy', 'Privacy')} • ${zonexLinkPopup('dmca', 'DMCA')} • ${zonexLinkPopup('troubleshoot', 'Troubleshooting')}</p>`;
+  legalDocsData.guidelines += `<p style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;"><strong>Related:</strong> ${zonexLinkPopup('dosdonts', "Do's & Don'ts")} • ${zonexLinkPopup('penalties', 'Ban Rules')} • ${zonexLinkPopup('howto', 'How to Use')}</p>`;
+}
+// === INTERLINKED HUB PART 3 (TABS, FOOTER LINKS & GOOGLE SEO SECTION) ===
+(function() {
+  const newTabs = [
+    { key: "help", label: "Help & Support" },
+    { key: "howto", label: "How to Use" },
+    { key: "dosdonts", label: "Do's & Don'ts" },
+    { key: "safety_tips", label: "Safety Tips" },
+    { key: "penalties", label: "Ban Rules" },
+    { key: "troubleshoot", label: "Troubleshooting" },
+    { key: "faq_full", label: "Full FAQ" }
+  ];
+
+  const tabsBar = document.getElementById("legal-tabs-bar");
+  if (tabsBar) {
+    newTabs.forEach(function(t) {
+      if (!tabsBar.querySelector(`[data-tab="${t.key}"]`)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "legal-tab-btn";
+        btn.dataset.tab = t.key;
+        btn.innerText = t.label;
+        btn.onclick = function() { switchLegalTab(t.key); };
+        tabsBar.appendChild(btn);
+      }
+    });
+  }
+
+  const footerLinks = document.querySelector(".site-footer-links");
+  if (footerLinks && !footerLinks.dataset.expanded) {
+    footerLinks.dataset.expanded = "1";
+    newTabs.forEach(function(t) {
+      const a = document.createElement("a");
+      a.innerText = t.label;
+      a.onclick = function() { openLegalHub(t.key); };
+      footerLinks.appendChild(a);
+    });
+
+    const seoBlock = document.createElement("div");
+    seoBlock.className = "clean-block";
+    seoBlock.style.cssText = "text-align:left; font-size:12.5px; line-height:1.65;";
+    seoBlock.innerHTML = `
+      <div class="clean-block-title" style="font-size:16px;">📚 Complete ZonexChat Guide & Help Resources</div>
+      <p style="margin-bottom:8px;">ZonexChat offers free real-time social chat rooms in Hindi, English, and Haryanvi without registration. Customize chat wallpapers, create live polls, send GIFs, and use 10-second Vanish Mode in private messages.</p>
+      <p>Explore our guides:
+        <a onclick="openLegalHub('help')" style="color:var(--primary); font-weight:700; cursor:pointer;">Help & Support</a> •
+        <a onclick="openLegalHub('howto')" style="color:var(--primary); font-weight:700; cursor:pointer;">How to Use Manual</a> •
+        <a onclick="openLegalHub('dosdonts')" style="color:var(--primary); font-weight:700; cursor:pointer;">Do's & Don'ts</a> •
+        <a onclick="openLegalHub('safety_tips')" style="color:var(--primary); font-weight:700; cursor:pointer;">Safety Tips</a> •
+        <a onclick="openLegalHub('penalties')" style="color:var(--primary); font-weight:700; cursor:pointer;">Ban Rules</a> •
+        <a onclick="openLegalHub('troubleshoot')" style="color:var(--primary); font-weight:700; cursor:pointer;">Troubleshooting</a> •
+        <a onclick="openLegalHub('faq_full')" style="color:var(--primary); font-weight:700; cursor:pointer;">Complete FAQ</a>
+      </p>
+    `;
+    footerLinks.parentNode.parentNode.insertBefore(seoBlock, footerLinks.parentNode);
+  }
+})();
+// === FULL-SCREEN READABLE POPUP FONT SIZE BOOST ===
+(function() {
+  let popFontCss = document.getElementById("zonex-popup-font-boost");
+  if (!popFontCss) {
+    popFontCss = document.createElement("style");
+    popFontCss.id = "zonex-popup-font-boost";
+    document.head.appendChild(popFontCss);
+  }
+  popFontCss.innerHTML = `
+    #legal-doc-body {
+      font-size: 16px !important;
+      line-height: 1.85 !important;
+      padding: 18px 20px 45px 20px !important;
+    }
+    #legal-doc-body h3 {
+      font-size: 22px !important;
+      margin-bottom: 10px !important;
+    }
+    #legal-doc-body h4 {
+      font-size: 18px !important;
+      margin: 16px 0 8px 0 !important;
+    }
+    #legal-doc-body p, #legal-doc-body li {
+      font-size: 15.5px !important;
+      margin-bottom: 10px !important;
+    }
+    #legal-doc-body a {
+      font-size: 15.5px !important;
+      display: inline-block;
+      padding: 2px 0;
+    }
+  `;
 })();
 
 </script>
