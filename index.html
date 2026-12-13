@@ -6176,6 +6176,239 @@ function selectUserFontFamily(fontId) {
     lobbyScreen.appendChild(adDiv);
   }
 })();
+// === STEP 1 & 2 FIX: POPUP CONTRAST, HD WALLPAPERS, GALLERY UPLOAD & SHARED DM WALLPAPER ===
+(function() {
+  // 1. Report User और सभी पॉपअप्स के सफेद बॉक्स पर सफेद टेक्स्ट वाला बग ठीक करना
+  let popupContrastCss = document.getElementById("zonex-step1-contrast-fix");
+  if (!popupContrastCss) {
+    popupContrastCss = document.createElement("style");
+    popupContrastCss.id = "zonex-step1-contrast-fix";
+    document.head.appendChild(popupContrastCss);
+  }
+  popupContrastCss.innerHTML = `
+    body.dark-mode #report-proof-list {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode #report-proof-list label {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    body.dark-mode #report-proof-list label span,
+    body.dark-mode #report-proof-list label b {
+      color: #f8fafc !important;
+    }
+    body:not(.dark-mode) #report-proof-list label {
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+    body.dark-mode #dm-report-modal label,
+    body.dark-mode #dm-report-modal p {
+      color: #e2e8f0 !important;
+    }
+    /* सभी पॉपअप के Z-Index को सही क्रम में रखना ताकि कोई भी पॉपअप पीछे न छुपे */
+    #theme-studio-modal, #site-theme-modal, #chat-control-modal {
+      z-index: 1250 !important;
+    }
+    #zonex-royal-modal {
+      z-index: 999999 !important;
+    }
+  `;
+
+  // 2. असली वर्किंग HD वॉलपेपर्स की लिस्ट अपडेट करना
+  window.chatThemePresets = [
+    { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
+    { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
+    { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
+    { id: "starry_night", name: "🌌 Starry Night", tag: "HD Galaxy Pic", bg: "linear-gradient(rgba(11,17,32,0.35),rgba(11,17,32,0.55)),url('https://unsplash.com') center/cover", mine: "#7c3aed" },
+    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.18),rgba(255,228,230,0.32)),url('https://unsplash.com') center/cover", mine: "#db2777" },
+    { id: "calm_forest", name: "🌿 Misty Forest", tag: "HD Nature Pic", bg: "linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#0f766e" },
+    { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
+    { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
+  ];
+
+  // 3. वॉलपेपर और बबल कलर को सर्वोच्च प्राथमिकता (!important) देना ताकि Site Theme इसे दबा न सके
+  window.applyGroupThemeStyles = function(bgVal, mineVal) {
+    let st = document.getElementById("zonex-group-chat-style");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "zonex-group-chat-style";
+      document.head.appendChild(st);
+    }
+    st.innerHTML = (!bgVal && !mineVal) ? "" : `
+      body #messages-area, body.dark-mode #messages-area { background: ${bgVal} !important; background-size: cover !important; background-position: center !important; }
+      body #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #ffffff !important; border-color: transparent !important; }
+      body #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
+      body #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #ffffff !important; }
+    `;
+  };
+
+  window.applyThemeStylesToChat = function(bgVal, mineVal) {
+    let st = document.getElementById("zonex-dm-chat-style");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "zonex-dm-chat-style";
+      document.head.appendChild(st);
+    }
+    st.innerHTML = (!bgVal && !mineVal) ? "" : `
+      body #dm-messages-area, body.dark-mode #dm-messages-area { background: ${bgVal} !important; background-size: cover !important; background-position: center !important; }
+      body #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #ffffff !important; border-color: transparent !important; }
+      body #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
+      body #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #ffffff !important; }
+    `;
+  };
+
+  // 4. गैलरी से कस्टम वॉलपेपर फोटो लगाने और DM पार्टनर के साथ शेयर करने का नया फ़ंक्शन
+  window.handleCustomWallpaperUpload = async function(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const isDmOpen = document.getElementById("private-chat-modal").classList.contains("active");
+    const mineCol = document.getElementById("custom-mine-picker").value || "#0f766e";
+
+    // फोटो को हल्का कंप्रेस करें ताकि तुरंत लोड हो और पार्टनर को भी भेजा जा सके
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.src = ev.target.result;
+      img.onload = async function() {
+        const canvas = document.createElement("canvas");
+        let w = img.width, h = img.height;
+        if (w > 600) { h = Math.round((h * 600) / w); w = 600; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+
+        if (isDmOpen && typeof activeDmPartner !== "undefined" && activeDmPartner) {
+          // DM के लिए फोटो को Supabase पर अपलोड करके पब्लिक लिंक पार्टनर को भेजें
+          canvas.toBlob(async function(blob) {
+            if (!blob || !supabaseClient) return;
+            const fileName = `wp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+            const { error } = await supabaseClient.storage.from("chat-images").upload(fileName, blob, { contentType: "image/jpeg" });
+            if (error) return alert("Wallpaper upload failed: " + error.message);
+            const publicUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fileName).data.publicUrl;
+            const bgCss = `linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('${publicUrl}') center/cover`;
+            applyThemeStylesToChat(bgCss, mineCol);
+            broadcastDmWallpaper(bgCss, mineCol, "🖼️ Custom Photo");
+            closeModal("theme-studio-modal");
+            alert("✅ Shared Photo Wallpaper applied for both of you!");
+          }, "image/jpeg", 0.65);
+        } else {
+          // ग्रुप चैट के लिए लोकल स्टोरेज में सेव करें
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.65);
+          const bgCss = `linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('${dataUrl}') center/cover`;
+          localStorage.setItem("zonex_group_theme_id", "custom");
+          localStorage.setItem("zonex_group_custom_bg", bgCss);
+          localStorage.setItem("zonex_group_custom_mine", mineCol);
+          applyGroupThemeStyles(bgCss, mineCol);
+          closeModal("theme-studio-modal");
+          alert("✅ Custom Photo Wallpaper applied to Group Chat!");
+        }
+      };
+    };
+  };
+})();
+// === STEP 3 & 4 FIX: THEME PRIORITY, POPUP CONTRAST, ABUSE LIST & PWA ICON CLEANUP ===
+(function() {
+  // 1. Abuse Filter से अनचाहा 'hr人脸' हटाना
+  if (Array.isArray(window.ZONEX_ABUSE_ROOTS)) {
+    window.ZONEX_ABUSE_ROOTS = window.ZONEX_ABUSE_ROOTS.filter(function(w) {
+      return w && !/[^\x00-\x7F]/.test(w);
+    });
+  }
+
+  // 2. PWA App Manifest के टूटे आइकन को सही '/favicon.png' से बदलना
+  const oldManifest = document.querySelector('link[rel="manifest"]');
+  if (oldManifest) {
+    const fixedManifest = {
+      name: "ZonexChat - Live Social Chat",
+      short_name: "ZonexChat",
+      description: "Free Real-Time Live Social & Hindi Chat Rooms",
+      start_url: "/",
+      display: "standalone",
+      background_color: "#0f766e",
+      theme_color: "#0f766e",
+      icons: [
+        { src: "/favicon.png", sizes: "192x192", type: "image/png" },
+        { src: "/favicon.png", sizes: "512x512", type: "image/png" }
+      ]
+    };
+    const mBlob = new Blob([JSON.stringify(fixedManifest)], { type: "application/json" });
+    oldManifest.href = URL.createObjectURL(mBlob);
+  }
+
+  // 3. Site Theme लागू होने पर भी Custom Chat Wallpaper और Bubble Styles को सुरक्षित रखना
+  if (typeof window.applyGlobalSiteTheme === "function") {
+    const _origSiteTheme = window.applyGlobalSiteTheme;
+    window.applyGlobalSiteTheme = function(themeId) {
+      _origSiteTheme(themeId);
+
+      // Site Theme के बाद Group/DM Wallpaper और Chat Control को दोबारा ऊपर रखें
+      if (typeof window.applyUserChatControl === "function") {
+        window.applyUserChatControl();
+      }
+      const gid = localStorage.getItem("zonex_group_theme_id");
+      if (typeof window.applyGroupThemeStyles === "function") {
+        if (gid === "custom") {
+          window.applyGroupThemeStyles(localStorage.getItem("zonex_group_custom_bg"), localStorage.getItem("zonex_group_custom_mine"));
+        } else if (gid && gid !== "default" && Array.isArray(window.chatThemePresets)) {
+          const found = window.chatThemePresets.find(function(x) { return x.id === gid; });
+          window.applyGroupThemeStyles(found ? found.bg : "", found ? found.mine : "");
+        }
+      }
+      if (typeof activeDmPartner !== "undefined" && activeDmPartner && typeof window.applyThemeStylesToChat === "function") {
+        const savedDm = JSON.parse(localStorage.getItem("zonex_dm_theme_" + activeDmPartner.id) || "null");
+        if (savedDm) window.applyThemeStylesToChat(savedDm.bg, savedDm.mine);
+      }
+    };
+  }
+
+  // 4. सभी Modals (Inbox, Active Users, Quick Rooms, Profile) में Dark/Light Contrast पक्का करना
+  let finalContrastCss = document.getElementById("zonex-step3-4-final-fix");
+  if (!finalContrastCss) {
+    finalContrastCss = document.createElement("style");
+    finalContrastCss.id = "zonex-step3-4-final-fix";
+    document.head.appendChild(finalContrastCss);
+  }
+  finalContrastCss.innerHTML = `
+    body.dark-mode .user-list-item div,
+    body.dark-mode #dm-inbox-list div,
+    body.dark-mode #active-users-list div,
+    body.dark-mode #quick-room-list div,
+    body.dark-mode #pub-prof-name,
+    body.dark-mode #acc-username-display {
+      color: #f8fafc !important;
+    }
+    body.dark-mode .user-list-item.offline-item {
+      background: #162032 !important;
+    }
+    body.dark-mode #pub-prof-bio {
+      background: #0f172a !important;
+      color: #cbd5e1 !important;
+    }
+    /* Custom Wallpaper लगे होने पर भी सिस्टम लाइन (Joined/Left) साफ़ दिखे */
+    .room-system-line {
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+  `;
+})();
+// === FIX: ALWAYS VISIBLE INSTALL APP BUTTON + SERVICE WORKER ===
+(function() {
+  // 1. Android Chrome को असली App मानने के लिए Service Worker रजिस्टर करें
+  if ("serviceWorker" in navigator) {
+    const swCode = "self.addEventListener('fetch', function(e) {});";
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function() {});
+  }
+
+  // 2. होम स्क्रीन पर '📲 Install ZonexChat App' बटन को तुरंत दिखाएं
+  const instBtn = document.getElementById("pwa-install-btn");
+  if (instBtn) {
+    instBtn.style.display = "block";
+  }
+})();
 
 </script>
 
