@@ -6616,13 +6616,13 @@ if (typeof legalDocsData === "object") {
 // === STOP AUTO GIF PRELOAD ON PAGE LOAD (CLEAN GOOGLEBOT CRAWL) ===
 window.preloadTrendingGifs = function() {};
 if (typeof gifSearchTimer !== "undefined") clearTimeout(gifSearchTimer);
-// === 1-TAP READYMADE SETTINGS COMBOS ===
+// === 1-TAP READYMADE SETTINGS COMBOS (UPDATED) ===
 window.applyZonexCombo = function(comboId) {
   const combos = {
-    romantic: { site: "dusty_rose", chat: "romantic_rose", bubble: "instagram", font: "cursive_hand", size: "15" },
     cyber: { site: "bw_dark", chat: "starry_night", bubble: "neon", font: "modern_mono", size: "14" },
     royal: { site: "obsidian_gold", chat: "royal_gold", bubble: "royal", font: "royal_serif", size: "15" },
-    minimal: { site: "pearl_minimal", chat: "default", bubble: "pure_text", font: "default", size: "14" }
+    snapchat: { site: "soft_grey", chat: "default", bubble: "snapchat", font: "playful_round", size: "14" },
+    shayari: { site: "velvet_wine", chat: "midnight_velvet", bubble: "glass", font: "antique_book", size: "15" }
   };
   const c = combos[comboId];
   if (!c) return;
@@ -6650,15 +6650,16 @@ window.applyZonexCombo = function(comboId) {
     box.innerHTML = `
       <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:8px;">⚡ 1-TAP READYMADE COMBOS (AUTO-SETUP)</div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button type="button" onclick="applyZonexCombo('romantic')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">💖 Romantic Vibe<br><span style="font-size:10px; font-weight:600;">Rose + Cursive + Glow</span></button>
         <button type="button" onclick="applyZonexCombo('cyber')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">⚡ Cyber Hacker<br><span style="font-size:10px; font-weight:600;">AMOLED + Neon + Mono</span></button>
         <button type="button" onclick="applyZonexCombo('royal')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">👑 Royal Luxury<br><span style="font-size:10px; font-weight:600;">Gold 3D + Classic Font</span></button>
-        <button type="button" onclick="applyZonexCombo('minimal')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">👻 Ultra Minimal<br><span style="font-size:10px; font-weight:600;">Pure Text • No Bubble</span></button>
+        <button type="button" onclick="applyZonexCombo('snapchat')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">👻 Snapchat Ghost<br><span style="font-size:10px; font-weight:600;">Side Line + Clean Grey</span></button>
+        <button type="button" onclick="applyZonexCombo('shayari')" style="padding:10px 8px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer;">🌌 Midnight Shayari<br><span style="font-size:10px; font-weight:600;">Velvet + Glass + Italic</span></button>
       </div>
     `;
     hubBody.insertBefore(box, hubBody.children[1]);
   }
 })();
+
 
 </script>
 
