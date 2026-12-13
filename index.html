@@ -6613,6 +6613,9 @@ if (typeof legalDocsData === "object") {
     }
   `;
 })();
+// === STOP AUTO GIF PRELOAD ON PAGE LOAD (CLEAN GOOGLEBOT CRAWL) ===
+window.preloadTrendingGifs = function() {};
+if (typeof gifSearchTimer !== "undefined") clearTimeout(gifSearchTimer);
 
 </script>
 
