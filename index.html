@@ -1777,6 +1777,12 @@
         const nameInput = document.getElementById("username-input").value.trim();
         const passInput = document.getElementById("password-input").value.trim();
         if (!nameInput) return alert("Please enter your username!");
+        if (window.ZONEX_SAFE && window.ZONEX_SAFE.regexList.some(function(rx) {
+  return rx.test(nameInput) || rx.test(window.ZONEX_SAFE.normalizeLeet(nameInput));
+})) {
+  return alert("🚫 This username contains inappropriate words. Please choose a clean nickname!");
+}
+
         if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) return alert("Please enter your password!");
         if (currentAuthMode === "register" && passInput.length < 4) return alert("Password must be at least 4 characters long!");
         pendingEnterAfterPolicy = true;
@@ -3709,8 +3715,10 @@
 
 
   function openThemeStudio() {
-    var grid = document.getElementById("theme-preset-grid");
-    var saved = localStorage.getItem("zonex_chat_theme_id") || "default";
+  var grid = document.getElementById("theme-preset-grid");
+  var isDmOpen = document.getElementById("private-chat-modal").classList.contains("active");
+  var saved = isDmOpen ? "" : (localStorage.getItem("zonex_group_theme_id") || "default");
+
     if (grid) {
       grid.innerHTML = chatThemePresets.map(function(t) {
         var darkTxt = t.id !== "default" && t.id !== "romantic_rose" && t.id !== "cherry_blossom";
@@ -3720,81 +3728,104 @@
     document.getElementById("theme-studio-modal").classList.add("active");
   }
 
-    function applyThemeStylesToChat(bgVal, mineVal) {
-    var st = document.getElementById("zonex-custom-chat-style");
-    if (!st) { st = document.createElement("style"); st.id = "zonex-custom-chat-style"; document.head.appendChild(st); }
-    st.innerHTML = (!bgVal && !mineVal) ? "" : "#dm-messages-area{background:" + bgVal + "!important;}#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble){background:" + mineVal + "!important;color:#fff!important;}#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,#dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}";
+    
+// 1. ग्रुप चैट (Individual) की थीम लगाने का अलग फ़ंक्शन
+function applyGroupThemeStyles(bgVal, mineVal) {
+  var st = document.getElementById("zonex-group-chat-style");
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "zonex-group-chat-style";
+    document.head.appendChild(st);
   }
+  st.innerHTML = (!bgVal && !mineVal) ? "" : `
+    #messages-area { background: ${bgVal} !important; }
+    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #fff !important; }
+    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
+    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #fff !important; }
+  `;
+}
 
-     function broadcastDmWallpaper(bgCss, mineCol, labelName) {
-    if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
-      localStorage.setItem("zonex_dm_theme_" + activeDmPartner.id, JSON.stringify({ bg: bgCss, mine: mineCol }));
-      if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
-        presenceChannel.send({
-          type: "broadcast",
-          event: "dm_shared_theme",
-          payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, bg: bgCss, mine: mineCol, label: labelName }
-        }).catch(function(){});
-      }
+// 2. प्राइवेट DM (Partner Sync) की थीम लगाने का अलग फ़ंक्शन
+function applyThemeStylesToChat(bgVal, mineVal) {
+  var st = document.getElementById("zonex-dm-chat-style");
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "zonex-dm-chat-style";
+    document.head.appendChild(st);
+  }
+  st.innerHTML = (!bgVal && !mineVal) ? "" : `
+    #dm-messages-area { background: ${bgVal} !important; }
+    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #fff !important; }
+    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
+    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #fff !important; }
+  `;
+}
+
+function broadcastDmWallpaper(bgCss, mineCol, labelName) {
+  if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
+    localStorage.setItem("zonex_dm_theme_" + activeDmPartner.id, JSON.stringify({ bg: bgCss, mine: mineCol }));
+    if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "dm_shared_theme",
+        payload: { senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, bg: bgCss, mine: mineCol, label: labelName }
+      }).catch(function(){});
     }
   }
+}
 
-  function selectChatTheme(id) {
-    var t = chatThemePresets.find(function(x) { return x.id === id; });
-    if (!t) return;
+// 3. चेक करेगा कि यूज़र अभी DM में है या ग्रुप चैट में
+function selectChatTheme(id) {
+  var t = chatThemePresets.find(function(x) { return x.id === id; });
+  if (!t) return;
+  
+  var isDmOpen = document.getElementById("private-chat-modal").classList.contains("active");
+
+  if (isDmOpen && activeDmPartner) {
+    // DM खुला है -> पार्टनर के साथ थीम शेयर करें
     applyThemeStylesToChat(t.bg, t.mine);
-    closeModal("theme-studio-modal");
     broadcastDmWallpaper(t.bg, t.mine, t.name);
+  } else {
+    // ग्रुप चैट खुला है -> सिर्फ़ अपने लिए (Individual) सेव करें
+    localStorage.setItem("zonex_group_theme_id", id);
+    localStorage.removeItem("zonex_group_custom_bg");
+    applyGroupThemeStyles(t.bg, t.mine);
   }
+  closeModal("theme-studio-modal");
+}
 
-  async function handleCustomWallpaperUpload(e) {
-    var file = e.target.files[0];
-    if (!file) return;
-    if (typeof activeDmPartner === "undefined" || !activeDmPartner) {
-      return alert("Please open a Private DM chat first to share a gallery wallpaper!");
-    }
-    closeModal("theme-studio-modal");
-    var dmBar = document.getElementById("dm-typing-indicator-bar");
-    if (dmBar) { dmBar.innerText = "⏳ Uploading & sharing wallpaper with " + activeDmPartner.name + "..."; dmBar.style.display = "block"; }
+function applyCustomUserColors() {
+  var bg = document.getElementById("custom-bg-picker").value;
+  var mine = document.getElementById("custom-mine-picker").value;
+  var isDmOpen = document.getElementById("private-chat-modal").classList.contains("active");
 
-    try {
-      var blob = await compressImageFile(file);
-      var fileName = "wp_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7) + ".jpg";
-      var upRes = await supabaseClient.storage.from("chat-images").upload(fileName, blob, { contentType: "image/jpeg" });
-      if (upRes.error) {
-        if (dmBar) dmBar.style.display = "none";
-        return alert("Upload failed: " + upRes.error.message);
-      }
-      var publicUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fileName).data.publicUrl;
-      var bgCss = "linear-gradient(rgba(15,23,42,0.28),rgba(15,23,42,0.38)),url('" + publicUrl + "') center/cover";
-      var mineCol = document.getElementById("custom-mine-picker").value || "#0f766e";
-
-      applyThemeStylesToChat(bgCss, mineCol);
-      broadcastDmWallpaper(bgCss, mineCol, "📸 Custom Gallery Photo");
-      if (dmBar) {
-        dmBar.innerText = "🎨 Wallpaper shared with " + activeDmPartner.name + "!";
-        setTimeout(function() { dmBar.style.display = "none"; }, 2500);
-      }
-    } catch (err) {
-      if (dmBar) dmBar.style.display = "none";
-      alert("Error: " + err.message);
-    }
-  }
-
-  function applyCustomUserColors() {
-    var bg = document.getElementById("custom-bg-picker").value, mine = document.getElementById("custom-mine-picker").value;
+  if (isDmOpen && activeDmPartner) {
     applyThemeStylesToChat(bg, mine);
     broadcastDmWallpaper(bg, mine, "🖌️ Custom Color");
+  } else {
+    localStorage.setItem("zonex_group_theme_id", "custom");
+    localStorage.setItem("zonex_group_custom_bg", bg);
+    localStorage.setItem("zonex_group_custom_mine", mine);
+    applyGroupThemeStyles(bg, mine);
   }
-  function resetChatTheme() { selectChatTheme("default"); }
+}
+
+function resetChatTheme() {
+  selectChatTheme("default");
+}
 
 
 
   (function() {
-    var sid = localStorage.getItem("zonex_chat_theme_id");
-    if (sid === "custom") applyThemeStylesToChat(localStorage.getItem("zonex_custom_bg"), localStorage.getItem("zonex_custom_mine"));
-    else if (sid && sid !== "default") { var t = chatThemePresets.find(function(x) { return x.id === sid; }); if (t) applyThemeStylesToChat(t.bg, t.mine); }
-  })();
+  var gid = localStorage.getItem("zonex_group_theme_id");
+  if (gid === "custom") {
+    applyGroupThemeStyles(localStorage.getItem("zonex_group_custom_bg"), localStorage.getItem("zonex_group_custom_mine"));
+  } else if (gid && gid !== "default") {
+    var t = chatThemePresets.find(function(x) { return x.id === gid; });
+    if (t) applyGroupThemeStyles(t.bg, t.mine);
+  }
+})();
+
 
   function toggleFunTray() { var t = document.getElementById("room-fun-tray"); if (t) t.classList.toggle("active"); }
 
@@ -3948,6 +3979,2203 @@
     if (m1) m1.style.display = "none";
     if (m2) m2.style.display = "none";
   });
+// === SAFETY SHIELD PART 1-A: 500+ HALF-CUT, MISSPELLING & FULL ABUSE ROOTS (PART A) ===
+window.ZONEX_ABUSE_ROOTS = [
+  // 1. आधे-अधूरे और कटे हुए शब्द (Half-Cut / Truncated Stems)
+  "madharcho", "madarcho", "madercho", "maadarcho", "madrcho", "madarch", "madharch",
+  "bahencho", "bhencho", "behencho", "behncho", "bhncho", "behanch", "bhench", "bahench",
+  "bhosdik", "bhosdi", "bhosd", "bhosad", "bhosda", "bsdk", "bsd", "bhos",
+  "chutiy", "chuti", "chut", "choot", "chutmar", "chutiyap", "chuta", "choota",
+  "gand", "gaand", "gandmar", "gandfa", "gandmas", "gandu", "gaandu",
+  "laud", "lawd", "lod", "lund", "lavd", "lull", "land", "lauda", "lawda", "loda",
+  "rand", "randi", "randw", "randib", "china", "chinal", "chinaal", "gasht", "gashti",
+  "haram", "harami", "haramk", "haramz", "kamin", "kamina", "kamine", "kameen",
+  "chod", "chud", "chuda", "chodn", "chudw", "chodu", "chodum", "chudak",
+  "jhant", "jhaant", "jhat", "jhatu", "jhantu", "tatt", "tatti", "mutth", "muth",
+  "bhadw", "bhadwa", "bhadwe", "bhadva", "dalal", "dalla", "kanja", "kanjar",
+  "thark", "tharki", "hawas", "hawasi", "nang", "nangi", "nanga", "nud", "nude",
+  "fuck", "fuk", "fck", "fk", "motherf", "mofo", "bitch", "bich", "bch",
+  "bastar", "bastard", "asshol", "ashole", "slut", "whor", "whore", "dick", "dik",
+  "cock", "cok", "puss", "pussy", "boob", "chuch", "chuchi", "mamm", "mamme",
+
+  // 2. शॉर्ट-फॉर्म्स और कोडेड गालियाँ (Short Forms & Abbreviations)
+  "mc", "bc", "bkl", "mkc", "bkb", "bsdk", "tmkc", "tmkb", "pkmkb", "ckmkm", "bkmkb",
+  "lkb", "mkb", "bkc", "mcbc", "bcmc", "klpd", "lkg", "mkg", "bkg", "tmk", "bmk",
+  "mlbahencho", "mlbc", "mlmc", "terimc", "teribc", "terimkc", "teribkl", "teribsdk",
+  "abemc", "abebc", "abebsdk", "abebkl", "chalmc", "chalbc", "hatmc", "hatbc",
+  "nikalmc", "nikalbc", "bhagmc", "bhagbc", "oyemc", "oyebc", "sunmc", "sunbc",
+
+  // 3. Madarchod / Madharchod के सभी संभावित रूप (All Variations)
+  "madarchod", "madharchod", "maderchod", "madherchod", "maadarchod", "maadharchod",
+  "madarchot", "madharchot", "madarchud", "madharchud", "madrchod", "madhrchod",
+  "madarchoddd", "madharchoddd", "madarchode", "madharchode", "madarchodi",
+  "madarchodo", "madarchodon", "madarchoda", "madharchoda", "madarchodwa",
+  "madarchodna", "madarchodni", "maderchot", "maderchud", "madirchod", "madurchod",
+  "madarchood", "madharchood", "maddarchod", "maddharchod", "madarchodsale",
+
+  // 4. Behenchod / Bahenchod के सभी संभावित रूप (All Variations)
+  "behenchod", "bahenchod", "bhenchod", "behnchod", "bhnchod", "behanchod", "bahanchod",
+  "bhenchot", "bahenchot", "behenchot", "bhenchud", "bahenchud", "behenchud",
+  "bhenchode", "bahenchode", "behenchode", "bhenchodi", "bahenchodi", "bhenchodon",
+  "bhenchodwa", "bahenchodwa", "bhenchood", "bahenchood", "bhenchodsale", "behen ke",
+  "bhen ke lode", "bahen ke lode", "behen ke takke", "bhen ke takke", "bhen ki",
+  "bahen ki", "behen ki", "bhenki", "bahenki", "behenki", "bhen ka", "bahen ka",
+
+  // 5. Bhosdike / Bhosda के सभी संभावित रूप (All Variations)
+  "bhosdike", "bhosadike", "bhosdikay", "bhosdik", "bhosdi", "bhosda", "bhosada",
+  "bhosad", "bhosadi", "bhosdiwala", "bhosdiwale", "bhosdiwali", "bhosdiwalo",
+  "bhosadpappu", "bhosadchod", "bhosadchut", "bhosadgand", "bhosadlund",
+  "bhosdi ke", "bhosadi ke", "bhosdi ka", "bhosadi ka", "bhosdi ki", "bhosadi ki",
+  "bhosdina", "bhosdine", "bhosdikee", "bhosdikiii", "bhosadikee", "bhosdaaa",
+
+  // 6. Chutiya / Chut के सभी संभावित रूप (All Variations)
+  "chutiya", "chutiye", "chutiyo", "chutiyon", "chutiyaa", "chutiyee", "chutiyapa",
+  "chutiyapanti", "chutiyagiri", "chutiyaap", "chutmarike", "chutmarika", "chutmariki",
+  "chutad", "chootad", "chutkhor", "chutpaglu", "chutwa", "chutni", "chutke",
+  "chootiya", "chootiye", "chootiyapa", "chut", "choot", "chutt", "choott",
+  "chut ke", "choot ke", "chut ka", "choot ka", "chut ki", "choot ki", "chutiyap",
+  "chutiyasal", "chutiyasaala", "chutiyakutta", "chutiyagandu", "chutiyabkl"
+];
+// === SAFETY SHIELD PART 1-B: MORE 250+ ABUSE ROOTS & VARIATIONS ===
+window.ZONEX_ABUSE_ROOTS.push(
+  // 7. Gandu / Gaand के सभी संभावित रूप
+  "gandu", "gaandu", "gandoo", "gaandoo", "ganduu", "gaanduu", "gandwe", "gaandwe",
+  "gandwa", "gaandwa", "gandmara", "gaandmara", "gandmari", "gandmaru", "gandfat",
+  "gaandfat", "gandfati", "gandphati", "gandfaad", "gaandfaad", "gandmasti",
+  "gandugiri", "gandchatu", "gandchatai", "gand", "gaand", "gandd", "gaandd",
+  "teri gand", "terigand", "teri gaand", "terigaand", "gand me", "gaand me",
+  "gand mein", "gaand mein", "gand ka", "gaand ka", "gand ke", "gaand ke",
+
+  // 8. Lauda / Lund के सभी संभावित रूप
+  "lauda", "lawda", "loda", "lund", "lavda", "laude", "lawde", "lode", "lavde",
+  "laudu", "lawdu", "lodu", "lavdu", "laudaa", "lawdaa", "lodaa", "lundd",
+  "lulli", "luli", "land", "lundure", "lundfakir", "lundbaaz", "laudebaaz",
+  "lundtopi", "topibaaz", "lundchoos", "laudachoos", "lundchatai", "laudachatai",
+  "lund ka", "laude ka", "lode ka", "lund ke", "laude ke", "lode ke", "lund ki",
+  "lauda le", "loda le", "lund le", "lauda kha", "loda kha", "lund kha",
+
+  // 9. Randi / Gashti / Chinal के सभी संभावित रूप
+  "randi", "rand", "randwa", "randwe", "randibaaz", "randibaz", "randikhana",
+  "randipana", "randi rona", "randirona", "randiya", "randiyan", "randiyon",
+  "randi ki", "randi ka", "randi ke", "randii", "randiii", "randwaa",
+  "chinaal", "chinal", "chinaali", "chinali", "gashti", "gasti", "gashtiya",
+  "kasbi", "tawaif", "kothewali", "bazaaru", "bazari", "dhandhewali", "callgirl",
+
+  // 10. Chod / Chudai के सभी संभावित रूप
+  "chod", "chudai", "chodna", "chudwa", "chud", "chodne", "chodu", "chodumal",
+  "chodampatti", "chudakkad", "chudwayi", "chudwana", "chodunga", "chodungi",
+  "chodega", "chodenge", "maachud", "behenchud", "baapchod", "betichod", "bhaichod",
+  "maachod", "machod", "chacha chod", "maa chod", "behen chod", "chodne wala",
+  "chudne wali", "chudai khana", "chudakkad", "chodubhagat", "choduram",
+
+  // 11. Parivar / Maa-Baap par Galiyan
+  "teri ma", "terima", "teri maa", "terimaa", "teri behen", "teribehen",
+  "teri bahen", "teribahen", "maa ki", "maaki", "maa ka", "maaka", "maa ke",
+  "bap ka", "baap ka", "baap ki", "baap ke", "teri aisi ki taisi", "teri maa ki",
+  "teri maa ka", "teri maa ke", "teri behen ki", "teri behen ka", "teri behen ke",
+  "suar ki aulad", "kutte ki aulad", "haram ki aulad", "najaayaz aulad",
+  "ullu ka pattha", "kamine ki aulad", "bhadwe ki aulad", "randi ki aulad",
+
+  // 12. Harami / Kutta / Kameena / Bhadwa / Jhant
+  "harami", "haramkhor", "haramzada", "haramzadi", "haramipan", "haramipana",
+  "haramzade", "haramzado", "haramii", "suar", "suwar", "kutte", "kutta",
+  "kutti", "kutiya", "kuttey", "kaminey", "kameena", "kameeni", "kamina", "kamine",
+  "saala", "sala", "saale", "sale", "saali", "sali", "saalon", "hijra", "hijda",
+  "chakka", "meetha", "gud", "jhant", "jhaant", "jhantu", "jhatu", "jhantoo",
+  "jhaantu", "jhant ke baal", "jhaant ke baal", "jhantbarabar", "tatti", "tatte",
+  "tatta", "mutth", "muth", "mutthal", "muthi", "muthbaaz", "hilana", "hila le",
+  "bhadwa", "bhadwe", "bhadva", "bhadwi", "bhadwo", "dalal", "dalla", "pimp",
+  "bhadwagiri", "bhadwapan", "kanjar", "kanjri", "khota", "khoti", "gadha",
+  "gadhe", "nalayak", "ghatiya", "neech", "kameen", "tharki", "hawas", "hawasi",
+  "besharam", "behaya", "badtameez", "badchalan", "awara", "lafanga", "chhapri",
+
+  // 13. English & Hinglish Sexual / Explicit Terms
+  "nangi", "nanga", "nude", "nudes", "sex", "sexy", "xxx", "porn", "porno",
+  "boobs", "boob", "chuchi", "chuchiyan", "mamme", "nipple", "nipples",
+  "pussy", "pussies", "dick", "dicks", "cock", "cocks", "penis", "vagina",
+  "cum", "cumming", "sperm", "fuck", "fucker", "fucking", "fucked", "fuk",
+  "fck", "fk", "motherfucker", "mf", "mofo", "bitch", "bitches", "bitching",
+  "bastard", "bastards", "asshole", "assholes", "ass", "arse", "slut", "sluts",
+  "whore", "whores", "jerk", "jerkoff", "dickhead", "cocksucker", "son of a bitch",
+  "sob", "suck", "sucking", "blowjob", "bj", "handjob", "hj", "rimjob",
+  "boobjob", "tit", "tits", "titties", "horny", "erotic", "orgasm", "masturbate",
+  "masturbation", "dildo", "vibrator", "anal", "oral", "threesome", "gangbang",
+  "incest", "rape", "rapist", "molest", "bobs", "vagene", "send nudes",
+  "nangi photo", "nangi pic", "nude pic", "hot girl", "escort", "paid fun",
+  "cam sex", "video call sex", "vc sex", "chat sex", "sex chat", "dirty talk"
+);
+
+// === SAFETY SHIELD PART 1-C: 300+ EXTRA REGIONAL SLANG, COMBO ABUSE & EVASION WORDS ===
+window.ZONEX_ABUSE_ROOTS.push(
+  // 14. डबल और ट्रिपल कॉम्बो गालियाँ (Combo & Joined Abuse)
+  "mcbc", "bcmc", "mcbkl", "bcbkl", "bsdkmc", "bsdkbc", "ganduchutiya", "chutiyagandu",
+  "madarchodbc", "bhenchodmc", "randibaz", "randibaj", "chutiyabaz", "gandubaz",
+  "laudabaz", "bhosdikemc", "bhosdikebc", "haramim", "kuttamc", "suarmc",
+  "terimaaki", "teribhenki", "terimaaka", "teribhenka", "maakichut", "bhenkichut",
+  "maakabhosda", "bhenkabhosda", "maakalund", "bhenkalund", "baapkalund",
+  "teri maa ki chut", "teri behen ki chut", "teri maa ka bhosda", "teri behen ka bhosda",
+  "maa ki aankh", "bhen ki aankh", "maa ki choot", "behen ki choot", "gaand mara",
+  "gaand marwa", "gand marwa", "gand mar", "gaand mar", "apni maa", "apni behen",
+
+  // 15. क्षेत्रीय स्लैंग (Haryanvi, Bhojpuri, Punjabi, Desi Slang)
+  "bura", "bur", "buri", "buriya", "chootar", "chutar", "chuttar", "ghasti", "gasti",
+  "kanjar", "kanjri", "kanjra", "khota", "khoti", "khoteya", "fuddi", "fudi", "phuddi",
+  "phudi", "fuddu", "phuddu", "lun", "lunn", "lora", "loru", "ganduu", "bund", "boond",
+  "bundmara", "bundmar", "chole", "tattey", "tatta", "khassi", "hijda", "chhakka",
+  "chakke", "meethe", "gudwa", "gandwa", "bhadva", "bhadwe", "dalla", "dalle",
+  "randwa", "randwe", "chinaal", "chinal", "chhinal", "kutiya", "kuttiya", "suwar",
+  "suar", "gadha", "gadhe", "gadhi", "ullu", "bewakoof", "nalayak", "kamzor",
+  "chhapri", "chapri", "lafanga", "lafange", "awara", "gunda", "gunde", "badmash",
+  "haramkhor", "haramkhore", "haramjada", "haramjadi", "najaayaz", "najayaz",
+  "baba ji ka thullu", "ullu ka patha", "kaminey", "kameeney", "saale", "saaley",
+
+  // 16. चालाक और छिपे हुए शब्द (Disguised, Slang & Short Stems)
+  "madrchd", "bhnchd", "chtya", "chtiya", "gndu", "gnd", "lnd", "lwda", "loda",
+  "rndi", "bhdwa", "bhsdk", "bhsdi", "bhsda", "hr人脸", "hrami", "ktta", "swar",
+  "chodampatti", "chudampatti", "chodubhagat", "chutiyap", "chutiyagiri", "gandugiri",
+  "gandmasti", "lundfakir", "lundbaaz", "laudebaaz", "chutmarike", "chutmarika",
+  "bhosadpappu", "bhosadchod", "bhosadchut", "bhosadgand", "bhosadlund",
+  "madarchodna", "madarchodni", "bhenchodna", "bhenchodni", "chutkhor", "chutpaglu",
+
+  // 17. एडल्ट, अश्लील और फ्लर्टिंग स्पैम शब्द (Adult & Explicit Spam)
+  "nangi", "nanga", "nange", "nude", "nudes", "nudity", "sex", "sexy", "sexx", "sexxx",
+  "xxx", "xxxx", "porn", "porno", "pornhub", "xvideos", "xnxx", "brazzers",
+  "boobs", "boob", "boobies", "chuchi", "chuchiyan", "mamme", "mammey", "nipple",
+  "nipples", "pussy", "pussies", "dick", "dicks", "dickpic", "cock", "cocks",
+  "penis", "vagina", "cum", "cumming", "cumshot", "sperm", "semen", "ejaculate",
+  "fuck", "fucker", "fucking", "fucked", "fuk", "fck", "fk", "fukk", "fuuck",
+  "motherfucker", "mf", "mofo", "bitch", "bitches", "bitching", "btch", "biatch",
+  "bastard", "bastards", "bstrd", "asshole", "assholes", "ass", "arse", "slut",
+  "sluts", "whore", "whores", "jerk", "jerkoff", "dickhead", "cocksucker",
+  "son of a bitch", "sob", "suck", "sucking", "sucker", "blowjob", "bj",
+  "handjob", "hj", "rimjob", "boobjob", "tit", "tits", "titties", "horny",
+  "erotic", "erotica", "orgasm", "masturbate", "masturbation", "dildo", "vibrator",
+  "anal", "oral", "threesome", "gangbang", "incest", "rape", "rapist", "molest",
+  "molestation", "pedophile", "pedo", "bobs", "vagene", "send nudes", "send pic",
+  "nangi photo", "nangi pic", "nude pic", "nude photo", "hot girl", "hot girls",
+  "call girl", "escort", "escorts", "paid fun", "paid service", "paid vc",
+  "cam sex", "video call sex", "vc sex", "chat sex", "sex chat", "dirty talk",
+  "dirty chat", "night fun", "adult chat", "18+ chat", "onlyfans", "sugar daddy",
+  "sugar baby", "one night stand", "ons", "hookup", "fwb", "friends with benefits"
+);
+
+
+// === SAFETY SHIELD PART 2: ENGINE, 1-MIN LIVE COUNTDOWN TIMER & NUMBER DICTIONARY ===
+window.ZONEX_SAFE = (function() {
+  const roots = window.ZONEX_ABUSE_ROOTS || [];
+  const regexList = roots.map(function(word) {
+    const clean = word.replace(/\s+/g, "");
+    const pattern = clean.split("").map(function(ch) {
+      return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "+[\\s._\\-*@#~$%^&()]*";
+    }).join("");
+    if (clean.length <= 3) {
+      return new RegExp("(^|[^a-zA-Z0-9])" + pattern + "(?=$|[^a-zA-Z0-9])", "gi");
+    }
+    return new RegExp(pattern, "gi");
+  });
+
+  function normalizeLeet(str) {
+    return str
+      .replace(/@/g, "a").replace(/4/g, "a").replace(/0/g, "o")
+      .replace(/1/g, "i").replace(/!/g, "i").replace(/3/g, "e")
+      .replace(/\$/g, "s").replace(/5/g, "s").replace(/7/g, "t")
+      .replace(/#/g, "h").replace(/8/g, "b");
+  }
+
+  const wordDigits = {
+    "zero": "0", "shunya": "0", "sunya": "0", "o": "0", "oh": "0",
+    "one": "1", "ek": "1", "ik": "1", "ikk": "1", "van": "1",
+    "two": "2", "do": "2", "to": "2", "too": "2", "tu": "2",
+    "three": "3", "teen": "3", "tin": "3", "tree": "3",
+    "four": "4", "char": "4", "chaar": "4", "for": "4",
+    "five": "5", "paanch": "5", "panch": "5", "fivee": "5",
+    "six": "6", "chhe": "6", "che": "6", "chah": "6", "sixx": "6",
+    "seven": "7", "saat": "7", "sat": "7", "sevan": "7",
+    "eight": "8", "aath": "8", "ath": "8", "ate": "8",
+    "nine": "9", "nau": "9", "no": "9", "nain": "9", "ninee": "9"
+  };
+
+  let strikes = 0;
+  let mutedUntil = Number(localStorage.getItem("zonex_auto_mute_until") || 0);
+  let timerInterval = null;
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    function tick() {
+      const now = Date.now();
+      const rInp = document.getElementById("message-input");
+      const rBtn = document.getElementById("send-btn");
+      const dInp = document.getElementById("dm-message-input");
+      const dBtn = document.getElementById("dm-send-btn");
+
+      if (mutedUntil > now) {
+        const sec = Math.ceil((mutedUntil - now) / 1000);
+        const msg = "Muted! Type after " + sec + "s...";
+        if (rInp) { rInp.disabled = true; rInp.placeholder = msg; }
+        if (rBtn) { rBtn.disabled = true; rBtn.style.opacity = "0.5"; }
+        if (dInp) { dInp.disabled = true; dInp.placeholder = msg; }
+        if (dBtn) { dBtn.disabled = true; dBtn.style.opacity = "0.5"; }
+      } else {
+        clearInterval(timerInterval);
+        localStorage.removeItem("zonex_auto_mute_until");
+        if (rInp) { rInp.disabled = false; rInp.placeholder = "Type your message..."; }
+        if (rBtn) { rBtn.disabled = false; rBtn.style.opacity = "1"; }
+        if (dInp) { dInp.disabled = false; dInp.placeholder = "Type a message..."; }
+        if (dBtn) { dBtn.disabled = false; dBtn.style.opacity = "1"; }
+      }
+    }
+    tick();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  if (mutedUntil > Date.now()) setTimeout(startTimer, 500);
+
+  function addStrike(reason, autoMuteNow) {
+    strikes++;
+    if (strikes >= 3 || autoMuteNow) {
+      mutedUntil = Date.now() + 60 * 1000;
+      localStorage.setItem("zonex_auto_mute_until", String(mutedUntil));
+      strikes = 0;
+      startTimer();
+      alert("🔇 AUTO-MUTED FOR 1 MINUTE!\n" + reason + "\nWait 60 seconds to type again.");
+    } else {
+      alert(reason + "\n⚠️ Warning (" + strikes + "/3): 3 warnings = 1 minute mute!");
+    }
+  }
+
+  return {
+    regexList: regexList,
+    normalizeLeet: normalizeLeet,
+    wordDigits: wordDigits,
+    getMutedUntil: function() { return mutedUntil; },
+    addStrike: addStrike
+  };
+})();
+// === SAFETY SHIELD PART 3: CHAT & DM HOOKS + SPLIT NUMBER BLOCKER + USER SEARCH ===
+(function() {
+  const safe = window.ZONEX_SAFE;
+  if (!safe) return;
+
+  let lastMsgTime = 0;
+  let lastMsgText = "";
+  let digitBuffer = "";
+  let lastDigitTime = 0;
+
+  function checkMessageSafety(rawText, isDm) {
+    if (rawText.startsWith("[GIF]")) return { allowed: true, text: rawText };
+    if (typeof currentUser !== "undefined" && currentUser.isAdmin) {
+      return { allowed: true, text: rawText };
+    }
+
+    const now = Date.now();
+    if (safe.getMutedUntil() > now) {
+      const sec = Math.ceil((safe.getMutedUntil() - now) / 1000);
+      alert("🔇 You are muted! Please wait " + sec + " seconds before typing.");
+      return { allowed: false };
+    }
+
+    // 1. एंटी-फ़्लड और रिपीट चेक (पब्लिक रूम में)
+    if (!isDm) {
+      if (now - lastMsgTime < 1800) {
+        alert("⏳ Too fast! Please wait 2 seconds between messages.");
+        return { allowed: false };
+      }
+      if (rawText.toLowerCase() === lastMsgText.toLowerCase() && rawText.length > 3) {
+        alert("⚠️ Please do not repeat the exact same message!");
+        return { allowed: false };
+      }
+    }
+
+    // 2. लिंक और सोशल ID प्रमोशन ब्लॉकर (पब्लिक रूम में)
+    if (!isDm) {
+      const linkRx = /(https?:\/\/|www\.|[a-zA-Z0-9-]+\.(com|in|net|org|xyz|online|site|me|io|co|app|link|tk|ml|ga|cf|gq|live|fun|club|store|shop|info|biz|pro|vip)|t\.me\/|wa\.me\/|chat\.whatsapp|telegram\.me|bit\.ly|tinyurl|insta\s*id|instagram\s*id|snap\s*id|snapchat\s*id|tg\s*id|telegram\s*id|whatsapp\s*no|whatsapp\s*number|call\s*me\s*at|dm\s*for\s*paid)/i;
+      if (linkRx.test(rawText) && !rawText.toLowerCase().includes("https://onrender.com")) {
+        safe.addStrike("🚫 External links & social promotions are not allowed in public rooms!", false);
+        return { allowed: false };
+      }
+    }
+
+    // 3. चालाक मोबाइल नंबर फ़िल्टर (3-Part Split + Hindi/English Words)
+    let normDigits = rawText
+      .toLowerCase()
+      .split(/[\s,._\-/\\|()]+/)
+      .map(function(t) { return safe.wordDigits[t] !== undefined ? safe.wordDigits[t] : t; })
+      .join("");
+    let digits = normDigits.replace(/[^0-9]/g, "");
+
+    if (now - lastDigitTime < 45000 && digitBuffer.length > 0 && digits.length > 0) {
+      const combined = digitBuffer + digits;
+      if (combined.length >= 10 && /[6-9][0-9]{9}/.test(combined)) {
+        digitBuffer = "";
+        safe.addStrike("🛡️ Sharing mobile numbers in multiple parts is strictly blocked!", false);
+        return { allowed: false };
+      }
+    }
+
+    if (digits.length >= 10 || (digits.length >= 8 && /^[6-9]/.test(digits))) {
+      digitBuffer = "";
+      safe.addStrike("🛡️ Sharing phone numbers is blocked for user privacy!", false);
+      return { allowed: false };
+    }
+
+    if (digits.length >= 3 && digits.length < 10) {
+      digitBuffer = (now - lastDigitTime < 45000 ? digitBuffer : "") + digits;
+      lastDigitTime = now;
+    } else if (digits.length === 0 && rawText.length > 12) {
+      digitBuffer = "";
+    }
+
+    // 4. गाली-गलौज फ़िल्टर (3,000+ Variations + Leet-Speak)
+    let cleaned = rawText;
+    let foundAbuse = false;
+
+    safe.regexList.forEach(function(rx) {
+      if (rx.test(cleaned)) {
+        foundAbuse = true;
+        cleaned = cleaned.replace(rx, function(m) {
+          const lead = m.match(/^[^a-zA-Z0-9]+/);
+          return (lead ? lead[0] : "") + "***";
+        });
+      }
+    });
+
+    if (!foundAbuse) {
+      const leet = safe.normalizeLeet(cleaned);
+      safe.regexList.forEach(function(rx) {
+        if (rx.test(leet)) foundAbuse = true;
+      });
+      if (foundAbuse) {
+        safe.addStrike("🚫 Disguised abusive language is not allowed!", false);
+        return { allowed: false };
+      }
+    }
+
+    if (foundAbuse) {
+      safe.addStrike("🚫 Abusive language was censored (***)!", false);
+    }
+
+    if (!isDm) {
+      lastMsgTime = now;
+      lastMsgText = rawText;
+    }
+    return { allowed: true, text: cleaned };
+  }
+
+  // Group Chat Hook
+  if (typeof sendMessage === "function") {
+    const _origSend = sendMessage;
+    window.sendMessage = function(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById("message-input");
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) return;
+      const res = checkMessageSafety(val, false);
+      if (!res.allowed) return;
+      inp.value = res.text;
+      _origSend(e);
+    };
+  }
+
+  // Private DM Hook
+  if (typeof sendPrivateMessage === "function") {
+    const _origDm = sendPrivateMessage;
+    window.sendPrivateMessage = function(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById("dm-message-input");
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) return;
+      const res = checkMessageSafety(val, true);
+      if (!res.allowed) return;
+      inp.value = res.text;
+      _origDm(e);
+    };
+  }
+
+  // Active Users Search Bar Hook
+  if (typeof renderActiveUsersList === "function") {
+    const _origUsers = renderActiveUsersList;
+    window.renderActiveUsersList = function() {
+      _origUsers();
+      const listEl = document.getElementById("active-users-list");
+      if (!listEl || listEl.children.length === 0) return;
+      const box = document.createElement("input");
+      box.type = "text";
+      box.placeholder = "🔍 Search user by name...";
+      box.style.cssText = "width:100%; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:13px; margin-bottom:8px; outline:none;";
+      box.oninput = function() {
+        const q = this.value.toLowerCase().trim();
+        listEl.querySelectorAll(".user-list-item").forEach(function(item) {
+          item.style.display = item.innerText.toLowerCase().includes(q) ? "flex" : "none";
+        });
+      };
+      listEl.insertBefore(box, listEl.firstChild);
+    };
+  }
+})();
+// === USER ACCOUNT & SETTINGS POPUP (PART 1: UI MODAL & HEADER BUTTON) ===
+(function() {
+  // 1. लॉबी हेडर में यूज़र के नाम/अवतार को क्लिक करने योग्य बनाना
+    function attachProfileTrigger() {
+    const hAvatar = document.getElementById("header-avatar");
+    const hName = document.getElementById("header-username");
+
+    if (hAvatar && !hAvatar.dataset.profileBound) {
+      hAvatar.dataset.profileBound = "1";
+      hAvatar.style.cssText += ";cursor:pointer; border:2px solid #fbbf24;";
+      hAvatar.onclick = openUserAccountModal;
+    }
+
+    if (hName && !document.getElementById("header-prof-pill")) {
+      const pill = document.createElement("span");
+      pill.id = "header-prof-pill";
+      pill.innerText = "⚙️ Profile";
+      pill.style.cssText = "background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; margin-left:6px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.25); white-space:nowrap;";
+      pill.onclick = openUserAccountModal;
+      hName.appendChild(pill);
+    }
+  }
+  setInterval(attachProfileTrigger, 1000);
+
+  // 3. प्राइवेट अकाउंट और सेटिंग्स पॉपअप का HTML बनाना
+  if (!document.getElementById("user-account-modal")) {
+    const modalDiv = document.createElement("div");
+    modalDiv.id = "user-account-modal";
+    modalDiv.className = "modal-overlay center-modal";
+    modalDiv.style.zIndex = "960";
+    modalDiv.onclick = function(e) { if (e.target.id === "user-account-modal") closeModal("user-account-modal"); };
+
+    modalDiv.innerHTML = `
+      <div class="warning-card" style="max-width:370px; padding:18px; border:2px solid var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:17px; color:var(--primary);">👤 My Account & Settings</h3>
+          <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeModal('user-account-modal')">✖</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px; background:rgba(15,118,110,0.08); padding:12px; border-radius:14px; margin-bottom:12px;">
+          <div id="acc-avatar-preview" onclick="cycleAccountAvatar()" title="Tap to change avatar" style="font-size:36px; background:#fff; width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2.5px solid var(--accent); cursor:pointer; flex-shrink:0;">😎</div>
+          <div style="min-width:0; flex:1;">
+            <div id="acc-username-display" style="font-weight:800; font-size:15px; color:#1e293b;">User</div>
+            <div id="acc-badge-type" style="font-size:11px; font-weight:700; color:var(--primary); margin-top:2px;">Guest Account</div>
+            <div style="font-size:10px; color:#64748b; margin-top:2px;">👆 Tap avatar icon to switch</div>
+          </div>
+        </div>
+
+        <label style="font-size:12px; font-weight:700; color:#334155;">🎭 Current Mood / Status</label>
+        <select id="acc-mood-select" style="width:100%; padding:9px; border-radius:10px; border:1.5px solid #cbd5e1; margin:4px 0 10px 0; font-size:13px;">
+          <option value="😎 Chilling & Vibing">😎 Chilling & Vibing</option>
+          <option value="💬 Ready to Chat">💬 Ready to Chat</option>
+          <option value="💖 Feeling Romantic">💖 Feeling Romantic</option>
+          <option value="🦉 Night Owl Mode">🦉 Night Owl Mode</option>
+          <option value="🎵 Listening to Music">🎵 Listening to Music</option>
+          <option value="🔥 Busy / Do Not Disturb">🔥 Busy / Do Not Disturb</option>
+        </select>
+
+        <label style="font-size:12px; font-weight:700; color:#334155;">✍️ Short Bio (Max 80 chars)</label>
+        <input type="text" id="acc-bio-input" maxlength="80" placeholder="Write something cool about yourself..." style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #cbd5e1; margin:4px 0 12px 0; font-size:13px;" />
+
+        <div style="background:rgba(148,163,184,0.12); padding:10px 12px; border-radius:12px; display:flex; flex-direction:column; gap:9px; margin-bottom:14px; font-size:12.5px;">
+          <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+            <span>📩 <b>Allow Private DMs</b></span>
+            <input type="checkbox" id="acc-allow-dm" checked style="width:17px; height:17px; accent-color:var(--primary);" />
+          </label>
+          <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+            <span>🔔 <b>Notification Sound</b></span>
+            <input type="checkbox" id="acc-sound-toggle" checked style="width:17px; height:17px; accent-color:var(--primary);" />
+          </label>
+          <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+            <span>🌙 <b>Dark Mode Theme</b></span>
+            <input type="checkbox" id="acc-dark-toggle" style="width:17px; height:17px; accent-color:var(--primary);" />
+          </label>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:#ef4444; width:35%; margin-top:0; font-size:13px;" onclick="closeModal('user-account-modal'); logout();">Logout</button>
+          <button type="button" class="btn-primary" style="width:65%; margin-top:0; font-size:14px;" onclick="saveUserAccountSettings()">💾 Save Settings</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modalDiv);
+  }
+})();
+// === USER ACCOUNT & SETTINGS POPUP (PART 2: LOGIC, SAVE & DM PRIVACY) ===
+function openUserAccountModal() {
+  if (!currentUser || !currentUser.name) return;
+  document.getElementById("acc-avatar-preview").innerText = currentUser.avatar;
+  document.getElementById("acc-username-display").innerText = currentUser.name;
+  document.getElementById("acc-badge-type").innerText = currentUser.isAdmin
+    ? "👑 Official Admin"
+    : (currentUser.isReserved ? "🔒 Permanent Reserved ID" : "😎 Guest Account");
+
+  document.getElementById("acc-mood-select").value = localStorage.getItem("zonex_user_mood") || "😎 Chilling & Vibing";
+  document.getElementById("acc-bio-input").value = localStorage.getItem("zonex_user_bio") || "";
+  document.getElementById("acc-allow-dm").checked = localStorage.getItem("zonex_allow_dm") !== "false";
+  document.getElementById("acc-sound-toggle").checked = !isSoundMuted;
+  document.getElementById("acc-dark-toggle").checked = document.body.classList.contains("dark-mode");
+
+  document.getElementById("user-account-modal").classList.add("active");
+}
+
+function cycleAccountAvatar() {
+  const idx = avatars.indexOf(currentUser.avatar);
+  const nextAvatar = avatars[(idx + 1) % avatars.length];
+  currentUser.avatar = nextAvatar;
+  document.getElementById("acc-avatar-preview").innerText = nextAvatar;
+}
+
+function saveUserAccountSettings() {
+  const mood = document.getElementById("acc-mood-select").value;
+  let bio = document.getElementById("acc-bio-input").value.trim();
+  const allowDm = document.getElementById("acc-allow-dm").checked;
+  const wantSound = document.getElementById("acc-sound-toggle").checked;
+  const wantDark = document.getElementById("acc-dark-toggle").checked;
+
+  // बायो में गाली या नंबर फ़िल्टर चेक
+  if (bio && window.ZONEX_SAFE) {
+    if (window.ZONEX_SAFE.regexList.some(function(rx) { return rx.test(bio) || rx.test(window.ZONEX_SAFE.normalizeLeet(bio)); })) {
+      return alert("🚫 Please keep your bio clean without offensive words!");
+    }
+    if (bio.replace(/[^0-9]/g, "").length >= 8) {
+      return alert("🛡️ Phone numbers are not allowed in Bio!");
+    }
+  }
+
+  localStorage.setItem("zonex_user_mood", mood);
+  localStorage.setItem("zonex_user_bio", bio);
+  localStorage.setItem("zonex_allow_dm", String(allowDm));
+
+  // हेडर में अवतार और बायो/मूड अपडेट करें
+  const hAvatar = document.getElementById("header-avatar");
+  if (hAvatar) hAvatar.innerText = currentUser.avatar;
+
+  const bioLine = document.getElementById("header-user-bio-line");
+  if (bioLine) bioLine.innerText = bio ? (mood.split(" ")[0] + " " + bio) : mood;
+
+  // साउंड और डार्क मोड अपडेट करें
+  if (isSoundMuted === wantSound) toggleSoundMute();
+  if (document.body.classList.contains("dark-mode") !== wantDark) toggleDarkMode();
+
+  // लाइव रूम में नया अवतार सिंक करें
+  if (typeof syncPresence === "function") syncPresence(true);
+
+  closeModal("user-account-modal");
+  alert("✅ Profile & Settings Saved!");
+}
+
+// अगर यूज़र ने Allow Private DMs को OFF किया है तो आने वाले DM रोकें
+if (typeof handleIncomingDmInstant === "function") {
+  const _origIncomingDm = handleIncomingDmInstant;
+  window.handleIncomingDmInstant = function(msg) {
+    if (localStorage.getItem("zonex_allow_dm") === "false") return;
+    _origIncomingDm(msg);
+  };
+}
+// === PUBLIC MINI PROFILE CARD (PART A: LIVE BIO SYNC & POPUP UI) ===
+(function() {
+  // 1. syncPresence को अपग्रेड करें ताकि Bio, Mood और AllowDM लाइव नेटवर्क पर जाए
+  if (typeof syncPresence === "function") {
+    const _origSync = syncPresence;
+    window.syncPresence = async function(force) {
+      if (!currentUser.name || !presenceChannel || presenceChannel.state !== "joined") {
+        return _origSync(force);
+      }
+      const mood = localStorage.getItem("zonex_user_mood") || "😎 Chilling & Vibing";
+      const bio = localStorage.getItem("zonex_user_bio") || "";
+      const allowDm = localStorage.getItem("zonex_allow_dm") !== "false";
+
+      const payload = {
+        id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
+        isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
+        room: currentRoom || currentUser.currentRoom || "lobby",
+        blockedList: blockedDmUserIds,
+        mood: mood, bio: bio, allowDm: allowDm
+      };
+      const stateStr = JSON.stringify(payload);
+      if (!force && stateStr === lastTrackedState) return;
+      lastTrackedState = stateStr;
+      try { await presenceChannel.track(payload); } catch (e) { lastTrackedState = ""; }
+    };
+  }
+
+  // 2. दूसरे यूज़र की प्रोफ़ाइल दिखाने वाला सुंदर कार्ड बनाएं
+  if (!document.getElementById("public-user-profile-modal")) {
+    const pModal = document.createElement("div");
+    pModal.id = "public-user-profile-modal";
+    pModal.className = "modal-overlay center-modal";
+    pModal.style.zIndex = "970";
+    pModal.onclick = function(e) { if (e.target.id === "public-user-profile-modal") closeModal("public-user-profile-modal"); };
+
+    pModal.innerHTML = `
+      <div class="warning-card" style="max-width:340px; padding:20px; text-align:center; border:2.5px solid var(--primary); border-radius:20px;">
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeModal('public-user-profile-modal')">✖</button>
+        </div>
+        <div id="pub-prof-avatar" style="font-size:48px; width:76px; height:76px; margin:0 auto 8px auto; background:rgba(15,118,110,0.1); border:3px solid var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center;">😎</div>
+        <div id="pub-prof-name" style="font-size:18px; font-weight:800; color:#1e293b;">User</div>
+        <div id="pub-prof-role" style="font-size:11px; font-weight:700; color:var(--primary); margin:3px 0 8px 0;">Guest Member</div>
+        <div id="pub-prof-mood" style="display:inline-block; background:#fef3c7; color:#b45309; font-size:11.5px; font-weight:700; padding:4px 12px; border-radius:20px; margin-bottom:10px;">😎 Chilling & Vibing</div>
+        <div id="pub-prof-bio" style="background:rgba(148,163,184,0.14); padding:10px 12px; border-radius:12px; font-size:12.5px; color:#475569; font-style:italic; margin-bottom:16px; line-height:1.5;">No bio added yet.</div>
+        <div id="pub-prof-actions" style="display:flex; gap:8px;"></div>
+      </div>
+    `;
+    document.body.appendChild(pModal);
+  }
+})();
+// === PUBLIC MINI PROFILE CARD (PART B: OPEN LOGIC & TAP TRIGGERS) ===
+function openPublicUserProfile(userId, fallbackName, fallbackAvatar) {
+  if (!userId || userId === currentUser.id) {
+    if (typeof openUserAccountModal === "function") openUserAccountModal();
+    return;
+  }
+
+  // लाइव यूज़र लिस्ट या रूम हिस्ट्री से यूज़र का डेटा निकालें
+  const liveU = (allOnlineUsers || []).find(function(u) { return u.id === userId; });
+  const histU = (currentRoom && roomUserHistory[currentRoom]) ? roomUserHistory[currentRoom][userId] : null;
+  const u = liveU || histU || { id: userId, name: fallbackName || "User", avatar: fallbackAvatar || "😎" };
+
+  document.getElementById("pub-prof-avatar").innerText = u.avatar || fallbackAvatar || "😎";
+  document.getElementById("pub-prof-name").innerText = u.name || fallbackName || "User";
+  document.getElementById("pub-prof-role").innerHTML = u.isAdmin
+    ? "👑 Official Admin"
+    : (u.isReserved ? "🔒 Verified Reserved ID" : "😎 Guest Member") + (liveU ? " • <span style='color:#16a34a;'>● Online</span>" : " • ⚫ Offline");
+
+  document.getElementById("pub-prof-mood").innerText = u.mood || "😎 Chilling & Vibing";
+  document.getElementById("pub-prof-bio").innerText = (u.bio && u.bio.trim()) ? '"' + u.bio + '"' : "Hey there! I am using ZonexChat.";
+
+  const actionsEl = document.getElementById("pub-prof-actions");
+  const safeName = escapeHtml(u.name || fallbackName || "User").replace(/'/g, "&#39;");
+  const safeAvatar = u.avatar || fallbackAvatar || "😎";
+  const dmBlockedByUser = liveU && liveU.allowDm === false;
+
+  let btnsHtml = "";
+  if (currentRoom) {
+    btnsHtml += `<button type="button" class="btn-primary" style="background:#0f766e; margin-top:0; font-size:13px; width:45%;" onclick="closeModal('public-user-profile-modal'); mentionUserInRoom('${safeName}');">🏷️ @Tag</button>`;
+  }
+  if (dmBlockedByUser) {
+    btnsHtml += `<button type="button" class="btn-primary" disabled style="background:#94a3b8; margin-top:0; font-size:12px; width:${currentRoom ? '55%' : '100%'};">🚫 DMs Off</button>`;
+  } else {
+    btnsHtml += `<button type="button" class="btn-primary" style="margin-top:0; font-size:13px; width:${currentRoom ? '55%' : '100%'};" onclick="closeModal('public-user-profile-modal'); startPrivateChat('${u.id}', '${safeName}', '${safeAvatar}');">💬 Message</button>`;
+  }
+  actionsEl.innerHTML = btnsHtml;
+
+  document.getElementById("public-user-profile-modal").classList.add("active");
+}
+
+// Active Users लिस्ट में किसी के अवतार या नाम पर क्लिक करने पर उसका Bio कार्ड खोलें
+if (typeof renderActiveUsersList === "function") {
+  const _origUsersForProf = renderActiveUsersList;
+  window.renderActiveUsersList = function() {
+    _origUsersForProf();
+    const listEl = document.getElementById("active-users-list");
+    if (!listEl) return;
+    listEl.querySelectorAll(".user-list-item").forEach(function(item) {
+      const dmBtn = item.querySelector(".dm-btn");
+      const infoDiv = item.firstElementChild;
+      if (dmBtn && infoDiv) {
+        const onclickStr = dmBtn.getAttribute("onclick") || "";
+        const match = onclickStr.match(/startPrivateChat\('([^']+)',\s*'([^']+)',\s*'([^']+)'\)/);
+        if (match) {
+          infoDiv.style.cursor = "pointer";
+          infoDiv.title = "Tap to view Profile & Bio";
+          infoDiv.onclick = function() { openPublicUserProfile(match[1], match[2], match[3]); };
+        }
+      }
+    });
+  };
+}
+// === CHAT CONTROL STUDIO (PART 1: 10 DESIGNS + FONT SIZE UI) ===
+window.ZONEX_CHAT_DESIGNS = [
+  {
+    id: "default", name: "1. Classic Zonex", tag: "Default Clean",
+    css: ""
+  },
+  {
+    id: "snapchat", name: "2. 👻 Snapchat Bar", tag: "Left Line • No Box",
+    css: ".msg-bubble:not(.jumbo-bubble){background:transparent!important;box-shadow:none!important;border:none!important;border-left:3.5px solid #0ea5e9!important;border-radius:0!important;padding:3px 8px!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:transparent!important;border-left:none!important;border-right:3.5px solid #f43f5e!important;}"
+  },
+  {
+    id: "instagram", name: "3. 📸 Insta Gradient", tag: "Purple-Pink • Pill",
+    css: ".msg-bubble:not(.jumbo-bubble){border-radius:20px!important;padding:9px 14px!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)!important;color:#fff!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}"
+  },
+  {
+    id: "whatsapp", name: "4. 💬 WhatsApp Tail", tag: "Classic Corner Tail",
+    css: ".msg-bubble:not(.jumbo-bubble){border-radius:0 12px 12px 12px!important;box-shadow:0 1px 2px rgba(0,0,0,0.18)!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){border-radius:12px 0 12px 12px!important;}"
+  },
+  {
+    id: "imessage", name: "5. 🍏 iMessage Blue", tag: "Apple Smooth Curve",
+    css: ".msg-bubble:not(.jumbo-bubble){border-radius:18px 18px 18px 4px!important;background:#e5e5ea!important;color:#000!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){border-radius:18px 18px 4px 18px!important;background:#007aff!important;color:#fff!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time{color:#fff!important;}"
+  },
+  {
+    id: "neon", name: "6. ⚡ Cyber Neon", tag: "Glowing Border",
+    css: ".msg-bubble:not(.jumbo-bubble){background:#0f172a!important;color:#e2e8f0!important;border:1.5px solid #38bdf8!important;box-shadow:0 0 8px rgba(56,189,248,0.45)!important;}.msg-bubble:not(.jumbo-bubble) .msg-text{color:#f8fafc!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){border-color:#f472b6!important;box-shadow:0 0 8px rgba(244,114,182,0.5)!important;}"
+  },
+  {
+    id: "glass", name: "7. 🧊 Frosted Glass", tag: "Transparent Blur",
+    css: ".msg-bubble:not(.jumbo-bubble){background:rgba(255,255,255,0.45)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;border:1px solid rgba(255,255,255,0.65)!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:rgba(15,118,110,0.55)!important;color:#fff!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text{color:#fff!important;}"
+  },
+  {
+    id: "royal", name: "8. 👑 Royal Gold 3D", tag: "Luxury 3D Shadow",
+    css: ".msg-bubble:not(.jumbo-bubble){background:#1e1b4b!important;color:#fef3c7!important;border:1.5px solid #f59e0b!important;box-shadow:0 3px 0 #b45309!important;border-radius:14px!important;}.msg-bubble:not(.jumbo-bubble) .msg-text{color:#fef3c7!important;}"
+  },
+  {
+    id: "comic", name: "9. 💥 Retro Comic", tag: "Bold Ink Outline",
+    css: ".msg-bubble:not(.jumbo-bubble){background:#fef08a!important;color:#0f172a!important;border:2px solid #0f172a!important;box-shadow:3px 3px 0 #0f172a!important;border-radius:8px!important;}.msg-bubble:not(.jumbo-bubble) .msg-text{color:#0f172a!important;font-weight:700!important;}.msg-row.mine .msg-bubble:not(.jumbo-bubble){background:#bbf7d0!important;}"
+  },
+  {
+    id: "hacker", name: "10. 💻 Matrix Terminal", tag: "Monospace Green",
+    css: ".msg-bubble:not(.jumbo-bubble){background:#020617!important;border:1px solid #22c55e!important;border-radius:4px!important;font-family:monospace!important;}.msg-bubble:not(.jumbo-bubble) .msg-text{color:#4ade80!important;font-family:monospace!important;}"
+  }
+];
+
+(function() {
+  if (!document.getElementById("chat-control-modal")) {
+    const m = document.createElement("div");
+    m.id = "chat-control-modal";
+    m.className = "modal-overlay center-modal";
+    m.style.zIndex = "1060";
+    m.onclick = function(e) { if (e.target.id === "chat-control-modal") closeModal("chat-control-modal"); };
+
+    m.innerHTML = `
+      <div class="warning-card" style="max-width:390px; padding:16px; border:2px solid var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:16px; color:var(--primary);">🎛️ Chat Control & Styles</h3>
+          <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeModal('chat-control-modal')">✖</button>
+        </div>
+
+        <div style="background:rgba(15,118,110,0.08); padding:10px 12px; border-radius:12px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--primary); margin-bottom:6px;">
+            <span>🔠 Message Font Size:</span>
+            <span id="cc-font-label">14px (Normal)</span>
+          </div>
+          <input type="range" id="cc-font-slider" min="11" max="22" step="1" value="14" oninput="previewChatFontSize(this.value)" style="width:100%; accent-color:var(--accent); cursor:pointer;" />
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:#64748b; margin-top:2px;">
+            <span>Small (11px)</span><span>Default (14px)</span><span>Large (22px)</span>
+          </div>
+        </div>
+
+        <div style="font-size:12px; font-weight:800; color:#334155; margin-bottom:6px;">✨ Choose Chat Bubble Style (10 Designs):</div>
+        <div id="cc-design-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:7px; max-height:230px; overflow-y:auto; padding-right:2px; margin-bottom:12px;"></div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:#64748b; width:35%; margin-top:0; font-size:13px;" onclick="resetChatControlStyle()">Reset</button>
+          <button type="button" class="btn-primary" style="width:65%; margin-top:0; font-size:14px;" onclick="closeModal('chat-control-modal')">✅ Done</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+})();
+// === CHAT CONTROL STUDIO (PART 2: LIVE ENGINE, STORAGE & MENU BUTTONS) ===
+function applyUserChatControl() {
+  const fontSize = localStorage.getItem("zonex_cc_fontsize") || "14";
+  const designId = localStorage.getItem("zonex_cc_design") || "default";
+  const designObj = (window.ZONEX_CHAT_DESIGNS || []).find(function(d) { return d.id === designId; });
+
+  let styleTag = document.getElementById("zonex-user-chat-control-css");
+  if (!styleTag) {
+    styleTag = document.createElement("style");
+    styleTag.id = "zonex-user-chat-control-css";
+    document.head.appendChild(styleTag);
+  }
+
+  const fontCss = `.msg-text:not(.jumbo-emoji){font-size:${fontSize}px!important;line-height:1.45!important;}`;
+  const bubbleCss = designObj ? designObj.css : "";
+  styleTag.innerHTML = fontCss + bubbleCss;
+}
+
+function openChatControlModal() {
+  const savedFont = localStorage.getItem("zonex_cc_fontsize") || "14";
+  const savedDesign = localStorage.getItem("zonex_cc_design") || "default";
+
+  const slider = document.getElementById("cc-font-slider");
+  if (slider) slider.value = savedFont;
+  updateFontSizeLabel(savedFont);
+
+  const grid = document.getElementById("cc-design-grid");
+  if (grid && window.ZONEX_CHAT_DESIGNS) {
+    grid.innerHTML = window.ZONEX_CHAT_DESIGNS.map(function(d) {
+      const isActive = d.id === savedDesign;
+      return `
+        <div onclick="selectUserChatDesign('${d.id}')" style="padding:9px 10px; border-radius:11px; border:2px solid ${isActive ? '#f97316' : '#cbd5e1'}; background:${isActive ? 'rgba(249,115,22,0.12)' : 'rgba(148,163,184,0.08)'}; cursor:pointer; text-align:left;">
+          <div style="font-size:12px; font-weight:800; color:var(--primary);">${d.name}</div>
+          <div style="font-size:10px; color:#64748b; margin-top:2px;">${d.tag}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("chat-control-modal").classList.add("active");
+}
+
+function updateFontSizeLabel(val) {
+  const lbl = document.getElementById("cc-font-label");
+  if (!lbl) return;
+  const n = Number(val);
+  const tag = n <= 12 ? "Small" : (n <= 15 ? "Normal" : (n <= 18 ? "Large" : "Extra Large"));
+  lbl.innerText = n + "px (" + tag + ")";
+}
+
+function previewChatFontSize(val) {
+  updateFontSizeLabel(val);
+  localStorage.setItem("zonex_cc_fontsize", String(val));
+  applyUserChatControl();
+}
+
+function selectUserChatDesign(id) {
+  localStorage.setItem("zonex_cc_design", id);
+  applyUserChatControl();
+  openChatControlModal();
+}
+
+function resetChatControlStyle() {
+  localStorage.setItem("zonex_cc_fontsize", "14");
+  localStorage.setItem("zonex_cc_design", "default");
+  applyUserChatControl();
+  openChatControlModal();
+}
+
+// ग्रुप चैट और DM के ⋮ मेनू में '🛠️ Chat Control' बटन जोड़ें + पेज लोड पर स्टाइल लगाएं
+(function() {
+  applyUserChatControl();
+
+  const roomMenu = document.getElementById("room-more-dropdown");
+  if (roomMenu && !document.getElementById("room-cc-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "room-cc-btn";
+    btn.type = "button";
+    btn.style.cssText = "background:none; border:none; color:#f8fafc; text-align:left; padding:8px 10px; font-size:12.5px; font-weight:700; border-radius:8px; cursor:pointer;";
+    btn.innerText = "🛠️ Chat Control";
+    btn.onclick = function(e) { openChatControlModal(); toggleRoomMoreMenu(e); };
+    roomMenu.insertBefore(btn, roomMenu.firstChild);
+  }
+
+  const dmMenu = document.getElementById("dm-more-dropdown");
+  if (dmMenu && !document.getElementById("dm-cc-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "dm-cc-btn";
+    btn.type = "button";
+    btn.style.cssText = "background:none; border:none; color:#f8fafc; text-align:left; padding:8px 10px; font-size:12.5px; font-weight:700; border-radius:8px; cursor:pointer;";
+    btn.innerText = "🛠️ Chat Control";
+    btn.onclick = function(e) { openChatControlModal(); toggleDmMoreMenu(e); };
+    dmMenu.insertBefore(btn, dmMenu.firstChild);
+  }
+})();
+// === FEATURE 1: INSTALLABLE APP (PWA MANIFEST + INSTALL BUTTON) ===
+(function() {
+  // 1. Dynamic App Manifest बनाना ताकि अलग फाइल न बनानी पड़े
+  const manifestData = {
+    name: "ZonexChat - Live Social Chat",
+    short_name: "ZonexChat",
+    description: "Free Real-Time Live Social & Hindi Chat Rooms",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#0f766e",
+    theme_color: "#0f766e",
+    icons: [
+      {
+        src: "https://onrender.com",
+        sizes: "192x192",
+        type: "image/png"
+      },
+      {
+        src: "https://onrender.com",
+        sizes: "512x512",
+        type: "image/png"
+      }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifestData)], { type: "application/json" });
+  const manifestUrl = URL.createObjectURL(blob);
+  const linkTag = document.createElement("link");
+  linkTag.rel = "manifest";
+  linkTag.href = manifestUrl;
+  document.head.appendChild(linkTag);
+
+  // 2. होम स्क्रीन पर '📲 Install App' बटन जोड़ना
+  let deferredPrompt = null;
+  const heroBox = document.querySelector(".clean-hero");
+  let installBtn = null;
+
+  if (heroBox && !document.getElementById("pwa-install-btn")) {
+    installBtn = document.createElement("button");
+    installBtn.id = "pwa-install-btn";
+    installBtn.type = "button";
+    installBtn.className = "clean-enter-btn";
+    installBtn.style.cssText = "background:linear-gradient(135deg,#0f766e,#0d9488); margin-top:10px; display:none; box-shadow:0 4px 12px rgba(15,118,110,0.35);";
+    installBtn.innerText = "📲 Install ZonexChat App";
+    installBtn.onclick = async function() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === "accepted") {
+          installBtn.style.display = "none";
+        }
+        deferredPrompt = null;
+      } else {
+        alert("📲 To install: Tap your browser menu (⋮) at the top right and select 'Add to Home screen' or 'Install App'!");
+      }
+    };
+    heroBox.appendChild(installBtn);
+  }
+
+  window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.style.display = "block";
+  });
+})();
+// === FEATURE 2: UNSEND OWN MESSAGE + DAILY CHATTER LEVEL BADGES ===
+(function() {
+  // 1. चैट काउंट और लेवल बैज निकालना
+  function getUserLevelBadge() {
+    if (typeof currentUser !== "undefined" && currentUser.isAdmin) return "";
+    const count = Number(localStorage.getItem("zonex_msg_count") || 0);
+    if (count >= 200) return " 💎";
+    if (count >= 80) return " 🔥";
+    if (count >= 25) return " ⚡";
+    return " 🌱";
+  }
+
+  // getFormattedSenderName को अपग्रेड करें ताकि नाम के साथ लेवल बैज भी जाए
+  if (typeof getFormattedSenderName === "function") {
+    const _origNameFn = getFormattedSenderName;
+    window.getFormattedSenderName = function() {
+      const base = _origNameFn();
+      if (typeof currentUser !== "undefined" && currentUser.isAdmin) return base;
+      return base + getUserLevelBadge();
+    };
+  }
+
+  // हर मैसेज भेजने पर यूज़र का स्कोर बढ़ाएं
+  if (typeof sendMessage === "function") {
+    const _origSendCount = sendMessage;
+    window.sendMessage = function(e) {
+      const inp = document.getElementById("message-input");
+      const hasText = inp && inp.value.trim().length > 0;
+      _origSendCount(e);
+      if (hasText && (!inp.value || inp.value.trim() === "")) {
+        const oldC = Number(localStorage.getItem("zonex_msg_count") || 0);
+        localStorage.setItem("zonex_msg_count", String(oldC + 1));
+      }
+    };
+  }
+
+  // 2. अपना मैसेज सबके लिए डिलीट (Unsend) करने का फ़ंक्शन
+  window.unsendRoomMessage = async function(msgId) {
+    if (!msgId) return;
+    if (!await royalConfirm("Delete this message for everyone?")) return;
+
+    // स्क्रीन से तुरंत हटाएं
+    const row = document.getElementById("msg-row-" + msgId);
+    if (row) row.remove();
+    delete roomMessagesMap[msgId];
+
+    // बाकी सभी यूज़र्स के फ़ोन से भी तुरंत हटाने के लिए ब्रॉडकास्ट भेजें
+    if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "unsend_room_msg",
+        payload: { room: currentRoom, msgId: msgId }
+      }).catch(function() {});
+    }
+
+    // डेटाबेस से भी डिलीट करें
+    if (!String(msgId).startsWith("msg_") && typeof supabaseClient !== "undefined" && supabaseClient) {
+      supabaseClient.from("messages").delete().eq("id", msgId).then();
+    }
+  };
+
+  // जब कोई दूसरा यूज़र अपना मैसेज Unsend करे तो हमारे फ़ोन से भी हटाएं
+  function attachUnsendListener() {
+    if (typeof presenceChannel !== "undefined" && presenceChannel && !presenceChannel._unsendHooked) {
+      presenceChannel._unsendHooked = true;
+      presenceChannel.on("broadcast", { event: "unsend_room_msg" }, function(res) {
+        const p = res.payload;
+        if (p && p.room === currentRoom && p.msgId) {
+          const r = document.getElementById("msg-row-" + p.msgId);
+          if (r) r.remove();
+          delete roomMessagesMap[p.msgId];
+        }
+      });
+    }
+  }
+  setInterval(attachUnsendListener, 1500);
+
+  // अपने हर नए मैसेज के बगल में छोटा 🗑️ (Unsend) बटन जोड़ना
+  if (typeof renderOrUpdateRoomMessage === "function") {
+    const _origRenderMsg = renderOrUpdateRoomMessage;
+    window.renderOrUpdateRoomMessage = function(msg) {
+      _origRenderMsg(msg);
+      const row = document.getElementById("msg-row-" + msg.id);
+      if (row && row.classList.contains("mine") && !row.querySelector(".mini-unsend-btn")) {
+        const actionBox = row.querySelector(".bubble-and-reply");
+        if (actionBox) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-reply-btn mini-unsend-btn";
+          delBtn.title = "Unsend for everyone";
+          delBtn.style.cssText = "color:#ef4444; font-size:11px;";
+          delBtn.innerText = "🗑️";
+          delBtn.onclick = function(ev) {
+            ev.stopPropagation();
+            unsendRoomMessage(msg.id);
+          };
+          actionBox.appendChild(delBtn);
+        }
+      }
+    };
+  }
+})();
+// === FEATURE 3: LIVE ROOM VOTING POLLS (PART A: UI & BUTTON) ===
+(function() {
+  // 1. Fun Tray (🎲) में '📊 Create Poll' का बटन जोड़ें
+  const funTray = document.getElementById("room-fun-tray");
+  if (funTray && !document.getElementById("create-poll-chip")) {
+    const btn = document.createElement("button");
+    btn.id = "create-poll-chip";
+    btn.type = "button";
+    btn.className = "fun-chip-btn";
+    btn.style.background = "linear-gradient(135deg,#2563eb,#7c3aed)";
+    btn.innerText = "📊 Create Poll";
+    btn.onclick = function() {
+      toggleFunTray();
+      openPollCreatorModal();
+    };
+    funTray.insertBefore(btn, funTray.firstChild);
+  }
+
+  // 2. पोल बनाने वाला पॉपअप बॉक्स
+  if (!document.getElementById("poll-creator-modal")) {
+    const pDiv = document.createElement("div");
+    pDiv.id = "poll-creator-modal";
+    pDiv.className = "modal-overlay center-modal";
+    pDiv.style.zIndex = "1070";
+    pDiv.onclick = function(e) { if (e.target.id === "poll-creator-modal") closeModal("poll-creator-modal"); };
+
+    pDiv.innerHTML = `
+      <div class="warning-card" style="max-width:360px; padding:18px; border:2px solid #7c3aed;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:16px; color:#7c3aed;">📊 Create Live Room Poll</h3>
+          <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeModal('poll-creator-modal')">✖</button>
+        </div>
+        <label style="font-size:12px; font-weight:700; color:#334155;">Ask a Question *</label>
+        <input type="text" id="poll-q-input" maxlength="90" placeholder="e.g., Chai ☕ ya Coffee 🧋?" style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #cbd5e1; margin:4px 0 10px 0; font-size:13px;" />
+
+        <label style="font-size:12px; font-weight:700; color:#334155;">Option A *</label>
+        <input type="text" id="poll-opt1-input" maxlength="40" placeholder="e.g., Desi Chai ☕" style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #cbd5e1; margin:4px 0 10px 0; font-size:13px;" />
+
+        <label style="font-size:12px; font-weight:700; color:#334155;">Option B *</label>
+        <input type="text" id="poll-opt2-input" maxlength="40" placeholder="e.g., Cold Coffee 🧋" style="width:100%; padding:9px 12px; border-radius:10px; border:1.5px solid #cbd5e1; margin:4px 0 14px 0; font-size:13px;" />
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:#64748b; width:38%; margin-top:0; font-size:13px;" onclick="closeModal('poll-creator-modal')">Cancel</button>
+          <button type="button" class="btn-primary" style="background:linear-gradient(135deg,#2563eb,#7c3aed); width:62%; margin-top:0; font-size:14px;" onclick="publishRoomPoll()">🚀 Post Poll</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(pDiv);
+  }
+})();
+// === FEATURE 3: LIVE ROOM VOTING POLLS (PART B: LIVE VOTING ENGINE) ===
+window.ZONEX_POLLS = {};
+
+function openPollCreatorModal() {
+  document.getElementById("poll-q-input").value = "";
+  document.getElementById("poll-opt1-input").value = "";
+  document.getElementById("poll-opt2-input").value = "";
+  document.getElementById("poll-creator-modal").classList.add("active");
+}
+
+function publishRoomPoll() {
+  const q = document.getElementById("poll-q-input").value.trim();
+  const o1 = document.getElementById("poll-opt1-input").value.trim();
+  const o2 = document.getElementById("poll-opt2-input").value.trim();
+  if (!q || !o1 || !o2) return alert("Please fill the question and both options!");
+
+  // गाली या नंबर फ़िल्टर चेक
+  if (window.ZONEX_SAFE) {
+    const combined = q + " " + o1 + " " + o2;
+    if (window.ZONEX_SAFE.regexList.some(function(rx) { return rx.test(combined) || rx.test(window.ZONEX_SAFE.normalizeLeet(combined)); })) {
+      return alert("🚫 Please keep poll text clean without offensive words!");
+    }
+  }
+
+  closeModal("poll-creator-modal");
+  const pollObj = {
+    id: "poll_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4),
+    room: currentRoom,
+    creator: currentUser.name,
+    question: q,
+    opt1: o1,
+    opt2: o2,
+    votes1: [],
+    votes2: []
+  };
+
+  window.ZONEX_POLLS[pollObj.id] = pollObj;
+  renderOrUpdatePollCard(pollObj);
+
+  if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+    presenceChannel.send({
+      type: "broadcast",
+      event: "room_live_poll",
+      payload: { action: "create", poll: pollObj }
+    }).catch(function() {});
+  }
+}
+
+function castRoomPollVote(pollId, choice) {
+  const p = window.ZONEX_POLLS[pollId];
+  if (!p) return;
+
+  p.votes1 = p.votes1.filter(function(id) { return id !== currentUser.id; });
+  p.votes2 = p.votes2.filter(function(id) { return id !== currentUser.id; });
+
+  if (choice === 1) p.votes1.push(currentUser.id);
+  else p.votes2.push(currentUser.id);
+
+  renderOrUpdatePollCard(p);
+
+  if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+    presenceChannel.send({
+      type: "broadcast",
+      event: "room_live_poll",
+      payload: { action: "vote", pollId: pollId, userId: currentUser.id, choice: choice }
+    }).catch(function() {});
+  }
+}
+
+function renderOrUpdatePollCard(p) {
+  if (!p || p.room !== currentRoom) return;
+  const msgArea = document.getElementById("messages-area");
+  if (!msgArea) return;
+  const emptyHint = document.getElementById("empty-msg");
+  if (emptyHint) emptyHint.remove();
+
+  const total = p.votes1.length + p.votes2.length;
+  const pct1 = total === 0 ? 0 : Math.round((p.votes1.length / total) * 100);
+  const pct2 = total === 0 ? 0 : Math.round((p.votes2.length / total) * 100);
+  const myVote = p.votes1.includes(currentUser.id) ? 1 : (p.votes2.includes(currentUser.id) ? 2 : 0);
+
+  const html = `
+    <div style="background:linear-gradient(145deg,#1e1b4b,#0f172a); border:2px solid #8b5cf6; border-radius:16px; padding:12px 14px; margin:6px auto; max-width:92%; color:#f8fafc; box-shadow:0 4px 14px rgba(139,92,246,0.28);">
+      <div style="font-size:10px; font-weight:800; color:#c4b5fd; text-transform:uppercase; margin-bottom:4px;">📊 Live Poll by ${escapeHtml(p.creator)} • ${total} Votes</div>
+      <div style="font-size:14px; font-weight:800; color:#fff; margin-bottom:10px;">${escapeHtml(p.question)}</div>
+
+      <div onclick="castRoomPollVote('${p.id}', 1)" style="position:relative; background:rgba(255,255,255,0.1); border:1.5px solid ${myVote === 1 ? '#34d399' : 'rgba(255,255,255,0.2)'}; border-radius:10px; padding:8px 10px; margin-bottom:7px; cursor:pointer; overflow:hidden;">
+        <div style="position:absolute; top:0; left:0; bottom:0; width:${pct1}%; background:rgba(16,185,129,0.35); transition:0.3s;"></div>
+        <div style="position:relative; display:flex; justify-content:space-between; font-size:12.5px; font-weight:700;">
+          <span>${myVote === 1 ? '✅ ' : ''}${escapeHtml(p.opt1)}</span>
+          <span>${pct1}% (${p.votes1.length})</span>
+        </div>
+      </div>
+
+      <div onclick="castRoomPollVote('${p.id}', 2)" style="position:relative; background:rgba(255,255,255,0.1); border:1.5px solid ${myVote === 2 ? '#38bdf8' : 'rgba(255,255,255,0.2)'}; border-radius:10px; padding:8px 10px; cursor:pointer; overflow:hidden;">
+        <div style="position:absolute; top:0; left:0; bottom:0; width:${pct2}%; background:rgba(56,189,248,0.35); transition:0.3s;"></div>
+        <div style="position:relative; display:flex; justify-content:space-between; font-size:12.5px; font-weight:700;">
+          <span>${myVote === 2 ? '✅ ' : ''}${escapeHtml(p.opt2)}</span>
+          <span>${pct2}% (${p.votes2.length})</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  let box = document.getElementById("poll-box-" + p.id);
+  if (box) {
+    box.innerHTML = html;
+  } else {
+    box = document.createElement("div");
+    box.id = "poll-box-" + p.id;
+    box.innerHTML = html;
+    msgArea.appendChild(box);
+    msgArea.scrollTop = msgArea.scrollHeight;
+  }
+}
+
+setInterval(function() {
+  if (typeof presenceChannel !== "undefined" && presenceChannel && !presenceChannel._pollHooked) {
+    presenceChannel._pollHooked = true;
+    presenceChannel.on("broadcast", { event: "room_live_poll" }, function(res) {
+      const d = res.payload;
+      if (!d) return;
+      if (d.action === "create" && d.poll && d.poll.room === currentRoom) {
+        window.ZONEX_POLLS[d.poll.id] = d.poll;
+        renderOrUpdatePollCard(d.poll);
+      } else if (d.action === "vote" && window.ZONEX_POLLS[d.pollId]) {
+        const p = window.ZONEX_POLLS[d.pollId];
+        p.votes1 = p.votes1.filter(function(id) { return id !== d.userId; });
+        p.votes2 = p.votes2.filter(function(id) { return id !== d.userId; });
+        if (d.choice === 1) p.votes1.push(d.userId);
+        else p.votes2.push(d.userId);
+        renderOrUpdatePollCard(p);
+      }
+    });
+  }
+}, 1500);
+// === GLOBAL SITE COLOR THEMES (PART 1: 6 MINIMAL & CLASSIC FULL-SITE THEMES) ===
+window.ZONEX_SITE_THEMES = [
+  {
+    id: "default", name: "1. Classic Teal", tag: "Original Theme",
+    preview: "#0f766e", css: ""
+  },
+  {
+    id: "bw_mono", name: "2. 🖤 Pure Black & White", tag: "Minimal Monochrome",
+    preview: "#111111",
+    css: `
+      :root, body, body.dark-mode { --primary:#18181b!important; --accent:#27272a!important; --bg:#f4f4f5!important; --chat-bg:#e4e4e7!important; --white:#ffffff!important; }
+      body.dark-mode { --primary:#09090b!important; --accent:#3f3f46!important; --bg:#09090b!important; --chat-bg:#121215!important; --white:#18181b!important; }
+      .header { background:#18181b!important; border-bottom:1px solid #3f3f46!important; }
+      .btn-primary, .clean-enter-btn, .dm-btn { background:#18181b!important; color:#fff!important; border:1px solid #52525b!important; }
+      .room-icon, .clean-pill, .clean-step-num { background:#e4e4e7!important; color:#18181b!important; }
+      .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#27272a!important; color:#fff!important; }
+      .msg-row.mine .msg-bubble .msg-text, .msg-row.mine .msg-bubble .msg-time { color:#fff!important; }
+    `
+  },
+  {
+    id: "soft_grey", name: "3. 🌫️ Soft Slate Grey", tag: "Calm & Eye-Friendly",
+    preview: "#475569",
+    css: `
+      :root, body { --primary:#475569!important; --accent:#64748b!important; --bg:#f8fafc!important; --chat-bg:#e2e8f0!important; --white:#ffffff!important; }
+      body.dark-mode { --primary:#334155!important; --accent:#475569!important; --bg:#0f172a!important; --chat-bg:#1e293b!important; --white:#1e293b!important; }
+      .header { background:#475569!important; }
+      .btn-primary, .clean-enter-btn, .dm-btn { background:#475569!important; color:#fff!important; }
+      .room-icon, .clean-pill { background:#e2e8f0!important; color:#334155!important; }
+    `
+  },
+  {
+    id: "warm_paper", name: "4. 📜 Warm Cream Paper", tag: "Soft Beige Reading Mode",
+    preview: "#78716c",
+    css: `
+      :root, body { --primary:#57534e!important; --accent:#78716c!important; --bg:#fafaf9!important; --chat-bg:#f5f5f4!important; --white:#ffffff!important; }
+      body.dark-mode { --primary:#292524!important; --accent:#57534e!important; --bg:#1c1917!important; --chat-bg:#171412!important; --white:#292524!important; }
+      .header { background:#57534e!important; }
+      .btn-primary, .clean-enter-btn, .dm-btn { background:#57534e!important; color:#fafaf9!important; }
+      .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#e7e5e4!important; color:#1c1917!important; }
+      body.dark-mode .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#44403c!important; color:#fafaf9!important; }
+    `
+  },
+  {
+    id: "nordic_blue", name: "5. 🧊 Nordic Ice Blue", tag: "Clean Corporate Blue",
+    preview: "#1e3a8a",
+    css: `
+      :root, body { --primary:#1e3a8a!important; --accent:#2563eb!important; --bg:#f1f5f9!important; --chat-bg:#e0e7ff!important; --white:#ffffff!important; }
+      body.dark-mode { --primary:#172554!important; --accent:#1d4ed8!important; --bg:#090d16!important; --chat-bg:#0f172a!important; --white:#1e293b!important; }
+      .header { background:#1e3a8a!important; }
+      .btn-primary, .clean-enter-btn, .dm-btn { background:#1d4ed8!important; color:#fff!important; }
+    `
+  },
+  {
+    id: "sage_olive", name: "6. 🌿 Minimal Sage Olive", tag: "Soft Pastel Green",
+    preview: "#3f6212",
+    css: `
+      :root, body { --primary:#3f6212!important; --accent:#4d7c0f!important; --bg:#f7fee7!important; --chat-bg:#ecfccb!important; --white:#ffffff!important; }
+      body.dark-mode { --primary:#1a2e05!important; --accent:#3f6212!important; --bg:#0d1407!important; --chat-bg:#141f0b!important; --white:#1e2915!important; }
+      .header { background:#3f6212!important; }
+      .btn-primary, .clean-enter-btn, .dm-btn { background:#4d7c0f!important; color:#fff!important; }
+    `
+  }
+];
+
+(function() {
+  if (!document.getElementById("site-theme-modal")) {
+    const div = document.createElement("div");
+    div.id = "site-theme-modal";
+    div.className = "modal-overlay center-modal";
+    div.style.zIndex = "1080";
+    div.onclick = function(e) { if (e.target.id === "site-theme-modal") closeModal("site-theme-modal"); };
+
+    div.innerHTML = `
+      <div class="warning-card" style="max-width:370px; padding:18px; border:2px solid var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:16px; color:var(--primary);">🎨 Full Site Color Theme</h3>
+          <button type="button" class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeModal('site-theme-modal')">✖</button>
+        </div>
+        <p style="font-size:11.5px; color:#64748b; margin-bottom:12px;">Select a calm, minimal, or monochrome look for the entire website:</p>
+        <div id="site-theme-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+        <button type="button" class="btn-primary" style="margin-top:0; font-size:14px;" onclick="closeModal('site-theme-modal')">✅ Apply & Close</button>
+      </div>
+    `;
+    document.body.appendChild(div);
+  }
+})();
+// === GLOBAL SITE COLOR THEMES (PART 2: ENGINE & PROFILE BUTTON) ===
+function applyGlobalSiteTheme(themeId) {
+  const id = themeId || localStorage.getItem("zonex_global_site_theme") || "default";
+  const themeObj = (window.ZONEX_SITE_THEMES || []).find(function(t) { return t.id === id; });
+
+  let styleEl = document.getElementById("zonex-global-site-theme-css");
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.id = "zonex-global-site-theme-css";
+    document.head.appendChild(styleEl);
+  }
+  styleEl.innerHTML = themeObj ? themeObj.css : "";
+  localStorage.setItem("zonex_global_site_theme", id);
+}
+
+function openSiteThemeModal() {
+  const currentId = localStorage.getItem("zonex_global_site_theme") || "default";
+  const listEl = document.getElementById("site-theme-list");
+  if (listEl && window.ZONEX_SITE_THEMES) {
+    listEl.innerHTML = window.ZONEX_SITE_THEMES.map(function(t) {
+      const isSelected = t.id === currentId;
+      return `
+        <div onclick="selectGlobalSiteTheme('${t.id}')" style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:12px; border:2px solid ${isSelected ? '#f97316' : '#cbd5e1'}; background:${isSelected ? 'rgba(249,115,22,0.08)' : 'rgba(148,163,184,0.06)'}; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:24px; height:24px; border-radius:50%; background:${t.preview}; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,0.3); display:inline-block;"></span>
+            <div>
+              <div style="font-size:13px; font-weight:800; color:var(--primary);">${t.name}</div>
+              <div style="font-size:10.5px; color:#64748b;">${t.tag}</div>
+            </div>
+          </div>
+          <span style="font-size:14px;">${isSelected ? '✅' : '⚪'}</span>
+        </div>
+      `;
+    }).join("");
+  }
+  document.getElementById("site-theme-modal").classList.add("active");
+}
+
+function selectGlobalSiteTheme(id) {
+  applyGlobalSiteTheme(id);
+  openSiteThemeModal();
+}
+
+// पेज लोड होते ही सेव की गई थीम लगाएं + Profile पॉपअप में बटन जोड़ें
+(function() {
+  applyGlobalSiteTheme();
+
+  if (typeof openUserAccountModal === "function") {
+    const _origAccModal = openUserAccountModal;
+    window.openUserAccountModal = function() {
+      _origAccModal();
+      const modalCard = document.querySelector("#user-account-modal .warning-card");
+      if (modalCard && !document.getElementById("open-site-theme-btn")) {
+        const btn = document.createElement("button");
+        btn.id = "open-site-theme-btn";
+        btn.type = "button";
+        btn.style.cssText = "width:100%; padding:10px; border-radius:11px; border:1.5px solid var(--primary); background:rgba(15,118,110,0.08); color:var(--primary); font-weight:800; font-size:12.5px; cursor:pointer; margin-bottom:12px;";
+        btn.innerText = "🎨 Change Full Site Color (B&W / Grey / Minimal)";
+        btn.onclick = function() {
+          closeModal("user-account-modal");
+          openSiteThemeModal();
+        };
+        const actionRow = modalCard.lastElementChild;
+        modalCard.insertBefore(btn, actionRow);
+      }
+    };
+  }
+})();
+// === STEP 1: SETTINGS HUB OPEN & REFRESH ENGINE ===
+function refreshHubToggles() {
+  const isDark = document.body.classList.contains("dark-mode");
+  const darkLbl = document.getElementById("hub-dark-label");
+  if (darkLbl) darkLbl.innerText = isDark ? "☀️ Day Mode" : "🌙 Dark Mode";
+
+  const soundLbl = document.getElementById("hub-sound-label");
+  if (soundLbl) soundLbl.innerText = isSoundMuted ? "🔇 Sound: OFF" : "🔔 Sound: ON";
+}
+
+function openAllInOneSettingsHub() {
+  const hubModal = document.getElementById("all-in-one-hub-modal");
+  if (!hubModal) return;
+
+  if (typeof currentUser !== "undefined" && currentUser.name) {
+    const av = document.getElementById("hub-user-avatar");
+    const nm = document.getElementById("hub-user-name");
+    const md = document.getElementById("hub-user-mood");
+    if (av) av.innerText = currentUser.avatar || "😎";
+    if (nm) nm.innerText = currentUser.name;
+    const savedMood = localStorage.getItem("zonex_user_mood") || "😎 Chilling & Vibing";
+    const savedBio = localStorage.getItem("zonex_user_bio") || "";
+    if (md) md.innerText = savedBio ? (savedMood.split(" ")[0] + " " + savedBio) : savedMood;
+  }
+  refreshHubToggles();
+  hubModal.classList.add("active");
+}
+// === STEP 2: CLEAN HEADER SETTINGS BUTTON ===
+(function() {
+  const oldFloatBtn = document.getElementById("safe-corner-settings-btn");
+  if (oldFloatBtn) oldFloatBtn.remove();
+
+  const moreBtn = document.querySelector('#chat-screen .header-right button[title="More Options"]');
+  if (moreBtn) {
+    moreBtn.innerText = "⚙️";
+    moreBtn.title = "All Settings & Controls";
+    moreBtn.onclick = function(e) {
+      if (e) e.stopPropagation();
+      if (typeof openAllInOneSettingsHub === "function") openAllInOneSettingsHub();
+    };
+  }
+
+  const lobbyHeaderRight = document.querySelector('#lobby-screen .header-right');
+  if (lobbyHeaderRight && !document.getElementById("lobby-hub-btn")) {
+    const lBtn = document.createElement("button");
+    lBtn.id = "lobby-hub-btn";
+    lBtn.type = "button";
+    lBtn.className = "icon-btn";
+    lBtn.title = "All Settings & Controls";
+    lBtn.innerText = "⚙️";
+    lBtn.onclick = function() {
+      if (typeof openAllInOneSettingsHub === "function") openAllInOneSettingsHub();
+    };
+    lobbyHeaderRight.insertBefore(lBtn, lobbyHeaderRight.firstChild);
+  }
+})();
+// === FINAL CLEAN FIX (PART 1: CLEAN LOBBY HEADER & FULL SETTINGS HUB MODAL) ===
+(function() {
+  // 1. लॉबी हेडर से फालतू '⚙️' बटन और '⚙️ Profile' पिल हटाएं ताकि हेडर एकदम साफ रहे
+  const extraLobbyBtn = document.getElementById("lobby-hub-btn");
+  if (extraLobbyBtn) extraLobbyBtn.remove();
+  const extraProfPill = document.getElementById("header-prof-pill");
+  if (extraProfPill) extraProfPill.remove();
+
+  // 2. लॉबी में सिर्फ़ अवतार (😎) और नाम पर टैप करने से पूरा Settings Hub खुलेगा
+  setInterval(function() {
+    const hAvatar = document.getElementById("header-avatar");
+    const hName = document.getElementById("header-username");
+    if (hAvatar && !hAvatar.dataset.hubBound) {
+      hAvatar.dataset.hubBound = "1";
+      hAvatar.style.cursor = "pointer";
+      hAvatar.style.border = "2px solid #fbbf24";
+      hAvatar.onclick = function() { if (typeof openAllInOneSettingsHub === "function") openAllInOneSettingsHub(); };
+    }
+    if (hName && !hName.dataset.hubBound) {
+      hName.dataset.hubBound = "1";
+      hName.style.cursor = "pointer";
+      hName.onclick = function() { if (typeof openAllInOneSettingsHub === "function") openAllInOneSettingsHub(); };
+    }
+  }, 1000);
+
+  // 3. पूरा Settings Hub पेज (HTML) बनाएं ताकि ग्रुप में ⚙️ दबाते ही यह खुले
+  if (!document.getElementById("all-in-one-hub-modal")) {
+    const modal = document.createElement("div");
+    modal.id = "all-in-one-hub-modal";
+    modal.className = "modal-overlay royal-fullscreen-overlay";
+    modal.style.zIndex = "1100";
+
+    modal.innerHTML = `
+      <div class="warning-card royal-fullscreen-card" style="padding:0; border-radius:0; display:flex; flex-direction:column; height:100dvh; max-height:100dvh; background:var(--bg);">
+        <div class="header" style="padding:12px 14px; flex-shrink:0;">
+          <div class="header-left">
+            <span style="font-size:20px;">⚙️</span>
+            <div style="font-weight:800; font-size:16px;">All Settings & Controls</div>
+          </div>
+          <button type="button" class="btn-sm" style="background:rgba(255,255,255,0.22); font-size:13px;" onclick="closeModal('all-in-one-hub-modal')">✖ Close</button>
+        </div>
+
+        <div style="flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <div style="background:var(--white); border:1.5px solid #cbd5e1; border-radius:14px; padding:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:8px;">👤 MY PROFILE & PRIVACY</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span id="hub-user-avatar" style="font-size:32px; background:rgba(15,118,110,0.1); padding:6px 9px; border-radius:50%; border:2px solid var(--accent);">😎</span>
+                <div>
+                  <div id="hub-user-name" style="font-weight:800; font-size:15px;">User</div>
+                  <div id="hub-user-mood" style="font-size:11.5px; color:#64748b;">😎 Chilling & Vibing</div>
+                </div>
+              </div>
+              <button type="button" class="dm-btn" onclick="closeModal('all-in-one-hub-modal'); openUserAccountModal();">✏️ Edit Bio</button>
+            </div>
+          </div>
+
+          <div style="background:var(--white); border:1.5px solid #cbd5e1; border-radius:14px; padding:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:8px;">🎨 APPEARANCE & CHAT STYLES</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" onclick="closeModal('all-in-one-hub-modal'); openSiteThemeModal();" style="padding:11px 8px; border-radius:11px; border:1.5px solid var(--primary); background:rgba(15,118,110,0.08); color:var(--primary); font-weight:800; font-size:12px; cursor:pointer;">🖤 Full Site Color<br><span style="font-size:10px; font-weight:600;">B&W / Grey / Minimal</span></button>
+              <button type="button" onclick="closeModal('all-in-one-hub-modal'); openThemeStudio();" style="padding:11px 8px; border-radius:11px; border:1.5px solid var(--accent); background:rgba(249,115,22,0.08); color:var(--accent); font-weight:800; font-size:12px; cursor:pointer;">🖼️ Chat Wallpapers<br><span style="font-size:10px; font-weight:600;">HD Pics & Bubbles</span></button>
+              <button type="button" onclick="closeModal('all-in-one-hub-modal'); openChatControlModal();" style="padding:11px 8px; border-radius:11px; border:1.5px solid #6366f1; background:rgba(99,102,241,0.08); color:#4f46e5; font-weight:800; font-size:12px; cursor:pointer;">🔤 Font & Styles<br><span style="font-size:10px; font-weight:600;">10 Chat Designs</span></button>
+              <button type="button" onclick="toggleDarkMode(); refreshHubToggles();" style="padding:11px 8px; border-radius:11px; border:1.5px solid #475569; background:rgba(71,85,105,0.08); color:var(--primary); font-weight:800; font-size:12px; cursor:pointer;"><span id="hub-dark-label">🌙 Dark Mode</span><br><span style="font-size:10px; font-weight:600;">Tap to Switch</span></button>
+            </div>
+          </div>
+
+          <div style="background:var(--white); border:1.5px solid #cbd5e1; border-radius:14px; padding:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:8px;">🚀 CHAT TOOLS & ACCOUNT</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" onclick="closeModal('all-in-one-hub-modal'); openPollCreatorModal();" style="padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.1); font-weight:700; font-size:12px; cursor:pointer; color:var(--primary);">📊 Create Live Poll</button>
+              <button type="button" onclick="closeModal('all-in-one-hub-modal'); openQuickRoomSwitcher();" style="padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.1); font-weight:700; font-size:12px; cursor:pointer; color:var(--primary);">🚪 Switch Room</button>
+              <button type="button" onclick="toggleSoundMute(); refreshHubToggles();" style="padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.1); font-weight:700; font-size:12px; cursor:pointer; color:var(--primary);"><span id="hub-sound-label">🔔 Sound: ON</span></button>
+              <button type="button" onclick="shareSite();" style="padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.1); font-weight:700; font-size:12px; cursor:pointer; color:var(--primary);">🔗 Invite Friends</button>
+            </div>
+            <button type="button" onclick="closeModal('all-in-one-hub-modal'); logout();" style="width:100%; padding:11px; border-radius:10px; border:none; background:#ef4444; color:#fff; font-weight:800; font-size:13px; cursor:pointer; margin-top:10px;">🚪 Logout</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+})();
+// === FIX: HIGH-CONTRAST READABLE TEXT IN SETTINGS HUB & MINIMAL THEMES ===
+(function() {
+  let fixStyle = document.getElementById("zonex-hub-contrast-fix");
+  if (!fixStyle) {
+    fixStyle = document.createElement("style");
+    fixStyle.id = "zonex-hub-contrast-fix";
+    document.head.appendChild(fixStyle);
+  }
+  fixStyle.innerHTML = `
+    #all-in-one-hub-modal button {
+      color: #0f172a !important;
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+    }
+    #all-in-one-hub-modal div[style*="font-weight:800; color:var(--primary)"] {
+      color: #0f766e !important;
+    }
+    body.dark-mode #all-in-one-hub-modal button {
+      color: #f8fafc !important;
+      background: rgba(255, 255, 255, 0.12) !important;
+      border-color: rgba(255, 255, 255, 0.25) !important;
+    }
+    body.dark-mode #all-in-one-hub-modal div[style*="font-weight:800; color:var(--primary)"] {
+      color: #5eead4 !important;
+    }
+    body.dark-mode #all-in-one-hub-modal button[onclick*="logout"] {
+      background: #ef4444 !important;
+      color: #ffffff !important;
+    }
+    body.dark-mode #site-theme-list div[style*="color:var(--primary)"],
+    body.dark-mode #cc-design-grid div[style*="color:var(--primary)"] {
+      color: #f8fafc !important;
+    }
+  `;
+})();
+// === 22 SMART HIGH-CONTRAST SITE THEMES (PART 1) ===
+window.ZONEX_SITE_THEMES = [
+  { id: "default", name: "1. Classic Teal", tag: "Original Look", preview: "#0f766e", isDark: false, pri: "#0f766e", acc: "#f97316", bg: "#f0fdfa", chat: "#e5ddd5", card: "#ffffff" },
+  { id: "bw_light", name: "2. 🤍 Pure White & Black", tag: "Crisp Minimal Light", preview: "#18181b", isDark: false, pri: "#18181b", acc: "#3f3f46", bg: "#ffffff", chat: "#f4f4f5", card: "#fafafa" },
+  { id: "bw_dark", name: "3. 🖤 Pure Pitch Black", tag: "AMOLED Dark B&W", preview: "#000000", isDark: true, pri: "#27272a", acc: "#52525b", bg: "#000000", chat: "#09090b", card: "#18181b" },
+  { id: "soft_grey", name: "4. 🌫️ Soft Mist Grey", tag: "Calm Light Grey", preview: "#475569", isDark: false, pri: "#334155", acc: "#475569", bg: "#f8fafc", chat: "#e2e8f0", card: "#ffffff" },
+  { id: "charcoal_grey", name: "5. 🌑 Charcoal Dark Grey", tag: "Matte Dark Slate", preview: "#1e293b", isDark: true, pri: "#334155", acc: "#64748b", bg: "#0f172a", chat: "#1e293b", card: "#1e293b" },
+  { id: "warm_cream", name: "6. 📜 Warm Cream Paper", tag: "Eye-Comfort Beige", preview: "#78716c", isDark: false, pri: "#57534e", acc: "#78716c", bg: "#fafaf9", chat: "#f5f5f4", card: "#ffffff" },
+  { id: "coffee_mocha", name: "7. ☕ Espresso Coffee", tag: "Warm Dark Brown", preview: "#451a03", isDark: true, pri: "#78350f", acc: "#b45309", bg: "#1c1917", chat: "#292524", card: "#292524" },
+  { id: "nordic_blue", name: "8. 🧊 Nordic Ice Blue", tag: "Clean Light Blue", preview: "#1d4ed8", isDark: false, pri: "#1e40af", acc: "#2563eb", bg: "#eff6ff", chat: "#dbeafe", card: "#ffffff" },
+  { id: "midnight_navy", name: "9. 🌌 Midnight Navy", tag: "Deep Ocean Dark", preview: "#172554", isDark: true, pri: "#1e3a8a", acc: "#3b82f6", bg: "#090d16", chat: "#0f172a", card: "#172554" },
+  { id: "sage_green", name: "10. 🌿 Soft Sage Pastel", tag: "Natural Light Green", preview: "#3f6212", isDark: false, pri: "#3f6212", acc: "#4d7c0f", bg: "#f7fee7", chat: "#ecfccb", card: "#ffffff" },
+  { id: "forest_dark", name: "11. 🌲 Deep Forest Dark", tag: "Dark Emerald Green", preview: "#064e3b", isDark: true, pri: "#065f46", acc: "#10b981", bg: "#022c22", chat: "#064e3b", card: "#064e3b" },
+  { id: "blush_pink", name: "12. 🌸 Soft Blush Pink", tag: "Gentle Pastel Pink", preview: "#be185d", isDark: false, pri: "#9d174d", acc: "#db2777", bg: "#fdf2f8", chat: "#fce7f3", card: "#ffffff" }
+];
+// === 22 SMART HIGH-CONTRAST SITE THEMES (PART 2: MORE THEMES + AUTO FONT CONTRAST) ===
+window.ZONEX_SITE_THEMES.push(
+  { id: "rose_dark", name: "13. 🍷 Velvet Maroon", tag: "Dark Wine Theme", preview: "#881337", isDark: true, pri: "#9f1239", acc: "#e11d48", bg: "#1f0710", chat: "#310b19", card: "#3b0d1e" },
+  { id: "lavender_light", name: "14. 💜 Soft Lavender", tag: "Calm Pastel Purple", preview: "#6d28d9", isDark: false, pri: "#5b21b6", acc: "#7c3aed", bg: "#f5f3ff", chat: "#ede9fe", card: "#ffffff" },
+  { id: "royal_purple", name: "15. 🔮 Royal Indigo Dark", tag: "Deep Violet Night", preview: "#3b0764", isDark: true, pri: "#581c87", acc: "#9333ea", bg: "#130722", chat: "#1e0b36", card: "#270e45" },
+  { id: "peach_sand", name: "16. 🍑 Soft Peach Sand", tag: "Warm Light Apricot", preview: "#c2410c", isDark: false, pri: "#9a3412", acc: "#ea580c", bg: "#fff7ed", chat: "#ffedd5", card: "#ffffff" },
+  { id: "mint_aqua", name: "17. 💧 Fresh Mint Aqua", tag: "Cool Light Cyan", preview: "#0e7490", isDark: false, pri: "#155e75", acc: "#0891b2", bg: "#ecfeff", chat: "#cffafe", card: "#ffffff" },
+  { id: "teal_dark", name: "18. 🦚 Deep Peacock Dark", tag: "Dark Teal Night", preview: "#115e59", isDark: true, pri: "#0f766e", acc: "#14b8a6", bg: "#042f2e", chat: "#0a3f3d", card: "#115e59" },
+  { id: "graphite_silver", name: "19. 🪙 Silver Graphite", tag: "Metallic Grey Light", preview: "#52525b", isDark: false, pri: "#3f3f46", acc: "#71717a", bg: "#f4f4f5", chat: "#e4e4e7", card: "#ffffff" },
+  { id: "obsidian_gold", name: "20. 👑 Obsidian & Gold", tag: "Luxury Black Gold", preview: "#b45309", isDark: true, pri: "#78350f", acc: "#d97706", bg: "#0c0a09", chat: "#1c1917", card: "#292524" },
+  { id: "sky_breeze", name: "21. ☁️ Sky Cloud Blue", tag: "Airy Light Sky", preview: "#0369a1", isDark: false, pri: "#075985", acc: "#0284c7", bg: "#f0f9ff", chat: "#e0f2fe", card: "#ffffff" },
+  { id: "steel_night", name: "22. 🛡️ Steel Titanium", tag: "Cool Dark Grey", preview: "#334155", isDark: true, pri: "#1e293b", acc: "#475569", bg: "#090d14", chat: "#111827", card: "#1f2937" }
+);
+
+window.applyGlobalSiteTheme = function(themeId) {
+  const id = themeId || localStorage.getItem("zonex_global_site_theme") || "default";
+  const t = window.ZONEX_SITE_THEMES.find(function(x) { return x.id === id; });
+
+  let styleEl = document.getElementById("zonex-global-site-theme-css");
+  if (!styleEl) {
+    styleEl = document.createElement("style");
+    styleEl.id = "zonex-global-site-theme-css";
+    document.head.appendChild(styleEl);
+  }
+
+  if (!t || t.id === "default") {
+    styleEl.innerHTML = "";
+    localStorage.setItem("zonex_global_site_theme", "default");
+    return;
+  }
+
+  // बैकग्राउंड के हिसाब से फ़ॉन्ट का रंग ऑटोमैटिक तय करें (100% साफ़ दिखेगा)
+  const mainTxt = t.isDark ? "#f8fafc" : "#0f172a";
+  const subTxt = t.isDark ? "#cbd5e1" : "#475569";
+  const borderCol = t.isDark ? "rgba(255,255,255,0.22)" : "#cbd5e1";
+  const btnBg = t.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)";
+
+  styleEl.innerHTML = `
+    :root, body, body.dark-mode, body.light-mode {
+      --primary: ${t.pri} !important;
+      --accent: ${t.acc} !important;
+      --bg: ${t.bg} !important;
+      --chat-bg: ${t.chat} !important;
+      --white: ${t.card} !important;
+    }
+    .header { background: ${t.pri} !important; color: #ffffff !important; border-bottom: 1px solid ${borderCol} !important; }
+    .app-container, .clean-landing, #all-in-one-hub-modal .royal-fullscreen-card { background: ${t.bg} !important; color: ${mainTxt} !important; }
+    .room-card, .lobby-feature-card, .warning-card, .modal-sheet, .user-list-item, .clean-feature-card, #all-in-one-hub-modal div[style*="border-radius:14px"] {
+      background: ${t.card} !important; color: ${mainTxt} !important; border-color: ${borderCol} !important;
+    }
+    .room-name, .feature-card-title, .clean-block-title, .clean-hero h1, .clean-feature-info h3, .clean-faq-box h4, h2, h3, label {
+      color: ${mainTxt} !important;
+    }
+    .room-desc, .feature-card-preview, .clean-block-sub, .clean-hero p, .clean-feature-info p, .clean-faq-box p, .subtitle, .helper-text {
+      color: ${subTxt} !important;
+    }
+    #all-in-one-hub-modal button:not([onclick*="logout"]):not(.btn-sm):not(.dm-btn) {
+      background: ${btnBg} !important; color: ${mainTxt} !important; border: 1.5px solid ${borderCol} !important;
+    }
+    #all-in-one-hub-modal button span { color: ${subTxt} !important; }
+    .btn-primary, .clean-enter-btn, .dm-btn { background: ${t.acc} !important; color: #ffffff !important; }
+    .msg-bubble:not(.jumbo-bubble) { background: ${t.card} !important; color: ${mainTxt} !important; border: 1px solid ${borderCol} !important; }
+    .msg-bubble:not(.jumbo-bubble) .msg-text { color: ${mainTxt} !important; }
+    .msg-bubble:not(.jumbo-bubble) .msg-time { color: ${subTxt} !important; }
+    .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${t.pri} !important; color: #ffffff !important; }
+    .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text, .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #ffffff !important; }
+    #site-theme-list > div { background: ${t.card} !important; border-color: ${borderCol} !important; }
+    #site-theme-list > div div { color: ${mainTxt} !important; }
+  `;
+  localStorage.setItem("zonex_global_site_theme", id);
+};
+
+// थीम लिस्ट मोडल को स्क्रॉल करने योग्य बनाएं ताकि सभी 22 थीम आसानी से दिखें
+(function() {
+  const listEl = document.getElementById("site-theme-list");
+  if (listEl) {
+    listEl.style.maxHeight = "58vh";
+    listEl.style.overflowY = "auto";
+    listEl.style.paddingRight = "4px";
+  }
+  applyGlobalSiteTheme();
+})();
+// === PREMIUM SATISFYING & ROMANTIC-SIMPLE MATTE THEMES (TOP PRIORITY) ===
+(function() {
+  const classyThemes = [
+    { id: "dusty_rose", name: "🌹 Dusty Rose & Mauve", tag: "Soft Romantic Matte", preview: "#9d5c63", isDark: false, pri: "#884a52", acc: "#a85d66", bg: "#fbf7f7", chat: "#f3e9ea", card: "#ffffff" },
+    { id: "velvet_wine", name: "🍷 Midnight Velvet Wine", tag: "Cozy Dark Romance", preview: "#4a1c2b", isDark: true, pri: "#5c2235", acc: "#9e4763", bg: "#170b0f", chat: "#221016", card: "#2b151d" },
+    { id: "warm_latte", name: "🤎 Warm Latte & Sand", tag: "Simple & Satisfying", preview: "#7c6a58", isDark: false, pri: "#6b5a4b", acc: "#8c7662", bg: "#faf8f5", chat: "#f0ebe3", card: "#ffffff" },
+    { id: "moonlight_dusk", name: "🌙 Moonlight Dusk Blue", tag: "Calm Late-Night", preview: "#334155", isDark: true, pri: "#283548", acc: "#526d82", bg: "#0f151e", chat: "#161f2c", card: "#1e293b" },
+    { id: "muted_sage", name: "🍃 Muted Eucalyptus", tag: "Peaceful Pastel", preview: "#52665a", isDark: false, pri: "#46594e", acc: "#627a6c", bg: "#f6f8f7", chat: "#e7ede9", card: "#ffffff" },
+    { id: "plum_whisper", name: "🔮 Dusk Plum & Silk", tag: "Elegant Dark Mauve", preview: "#3b233e", isDark: true, pri: "#4a2c4e", acc: "#7e5285", bg: "#140c16", chat: "#1e1221", card: "#27182b" },
+    { id: "pearl_minimal", name: "🤍 Soft Pearl Minimal", tag: "Ultra Clean White", preview: "#3f3f46", isDark: false, pri: "#27272a", acc: "#52525b", bg: "#fafafa", chat: "#f1f1f2", card: "#ffffff" },
+    { id: "matte_obsidian", name: "🖤 Matte Charcoal Night", tag: "Eye-Comfort Dark", preview: "#1f2428", isDark: true, pri: "#24292e", acc: "#48525c", bg: "#0d1013", chat: "#14181d", card: "#1b2026" }
+  ];
+
+  if (Array.isArray(window.ZONEX_SITE_THEMES)) {
+    // इन 8 नए थीम्स को लिस्ट में सबसे ऊपर जोड़ें
+    window.ZONEX_SITE_THEMES = classyThemes.concat(window.ZONEX_SITE_THEMES);
+  } else {
+    window.ZONEX_SITE_THEMES = classyThemes;
+  }
+
+  // अगर यूज़र ने पहली बार खोला है तो डिफ़ॉल्ट रूप से 'Dusty Rose' या 'Warm Latte' भी सेट कर सकते हैं
+  if (typeof applyGlobalSiteTheme === "function") {
+    applyGlobalSiteTheme();
+  }
+})();
+// === RESET ALL SETTINGS TO DEFAULT BUTTON ===
+window.resetAllZonexSettings = async function() {
+  if (!await royalConfirm("Reset all themes, wallpapers, font sizes, and chat settings to default?")) return;
+
+  // 1. सारी कस्टम सेटिंग्स की मेमोरी साफ़ करें
+  const keysToClear = [
+    "zonex_global_site_theme",
+    "zonex_group_theme_id",
+    "zonex_group_custom_bg",
+    "zonex_group_custom_mine",
+    "zonex_chat_theme_id",
+    "zonex_custom_bg",
+    "zonex_custom_mine",
+    "zonex_cc_fontsize",
+    "zonex_cc_design",
+    "zonex_sound_muted",
+    "zonex_allow_dm"
+  ];
+  keysToClear.forEach(function(k) { localStorage.removeItem(k); });
+
+  // 2. तुरंत डिफ़ॉल्ट स्टाइल लागू करें
+  if (typeof applyGlobalSiteTheme === "function") applyGlobalSiteTheme("default");
+  if (typeof applyGroupThemeStyles === "function") applyGroupThemeStyles("", "");
+  if (typeof applyThemeStylesToChat === "function") applyThemeStylesToChat("", "");
+  if (typeof applyUserChatControl === "function") applyUserChatControl();
+
+  // 3. साउंड वापस ON करें
+  if (typeof isSoundMuted !== "undefined" && isSoundMuted && typeof toggleSoundMute === "function") {
+    toggleSoundMute();
+  }
+
+  if (typeof refreshHubToggles === "function") refreshHubToggles();
+  closeModal("all-in-one-hub-modal");
+  alert("✅ All settings have been reset to default!");
+};
+
+// All Settings Hub पेज में Logout बटन के ठीक ऊपर 'Reset All Settings' बटन जोड़ें
+(function() {
+  const hubLogoutBtn = document.querySelector('#all-in-one-hub-modal button[onclick*="logout"]');
+  if (hubLogoutBtn && !document.getElementById("hub-reset-all-btn")) {
+    const rBtn = document.createElement("button");
+    rBtn.id = "hub-reset-all-btn";
+    rBtn.type = "button";
+    rBtn.innerText = "🔄 Reset All Settings to Default";
+    rBtn.style.cssText = "width:100%; padding:10px; border-radius:10px; border:1.5px solid #f59e0b; background:rgba(245,158,11,0.12); color:#d97706; font-weight:800; font-size:12.5px; cursor:pointer; margin-top:10px;";
+    rBtn.onclick = resetAllZonexSettings;
+    hubLogoutBtn.parentNode.insertBefore(rBtn, hubLogoutBtn);
+  }
+})();
+// === REMOVE UNSEND BUTTON FROM GROUP CHAT ===
+(function() {
+  let st = document.getElementById("zonex-hide-unsend-css");
+  if (!st) {
+    st = document.createElement("style");
+    st.id = "zonex-hide-unsend-css";
+    document.head.appendChild(st);
+  }
+  st.innerHTML = ".mini-unsend-btn { display: none !important; }";
+})();
+// === FONT FAMILY & NO-BUBBLE PURE TEXT STUDIO (PART 1) ===
+window.ZONEX_FONT_STYLES = [
+  { id: "default", name: "Standard Clean", family: "'Segoe UI', Tahoma, sans-serif", style: "normal", weight: "normal" },
+  { id: "italic_smooth", name: "Elegant Italic", family: "Georgia, serif", style: "italic", weight: "normal" },
+  { id: "cursive_hand", name: "✨ Sweet Cursive", family: "'Brush Script MT', 'Comic Sans MS', cursive", style: "normal", weight: "normal" },
+  { id: "royal_serif", name: "👑 Royal Classic", family: "'Times New Roman', Georgia, serif", style: "normal", weight: "600" },
+  { id: "modern_mono", name: "💻 Typewriter Mono", family: "'Courier New', monospace", style: "normal", weight: "600" },
+  { id: "playful_round", name: "🎈 Playful Casual", family: "'Comic Sans MS', 'Chalkboard SE', sans-serif", style: "normal", weight: "normal" },
+  { id: "bold_impact", name: "🔥 Bold Statement", family: "Impact, 'Arial Black', sans-serif", style: "normal", weight: "normal" },
+  { id: "antique_book", name: "📜 Poetry & Shayari", family: "'Palatino Linotype', 'Book Antiqua', serif", style: "italic", weight: "600" }
+];
+
+(function() {
+  // 1. चैट बबल डिज़ाइन लिस्ट में सबसे ऊपर 'Pure Text (No Bubble)' जोड़ें
+  const pureTextDesign = {
+    id: "pure_text",
+    name: "0. 👻 Pure Text Only",
+    tag: "No Box • No Background",
+    css: ".msg-bubble:not(.jumbo-bubble),.msg-row.mine .msg-bubble:not(.jumbo-bubble),body.dark-mode .msg-bubble:not(.jumbo-bubble),body.dark-mode .msg-row.mine .msg-bubble:not(.jumbo-bubble){background:transparent!important;box-shadow:none!important;border:none!important;padding:2px 4px!important;}.msg-bubble:not(.jumbo-bubble) .msg-time{opacity:0.75!important;}"
+  };
+
+  if (Array.isArray(window.ZONEX_CHAT_DESIGNS)) {
+    if (!window.ZONEX_CHAT_DESIGNS.some(function(d) { return d.id === "pure_text"; })) {
+      window.ZONEX_CHAT_DESIGNS.unshift(pureTextDesign);
+    }
+  }
+
+  // 2. Chat Control पॉपअप के अंदर Font Family चुनने का सेक्शन जोड़ें
+  const ccGrid = document.getElementById("cc-design-grid");
+  if (ccGrid && !document.getElementById("cc-font-family-box")) {
+    const fBox = document.createElement("div");
+    fBox.id = "cc-font-family-box";
+    fBox.style.cssText = "margin-bottom:10px;";
+    fBox.innerHTML = `
+      <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:5px;">✍️ Handwriting & Font Style (For All Messages):</div>
+      <select id="cc-font-family-select" onchange="selectUserFontFamily(this.value)" style="width:100%; padding:9px 10px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:13px; font-weight:700; outline:none;">
+        ${window.ZONEX_FONT_STYLES.map(function(f) {
+          return `<option value="${f.id}">${f.name}</option>`;
+        }).join("")}
+      </select>
+    `;
+    ccGrid.parentNode.insertBefore(fBox, ccGrid.previousElementSibling);
+  }
+})();
+// === FONT FAMILY & NO-BUBBLE PURE TEXT STUDIO (PART 2: LIVE ENGINE) ===
+function selectUserFontFamily(fontId) {
+  localStorage.setItem("zonex_cc_fontfamily", fontId);
+  if (typeof applyUserChatControl === "function") applyUserChatControl();
+}
+
+// applyUserChatControl को अपग्रेड करें ताकि Font Size, Bubble Design के साथ Font Family भी लगे
+(function() {
+  if (typeof applyUserChatControl === "function") {
+    const _origControl = applyUserChatControl;
+    window.applyUserChatControl = function() {
+      _origControl();
+      const famId = localStorage.getItem("zonex_cc_fontfamily") || "default";
+      const fObj = (window.ZONEX_FONT_STYLES || []).find(function(x) { return x.id === famId; });
+
+      let famStyle = document.getElementById("zonex-user-font-family-css");
+      if (!famStyle) {
+        famStyle = document.createElement("style");
+        famStyle.id = "zonex-user-font-family-css";
+        document.head.appendChild(famStyle);
+      }
+
+      if (!fObj || fObj.id === "default") {
+        famStyle.innerHTML = "";
+      } else {
+        famStyle.innerHTML = `
+          #messages-area .msg-text:not(.jumbo-emoji),
+          #dm-messages-area .msg-text:not(.jumbo-emoji) {
+            font-family: ${fObj.family} !important;
+            font-style: ${fObj.style} !important;
+            font-weight: ${fObj.weight} !important;
+          }
+        `;
+      }
+    };
+  }
+
+  // पॉपअप खुलने पर सेव की गई Font Family दिखाएं
+  if (typeof openChatControlModal === "function") {
+    const _origOpenCC = openChatControlModal;
+    window.openChatControlModal = function() {
+      _origOpenCC();
+      const sel = document.getElementById("cc-font-family-select");
+      if (sel) sel.value = localStorage.getItem("zonex_cc_fontfamily") || "default";
+    };
+  }
+
+  // Reset बटन दबाने पर Font Family भी रीसेट हो जाए
+  if (typeof resetChatControlStyle === "function") {
+    const _origResetCC = resetChatControlStyle;
+    window.resetChatControlStyle = function() {
+      localStorage.setItem("zonex_cc_fontfamily", "default");
+      _origResetCC();
+    };
+  }
+
+  if (typeof applyUserChatControl === "function") applyUserChatControl();
+})();
+// === FIX 1: DEEP DARK CRISP TEXT ACROSS ENTIRE WEBSITE ===
+(function() {
+  let siteFontFix = document.getElementById("zonex-entire-site-dark-font");
+  if (!siteFontFix) {
+    siteFontFix = document.createElement("style");
+    siteFontFix.id = "zonex-entire-site-dark-font";
+    document.head.appendChild(siteFontFix);
+  }
+
+  siteFontFix.innerHTML = `
+    /* पूरी साइट के कार्ड्स, रूम्स, हेडिंग्स और लेबल्स को गहरा काला करना */
+    body:not(.dark-mode) .room-name,
+    body:not(.dark-mode) .feature-card-title,
+    body:not(.dark-mode) .clean-block-title,
+    body:not(.dark-mode) .clean-hero h1,
+    body:not(.dark-mode) .clean-feature-info h3,
+    body:not(.dark-mode) .clean-faq-box h4,
+    body:not(.dark-mode) .input-group label,
+    body:not(.dark-mode) .warning-card h2,
+    body:not(.dark-mode) .warning-card h3,
+    body:not(.dark-mode) .user-list-item div {
+      color: #09090b !important;
+      font-weight: 700 !important;
+    }
+
+    /* हल्के ग्रे (#64748b) वाले सारे सबटाइटल और विवरण को गहरा स्लेट-ब्लैक करना */
+    body:not(.dark-mode) .room-desc,
+    body:not(.dark-mode) .feature-card-preview,
+    body:not(.dark-mode) .clean-block-sub,
+    body:not(.dark-mode) .clean-hero p,
+    body:not(.dark-mode) .clean-feature-info p,
+    body:not(.dark-mode) .clean-faq-box p,
+    body:not(.dark-mode) .subtitle,
+    body:not(.dark-mode) .helper-text,
+    body:not(.dark-mode) .online-pill {
+      color: #1e293b !important;
+      font-weight: 600 !important;
+    }
+
+    /* जब कोई Light/Pastel Site Theme चुनी जाए तब भी पूरी साइट का टेक्स्ट गहरा काला रहे */
+    body[data-theme-mode="light"] .room-name,
+    body[data-theme-mode="light"] .feature-card-title,
+    body[data-theme-mode="light"] .room-desc,
+    body[data-theme-mode="light"] .feature-card-preview,
+    body[data-theme-mode="light"] #all-in-one-hub-modal div,
+    body[data-theme-mode="light"] #all-in-one-hub-modal button {
+      color: #09090b !important;
+    }
+  `;
+})();
+// === FIX 2: ISOLATE ALL SETTINGS PER USER ID (NO MIXING BETWEEN ACCOUNTS) ===
+(function() {
+  const userSpecificKeys = [
+    "zonex_global_site_theme",
+    "zonex_group_theme_id",
+    "zonex_group_custom_bg",
+    "zonex_group_custom_mine",
+    "zonex_chat_theme_id",
+    "zonex_custom_bg",
+    "zonex_custom_mine",
+    "zonex_cc_fontsize",
+    "zonex_cc_design",
+    "zonex_cc_fontfamily",
+    "zonex_user_mood",
+    "zonex_user_bio",
+    "zonex_allow_dm",
+    "zonex_sound_muted"
+  ];
+
+  function getActiveUserPrefix() {
+    if (typeof currentUser !== "undefined" && currentUser && currentUser.name) {
+      return "u_" + currentUser.name.trim().toLowerCase().replace(/[^a-z0-9]/g, "_") + "_";
+    }
+    return "guest_";
+  }
+
+  // localStorage को यूज़र-स्पेसिफ़िक बनाना ताकि हर ID का डेटा अलग रहे
+  const _origGetItem = localStorage.getItem.bind(localStorage);
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  const _origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+  localStorage.getItem = function(key) {
+    if (userSpecificKeys.includes(key)) {
+      return _origGetItem(getActiveUserPrefix() + key);
+    }
+    return _origGetItem(key);
+  };
+
+  localStorage.setItem = function(key, val) {
+    if (userSpecificKeys.includes(key)) {
+      return _origSetItem(getActiveUserPrefix() + key, val);
+    }
+    return _origSetItem(key, val);
+  };
+
+  localStorage.removeItem = function(key) {
+    if (userSpecificKeys.includes(key)) {
+      return _origRemoveItem(getActiveUserPrefix() + key);
+    }
+    return _origRemoveItem(key);
+  };
+
+  // लॉगिन या लॉगआउट होते ही नई ID की अपनी सेटिंग्स तुरंत लोड करें
+  function reloadCurrentUserAppearance() {
+    if (typeof applyGlobalSiteTheme === "function") applyGlobalSiteTheme();
+    if (typeof applyUserChatControl === "function") applyUserChatControl();
+
+    const gid = localStorage.getItem("zonex_group_theme_id");
+    if (typeof applyGroupThemeStyles === "function") {
+      if (gid === "custom") {
+        applyGroupThemeStyles(localStorage.getItem("zonex_group_custom_bg"), localStorage.getItem("zonex_group_custom_mine"));
+      } else if (gid && gid !== "default" && Array.isArray(window.chatThemePresets)) {
+        const t = window.chatThemePresets.find(function(x) { return x.id === gid; });
+        applyGroupThemeStyles(t ? t.bg : "", t ? t.mine : "");
+      } else {
+        applyGroupThemeStyles("", "");
+      }
+    }
+  }
+
+  if (typeof showScreen === "function") {
+    const _origShowScr = showScreen;
+    window.showScreen = function(id) {
+      _origShowScr(id);
+      reloadCurrentUserAppearance();
+    };
+  }
+})();
+// === FULL-SCREEN RESPONSIVE DESKTOP & LAPTOP VIEW ===
+(function() {
+  let desktopStyle = document.getElementById("zonex-desktop-fullscreen-css");
+  if (!desktopStyle) {
+    desktopStyle = document.createElement("style");
+    desktopStyle.id = "zonex-desktop-fullscreen-css";
+    document.head.appendChild(desktopStyle);
+  }
+
+  desktopStyle.innerHTML = `
+    @media (min-width: 768px) {
+      html, body {
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        overflow: hidden !important;
+      }
+
+      /* मोबाइल वाले छोटे बॉक्स को हटाकर पूरी स्क्रीन में फैलाएं */
+      .app-container {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+
+      /* लॉगिन बॉक्स को स्क्रीन के बीच में सुंदर कार्ड जैसा रखें */
+      #login-screen .login-box {
+        max-width: 460px !important;
+        margin: auto !important;
+        width: 100% !important;
+      }
+
+      /* होम पेज और लॉबी के रूम्स को 2-कॉलम ग्रिड में दिखाएं */
+      .clean-block, .lobby-top-grid, .room-list {
+        max-width: 1100px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        width: 100% !important;
+      }
+
+      .room-list {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+        align-content: start !important;
+      }
+
+      /* चैट स्क्रीन पर मैसेज एरिया और टाइपिंग बार को चौड़ा और संतुलित रखें */
+      .messages-area {
+        padding: 16px 12% !important;
+      }
+
+      .msg-row {
+        max-width: 68% !important;
+      }
+
+      .chat-input-area, .reply-preview-bar, .typing-bar, .quick-emoji-tray, .fun-tray, .gif-tray {
+        padding-left: 12% !important;
+        padding-right: 12% !important;
+      }
+
+      /* पॉपअप और DM चैट शीट को बड़ी स्क्रीन के हिसाब से एडजस्ट करें */
+      .modal-overlay {
+        align-items: center !important;
+      }
+
+      .modal-sheet, .dm-chat-sheet {
+        max-width: 620px !important;
+        height: 82vh !important;
+        border-radius: 18px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+      }
+
+      .dm-chat-sheet.fullscreen {
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+      }
+
+      .warning-card {
+        max-width: 520px !important;
+      }
+
+      .royal-fullscreen-card {
+        max-width: 750px !important;
+        height: 88dvh !important;
+        max-height: 88dvh !important;
+        margin: auto !important;
+        border-radius: 18px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+      }
+    }
+  `;
+})();
+// === FEATURE A: FAVORITE / PINNED ROOMS IN LOBBY ===
+(function() {
+  window.toggleFavoriteRoom = function(e, roomId) {
+    if (e) e.stopPropagation();
+    let favs = JSON.parse(localStorage.getItem("zonex_fav_rooms") || "[]");
+    if (favs.includes(roomId)) {
+      favs = favs.filter(function(id) { return id !== roomId; });
+    } else {
+      favs.push(roomId);
+    }
+    localStorage.setItem("zonex_fav_rooms", JSON.stringify(favs));
+    if (typeof processPresenceState === "function") processPresenceState();
+    else if (typeof renderRoomCards === "function") renderRoomCards({});
+  };
+
+  if (typeof renderRoomCards === "function") {
+    const _origRenderRooms = renderRoomCards;
+    window.renderRoomCards = function(roomCounts) {
+      const favs = JSON.parse(localStorage.getItem("zonex_fav_rooms") || "[]");
+      // पसंदीदा रूम्स को लिस्ट में सबसे ऊपर लाएं
+      const sortedRooms = [...rooms].sort(function(a, b) {
+        const aFav = favs.includes(a.id) ? 0 : 1;
+        const bFav = favs.includes(b.id) ? 0 : 1;
+        return aFav - bFav;
+      });
+
+      const roomList = document.getElementById("room-list");
+      if (!roomList) return _origRenderRooms(roomCounts);
+      roomList.innerHTML = "";
+
+      sortedRooms.forEach(function(r) {
+        const count = roomCounts[r.id] || 0;
+        const isHot = hotRoomsSet.has(r.id);
+        const isFav = favs.includes(r.id);
+        const card = document.createElement("div");
+        card.className = "room-card" + (isHot ? " room-hot-activity" : "");
+        if (isFav) card.style.borderLeft = "4px solid #f59e0b";
+        card.onclick = function() { openRoom(r); };
+
+        card.innerHTML = `
+          <div class="room-info">
+            <div class="room-icon">${r.icon}</div>
+            <div>
+              <div class="room-name">${r.name} ${isHot ? '<span class="room-hot-badge">🔥 New Msg</span>' : ''}</div>
+              <div class="room-desc">${r.desc}</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="online-pill ${count > 0 ? "active-users" : ""}">${count} live</span>
+            <button type="button" onclick="toggleFavoriteRoom(event, '${r.id}')" title="Pin Room" style="background:none; border:none; font-size:18px; cursor:pointer; padding:2px;">${isFav ? '⭐' : '☆'}</button>
+          </div>
+        `;
+        roomList.appendChild(card);
+      });
+    };
+  }
+})();
+// === FEATURE B: IN-CHAT MESSAGE SEARCH BAR ===
+(function() {
+  const chatScreen = document.getElementById("chat-screen");
+  const msgArea = document.getElementById("messages-area");
+
+  if (chatScreen && msgArea && !document.getElementById("room-msg-search-bar")) {
+    const sBar = document.createElement("div");
+    sBar.id = "room-msg-search-bar";
+    sBar.style.cssText = "display:none; background:var(--white); padding:7px 12px; border-bottom:1px solid #cbd5e1; align-items:center; gap:8px; flex-shrink:0; z-index:50;";
+    sBar.innerHTML = `
+      <input type="text" id="room-msg-search-inp" placeholder="🔍 Search messages or sender in this room..." oninput="filterRoomMessagesLive(this.value)" style="flex:1; padding:7px 12px; border-radius:16px; border:1.5px solid var(--primary); font-size:12.5px; outline:none;" />
+      <button type="button" onclick="closeRoomMsgSearch()" style="background:#ef4444; color:#fff; border:none; border-radius:50%; width:26px; height:26px; font-size:12px; font-weight:800; cursor:pointer;">✖</button>
+    `;
+    chatScreen.insertBefore(sBar, msgArea);
+  }
+
+  window.openRoomMsgSearch = function() {
+    const bar = document.getElementById("room-msg-search-bar");
+    const inp = document.getElementById("room-msg-search-inp");
+    if (bar) bar.style.display = "flex";
+    if (inp) { inp.value = ""; inp.focus(); }
+  };
+
+  window.closeRoomMsgSearch = function() {
+    const bar = document.getElementById("room-msg-search-bar");
+    const inp = document.getElementById("room-msg-search-inp");
+    if (inp) inp.value = "";
+    if (bar) bar.style.display = "none";
+    filterRoomMessagesLive("");
+  };
+
+  window.filterRoomMessagesLive = function(query) {
+    const q = (query || "").toLowerCase().trim();
+    document.querySelectorAll("#messages-area .msg-row").forEach(function(row) {
+      row.style.display = (!q || row.innerText.toLowerCase().includes(q)) ? "flex" : "none";
+    });
+  };
+
+  // Settings Hub के Chat Tools में '🔍 Search Messages' बटन जोड़ें
+  const pollBtn = document.querySelector('#all-in-one-hub-modal button[onclick*="openPollCreatorModal"]');
+  if (pollBtn && !document.getElementById("hub-search-msg-btn")) {
+    const sBtn = document.createElement("button");
+    sBtn.id = "hub-search-msg-btn";
+    sBtn.type = "button";
+    sBtn.innerText = "🔍 Search Messages";
+    sBtn.style.cssText = pollBtn.style.cssText;
+    sBtn.onclick = function() {
+      closeModal("all-in-one-hub-modal");
+      if (!currentRoom) return alert("Please open a chat room first to search messages!");
+      openRoomMsgSearch();
+    };
+    pollBtn.parentNode.appendChild(sBtn);
+  }
+})();
+// === FEATURE C: GOOGLE ADSENSE / SPONSORED BANNER AD SLOT ===
+(function() {
+  const lobbyScreen = document.getElementById("lobby-screen");
+  if (lobbyScreen && !document.getElementById("zonex-lobby-ad-slot")) {
+    const adDiv = document.createElement("div");
+    adDiv.id = "zonex-lobby-ad-slot";
+    adDiv.style.cssText = "margin:4px 12px 10px 12px; padding:8px 12px; background:var(--white); border:1px dashed #94a3b8; border-radius:12px; text-align:center; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:8px;";
+    adDiv.innerHTML = `
+      <div style="text-align:left;">
+        <span style="font-size:9px; font-weight:800; background:#e2e8f0; color:#475569; padding:2px 6px; border-radius:4px; text-transform:uppercase;">Ad Space</span>
+        <div style="font-size:11.5px; font-weight:700; color:var(--primary); margin-top:2px;">🚀 Promote Your Brand or Channel Here</div>
+      </div>
+      <button type="button" onclick="openLegalHub('advertise')" class="btn-sm" style="background:var(--accent); white-space:nowrap;">Advertise →</button>
+    `;
+    lobbyScreen.appendChild(adDiv);
+  }
+})();
 
 </script>
 
