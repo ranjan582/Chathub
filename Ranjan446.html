@@ -17,14 +17,17 @@
     .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 16px; max-width:960px; margin:0 auto; }
     .stat-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
     .stat-box h4 { font-size:18px; color:#fff; } .stat-box span { font-size:11px; color:var(--muted); }
-    .wrap { padding:0 16px 20px; max-width:960px; margin:0 auto; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
-    .pill { padding:6px 11px; border-radius:8px; border:none; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
+        html, body { max-width:100%; overflow-x:hidden; }
+    .wrap { padding:0 12px 20px; max-width:960px; margin:0 auto; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; max-width:100%; overflow:hidden; }
+    .card > div { min-width:0; word-break:break-word; overflow-wrap:anywhere; }
+    .pill { padding:6px 9px; border-radius:8px; border:none; font-size:11px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
     .bnav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; justify-content:space-around; padding:8px 4px; z-index:50; }
     .bitem { flex:1; text-align:center; font-size:11px; color:var(--muted); cursor:pointer; padding:4px; border-radius:8px; }
     .bitem.active { color:#fff; background:var(--card2); font-weight:600; }
-    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:16px; z-index:100; }
-    .modal-box { width:100%; max-width:460px; max-height:84vh; overflow-y:auto; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.82); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; padding:12px; z-index:100; }
+    .modal-box { width:100%; max-width:440px; max-height:84vh; overflow-y:auto; overflow-x:hidden; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
+
     #undo-bar { position:fixed; bottom:74px; right:16px; background:var(--card2); border:1px solid var(--amb); padding:10px 16px; border-radius:10px; display:none; align-items:center; gap:12px; z-index:120; }
   </style>
 </head>
@@ -94,12 +97,13 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sessionStorage.clear();if(presenceCh)sb.removeChannel(presenceCh);sb.auth.signOut().then(renderLogin)">Logout</button>
           </div>
         </div>
-        <div class="stats-grid">
-          <div class="stat-box"><h4 id="st-on" style="color:var(--grn)">0</h4><span>Online</span></div>
-          <div class="stat-box"><h4 id="st-usr">0</h4><span>Users</span></div>
-          <div class="stat-box"><h4 id="st-rep" style="color:var(--amb)">0</h4><span>Reports</span></div>
-          <div class="stat-box"><h4 id="st-ban" style="color:var(--red)">0</h4><span>Banned</span></div>
+                <div class="stats-grid">
+          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('online')"><h4 id="st-on" style="color:var(--grn)">0</h4><span>🟢 Online</span></div>
+          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('active')"><h4 id="st-usr">0</h4><span>👥 Users</span></div>
+          <div class="stat-box" style="cursor:pointer" onclick="goTab('v-bans',document.querySelectorAll('.bitem')[2])"><h4 id="st-rep" style="color:var(--amb)">0</h4><span>🚨 Reports</span></div>
+          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('banned')"><h4 id="st-ban" style="color:var(--red)">0</h4><span>🚫 Banned</span></div>
         </div>
+
         <div class="wrap">
           <div id="v-users" class="view"></div>
           <div id="v-chats" class="view" style="display:none"></div>
@@ -131,6 +135,65 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
     }
     function openModal(h) { document.getElementById('modal-body').innerHTML = h; document.getElementById('modal-bg').style.display = 'flex'; }
     function closeModal() { document.getElementById('modal-bg').style.display = 'none'; }
+        function toast(msg, type = 'ok') {
+      let t = document.getElementById('zx-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'zx-toast';
+        t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:all .25s ease;max-width:90vw;text-align:center;';
+        document.body.appendChild(t);
+      }
+      t.style.background = type === 'err' ? '#7f1d1d' : '#1e293b';
+      t.style.color = '#fff';
+      t.style.border = type === 'err' ? '1px solid #ef4444' : '1px solid #6366f1';
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+    }
+    window.alert = (m) => toast(m, String(m).toLowerCase().includes('error') ? 'err' : 'ok');
+
+    function askBox(title, needInput = false, defVal = '') {
+      return new Promise(resolve => {
+        const bg = document.createElement('div');
+        bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999;';
+        bg.innerHTML = `
+          <div style="width:100%;max-width:360px;background:#111827;border:1px solid #374151;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.8)">
+            <h3 style="font-size:15px;color:#fff;margin-bottom:12px">${esc(title)}</h3>
+            ${needInput ? `<input id="ask-inp" class="inp" value="${esc(defVal)}" placeholder="Reason likhein..." />` : ''}
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+              <button id="ask-no" class="pill" style="background:#1e293b;color:#cbd5e1;padding:9px 14px">Cancel</button>
+              <button id="ask-yes" class="pill" style="background:#6366f1;color:#fff;padding:9px 16px">Confirm</button>
+            </div>
+          </div>`;
+        document.body.appendChild(bg);
+        if (needInput) setTimeout(() => document.getElementById('ask-inp')?.focus(), 50);
+        bg.querySelector('#ask-no').onclick = () => { bg.remove(); resolve(needInput ? null : false); };
+        bg.querySelector('#ask-yes').onclick = () => { const v = needInput ? document.getElementById('ask-inp').value : true; bg.remove(); resolve(v); };
+      });
+    }
+
+        function openStatPopup(type) {
+      if (type === 'online') {
+        openModal(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>🟢 Online (${liveUsers.length})</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button></div>` +
+          (liveUsers.length ? liveUsers.map(u => { const n = u.name || u.username || 'Guest'; return `<div class="card" style="display:flex;justify-content:space-between;padding:9px"><div><strong>${esc(n)}</strong> <span style="font-size:11px;color:var(--grn)">[${esc(u.room||'Lobby')}]</span></div><button class="pill" style="background:var(--pri);color:#fff" onclick="showTimeline('${esc(n.trim().toLowerCase())}')">Info</button></div>`; }).join('') : '<div class="card">Koi online nahi hai.</div>'));
+      } else if (type === 'active') {
+        const list = Object.values(usersMap).sort((a,b) => new Date(b.lastTime||0) - new Date(a.lastTime||0)).slice(0, 20);
+        openModal(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>👥 Active Users</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button></div>` +
+          list.map(u => `<div class="card" style="display:flex;justify-content:space-between;padding:9px"><div><strong>${esc(u.name)}</strong><div style="font-size:11px;color:#93c5fd;cursor:pointer" onclick="showIpPopup('${esc(u.ip)}')">🌐 ${esc(u.ip)}</div></div><button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${esc(u.key)}')">Open</button></div>`).join(''));
+      } else if (type === 'banned') {
+        openModal(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>🚫 Banned (${allBlocked.length})</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button></div>` +
+          (allBlocked.length ? allBlocked.map(b => `<div class="card" style="display:flex;justify-content:space-between;padding:9px"><div><strong>${esc(b.username)}</strong><div style="font-size:11px;color:var(--muted)">${esc(b.reason||'Banned')}</div></div><button class="pill" style="background:var(--grn);color:#000" onclick="unbanSingle('${esc(b.username)}');closeModal()">Unban</button></div>`).join('') : '<div class="card">Koi banned nahi hai.</div>'));
+      }
+    }
+
+    function showIpPopup(ip) {
+      if (!ip || ip === 'Unknown') return alert('IP record nahi mila.');
+      const linked = Object.values(usersMap).filter(u => u.ip === ip);
+      openModal(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>🌐 IP: ${esc(ip)} (${linked.length})</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button></div>` +
+        linked.map(u => `<div class="card" style="display:flex;justify-content:space-between;padding:9px"><strong>${esc(u.name)}</strong><button class="pill" style="background:var(--pri);color:#fff" onclick="showTimeline('${esc(u.key)}')">Timeline</button></div>`).join(''));
+    }
+
 
     function connectPresence() {
       if (presenceCh) sb.removeChannel(presenceCh);
@@ -167,19 +230,30 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         const obj = ensure(u.name || u.username);
         if (obj) { obj.online = true; obj.uid = u.id || u.userId || ''; obj.room = u.room || 'Online'; }
       });
-      allLogs.forEach(l => {
+            allLogs.forEach(l => {
         const obj = ensure(l.username);
         if (!obj) return;
         if (l.ip_address && l.ip_address !== 'Unknown') obj.ip = l.ip_address;
+        if (l.user_agent) obj.ua = l.user_agent;
         if (l.created_at) {
           if (!obj.firstTime || new Date(l.created_at) < new Date(obj.firstTime)) obj.firstTime = l.created_at;
           if (!obj.lastTime || new Date(l.created_at) > new Date(obj.lastTime)) obj.lastTime = l.created_at;
         }
-        obj.history.push({ action: l.action || 'Activity', ip: l.ip_address || '', time: l.created_at });
+        obj.history.push({ action: l.action || 'Activity', ip: l.ip_address || '', ua: l.user_agent || '', time: l.created_at });
       });
+
       document.getElementById('st-usr').textContent = Object.keys(usersMap).length;
     }
 
+        function updateUserSelBar() {
+      const n = document.querySelectorAll('.u-box:checked').length;
+      const bar = document.getElementById('u-sel-bar');
+      if (bar) { bar.style.display = n ? 'flex' : 'none'; document.getElementById('u-sel-cnt').textContent = n + ' Selected'; }
+    }
+    function clearUserSel() {
+      document.querySelectorAll('.u-box:checked').forEach(c => c.checked = false);
+      updateUserSelBar();
+    }
     function renderUsersView() {
       const list = Object.values(usersMap).sort((a, b) => (b.online - a.online) || (new Date(b.lastTime || 0) - new Date(a.lastTime || 0)));
       document.getElementById('v-users').innerHTML = `
@@ -187,19 +261,71 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <input id="u-search" class="inp" style="margin:0;flex:1" placeholder="🔍 Search user or IP..." oninput="document.querySelectorAll('.u-row').forEach(r=>r.style.display=r.dataset.s.includes(this.value.toLowerCase())?'flex':'none')" />
           <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">🚫 Ban Selected</button>
         </div>
+        <div id="u-sel-bar" style="display:none;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--pri)">
+          <span id="u-sel-cnt" style="font-size:12px;font-weight:600">0 Selected</span>
+          <div style="display:flex;gap:6px">
+            <button class="pill" style="background:var(--card);color:#fff" onclick="clearUserSel()">✕ Deselect All</button>
+            <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">🚫 Ban Now</button>
+          </div>
+        </div>
         ${list.map(u => `
           <div class="card u-row" data-s="${esc((u.name+' '+u.ip).toLowerCase())}" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div style="display:flex;align-items:center;gap:10px;flex:1;cursor:pointer" onclick="showTimeline('${esc(u.key)}')">
-              <input type="checkbox" class="u-box" value="${esc(u.name)}|${esc(u.ip)}" onclick="event.stopPropagation()" style="width:17px;height:17px" />
+            <label onclick="event.stopPropagation()" style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
+              <input type="checkbox" class="u-box" value="${esc(u.name)}|${esc(u.ip)}" onchange="updateUserSelBar()" style="width:20px;height:20px;accent-color:var(--pri)" />
+            </label>
+            <div style="flex:1;cursor:pointer" onclick="showTimeline('${esc(u.key)}')">
               <div>
                 <strong>${esc(u.name)}</strong>
+
                 ${u.online ? `<span style="font-size:10px;background:rgba(16,185,129,.2);color:var(--grn);padding:2px 6px;border-radius:5px">● ${esc(u.room)}</span>` : ''}
                 ${u.banned ? `<span style="font-size:10px;background:var(--red);padding:2px 6px;border-radius:5px">BANNED</span>` : ''}
-                <div style="font-size:11px;color:var(--muted);margin-top:2px">🌐 ${esc(u.ip)} • ${u.history.length} logs • Last: ${fmtTime(u.lastTime)}</div>
+                                <div style="font-size:11px;color:var(--muted);margin-top:2px">🌐 <span style="color:#93c5fd;text-decoration:underline dotted;cursor:pointer" onclick="event.stopPropagation();showIpPopup('${esc(u.ip)}')">${esc(u.ip)}</span> • ${u.history.length} logs • Last: ${fmtTime(u.lastTime)}</div>
+
               </div>
             </div>
-            <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${esc(u.key)}')">📜 Timeline</button>
+                        <div style="display:flex;gap:5px;flex-shrink:0">
+              <button class="pill" style="background:#7c3aed;color:#fff" onclick="showSameDevicePopup('${esc(u.key)}')">📱 Alts</button>
+              <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${esc(u.key)}')">📜 Info</button>
+            </div>
           </div>`).join('') || '<div class="card" style="color:var(--muted)">Abhi koi user record nahi mila.</div>'}`;
+    }
+
+    function showSameDevicePopup(key) {
+      const target = usersMap[key];
+      if (!target) return toast('User record nahi mila', 'err');
+                  const isGeneric = /Linux; Android 10; K|Windows NT 10\.0; Win64; x64|Macintosh; Intel Mac OS X/i.test(target.ua || '');
+      const alts = Object.values(usersMap).filter(u => {
+        if (u.key === target.key) return false;
+        const sameIp = target.ip && target.ip !== 'Unknown' && u.ip === target.ip;
+        const sameSpecificPhone = !isGeneric && target.ua && target.ua.length > 30 && u.ua === target.ua;
+        return sameIp || sameSpecificPhone;
+      });
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>📱 Same Device / Alt IDs (${alts.length})</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
+        </div>
+        <div style="background:var(--bg);padding:9px;border-radius:8px;font-size:11px;color:var(--muted);margin-bottom:10px;word-break:break-all">
+          <b>Target:</b> ${esc(target.name)}<br>
+          <b>Device:</b> ${esc((target.ua || 'Unknown').slice(0, 80))}
+        </div>
+        ${alts.length ? alts.map(a => {
+          const sameIp = target.ip !== 'Unknown' && a.ip === target.ip;
+          const sameDev = target.ua && a.ua === target.ua;
+          return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid #8b5cf6">
+            <div>
+              <strong>${esc(a.name)}</strong> ${a.banned ? '<span style="color:var(--red);font-size:10px">[BANNED]</span>' : ''}
+              <div style="font-size:10px;color:#c4b5fd;margin-top:2px">${sameIp ? '🌐 Same IP ' : ''}${sameDev ? '📱 Same Phone/Browser' : ''}</div>
+              <div style="font-size:10px;color:var(--muted)">Last: ${fmtTime(a.lastTime)}</div>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${esc(a.key)}')">Info</button>
+              <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(a.name)}','${esc(a.ip)}')">Ban</button>
+            </div>
+          </div>`;
+        }).join('') : '<div class="card" style="color:var(--muted);font-size:13px">Is phone ya IP se koi dusra naam nahi mila.</div>'}
+      `);
+
     }
 
     function showTimeline(key) {
@@ -214,7 +340,9 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <div style="margin-top:4px">🔴 <strong>Last Seen/Exit:</strong> ${fmtTime(u.lastTime)}</div>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
-          <button class="pill" style="background:var(--pri);color:#fff" onclick="closeModal();chatFilter.user='${esc(u.name)}';goTab('v-chats',document.querySelectorAll('.bitem')[1]);renderChatsView()">💬 View Chats</button>
+          class="<button" class="pill" style="background:var(--pri);color:#fff" onclick="closeModal();chatFilter.user='${esc(u.name)}';goTab('v-chats',document.querySelectorAll('.bitem')[1]);renderChatsView()">💬 View Chats</button>
+                    <button class="pill" style="background:#8b5cf6;color:#fff" onclick="showSameDevicePopup('${esc(u.key)}')">📱 Same Device Alts</button>
+
           <button class="pill" style="background:var(--amb);color:#000" onclick="kickTarget('${esc(u.uid)}','${esc(u.name)}')">👢 Kick</button>
           <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u.name)}','${esc(u.ip)}')">🚫 Global Ban</button>
         </div>
@@ -224,43 +352,102 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             <div style="color:#e2e8f0;margin-top:2px">${esc(h.action)}</div></div>`).join('') || 'No logs.'}
         </div>`);
     }
+    function showSameDevicePopup(key) {
+      const target = usersMap[key];
+      if (!target) return;
+      const alts = Object.values(usersMap).filter(u => 
+        u.key !== target.key && (
+          (target.ip && target.ip !== 'Unknown' && u.ip === target.ip) ||
+          (target.ua && target.ua.length > 25 && u.ua === target.ua)
+        )
+      );
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>📱 Same Device / Alt IDs (${alts.length})</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
+        </div>
+        <div style="background:var(--bg);padding:9px;border-radius:8px;font-size:11px;color:var(--muted);margin-bottom:10px">
+          <b>Target:</b> ${esc(target.name)}<br>
+          <b>Device:</b> ${esc((target.ua || 'Unknown').slice(0, 75))}...
+        </div>
+        ${alts.length ? alts.map(a => {
+          const sameIp = target.ip !== 'Unknown' && a.ip === target.ip;
+          const sameDev = target.ua && a.ua === target.ua;
+          return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid #8b5cf6">
+            <div>
+              <strong>${esc(a.name)}</strong> ${a.banned ? '<span style="color:var(--red);font-size:10px">[BANNED]</span>' : ''}
+              <div style="font-size:10px;color:#c4b5fd;margin-top:2px">
+                ${sameIp ? '🌐 Same IP ' : ''}${sameDev ? '📱 Exact Same Phone/Browser' : ''}
+              </div>
+              <div style="font-size:10px;color:var(--muted)">Last seen: ${fmtTime(a.lastTime)}</div>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${esc(a.key)}')">Info</button>
+              <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(a.name)}','${esc(a.ip)}')">Ban</button>
+            </div>
+          </div>`;
+        }).join('') : '<div class="card" style="color:var(--muted);font-size:13px">Is device ya IP se koi dusra naam nahi mila.</div>'}
+      `);
+    }
 
-    async function kickTarget(uid, name) {
-      if (!confirm(`${name} ko kick karna hai?`)) return;
+       async function kickTarget(uid, name) {
+      if (!(await askBox(`👢 ${name} ko room se kick karna hai?`))) return;
       if (presenceCh) await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: uid, targetName: name } });
-      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'KICK_LOG', p_target: name });
-      alert(`👢 ${name} ko kick signal bhej diya gaya!`); closeModal();
+      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'KICK_LOG', p_target: name, p_reason: 'Kicked' });
+      toast(`👢 ${name} ko kick signal bhej diya gaya!`); closeModal();
     }
 
     async function banTarget(name, ip, silent = false) {
-      if (!silent && !confirm(`${name} (${ip}) ko Global Ban karna hai?`)) return;
-      const reason = silent ? 'Bulk Ban by Admin' : (prompt('Ban Reason:', 'Violating chat rules') || 'Banned');
-      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'BAN', p_target: name.toLowerCase(), p_reason: reason });
-      if (ip && ip !== 'Unknown' && ip !== 'N/A') await sb.from('blocked_users').update({ ip_address: ip }).eq('username', name.toLowerCase());
+      let reason = 'Bulk Ban by Admin';
+      if (!silent) {
+        const r = await askBox(`🚫 ${name} ko Global Ban karne ka reason:`, true, 'Violating chat rules');
+        if (r === null) return;
+        reason = r || 'Blocked by Admin';
+      }
+      const { data, error } = await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'BAN', p_target: name.toLowerCase(), p_reason: reason });
+      if (error || (data && !data.success)) return toast('Ban Error: ' + (error?.message || data?.error), 'err');
+      if (ip && ip !== 'Unknown' && ip !== 'N/A') await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_BAN_IP', p_payload: { username: name.toLowerCase(), ip_address: ip } });
       if (presenceCh) await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: '', targetName: name } });
-      if (!silent) { alert(`🚫 ${name} globally ban ho gaya!`); closeModal(); refreshAll(); }
+      if (!silent) { toast(`🚫 ${name} globally ban ho gaya!`); closeModal(); refreshAll(); }
     }
 
     async function bulkBanSelected() {
       const sel = [...document.querySelectorAll('.u-box:checked')].map(c => c.value.split('|'));
-      if (!sel.length) return alert('Pehle users select karein!');
-      if (!confirm(`${sel.length} users ko Global Ban karna hai?`)) return;
+      if (!sel.length) return toast('Pehle users select karein!', 'err');
+      if (!(await askBox(`🚫 ${sel.length} selected users ko Global Ban karna hai?`))) return;
       for (const [n, ip] of sel) await banTarget(n, ip, true);
-      alert('🚫 Selected users ban ho gaye!'); refreshAll();
+      clearUserSel(); toast('🚫 Selected users globally ban ho gaye!'); refreshAll();
     }
 
+
     let chatTab = 'public';
+
+        let chatLiveSub = null;
+    function startLiveChatStream() {
+      if (chatLiveSub) return;
+      chatLiveSub = sb.channel('admin-live-chats')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
+          if (!p.new.is_dm) { groupRows.unshift(p.new); if (chatTab === 'public') renderChatsView(); }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'private_messages' }, p => {
+          dmRows.unshift(p.new); if (chatTab === 'dm') renderChatsView();
+        })
+        .subscribe();
+    }
 
     async function loadChats(reset = true) {
       if (reset) { groupOffset = 0; dmOffset = 0; groupRows = []; dmRows = []; }
       const [{ data: gData }, { data: dData }] = await Promise.all([
-        sb.from('messages').select('*').or('is_dm.is.null,is_dm.eq.false').order('created_at', { ascending: false }).range(groupOffset, groupOffset + 99),
-        sb.from('private_messages').select('*').order('created_at', { ascending: false }).range(dmOffset, dmOffset + 99)
+        sb.from('messages').select('id,username,avatar,room,content,image_url,created_at,is_dm').or('is_dm.is.null,is_dm.eq.false').order('created_at', { ascending: false }).range(groupOffset, groupOffset + 24),
+        sb.from('private_messages').select('id,sender_name,receiver_name,avatar,content,image_url,created_at').order('created_at', { ascending: false }).range(dmOffset, dmOffset + 24)
       ]);
       if (gData && gData.length) { groupRows = groupRows.concat(gData); groupOffset += gData.length; }
       if (dData && dData.length) { dmRows = dmRows.concat(dData); dmOffset += dData.length; }
       renderChatsView();
+      startLiveChatStream();
     }
+
+
 
     function renderChatsView() {
       const hasF = chatFilter.room !== 'ALL' || chatFilter.user || chatFilter.kw;
@@ -295,18 +482,19 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             const isPub = chatTab === 'public';
             const sender = esc(isPub ? (m.username || 'User') : (m.sender_name || 'User'));
             const badge = isPub ? esc(m.room || 'General') : `➡️ ${esc(m.receiver_name || 'Partner')}`;
-            const txt = esc(m.content || '');
-            const img = !isPub && m.image_url ? m.image_url : '';
+                        const txt = esc(m.content || '');
+            const img = m.image_url || ((m.content || '').match(/https?:\/\/[^\s"'<>]+(?:\.gif|\.png|\.jpe?g|\.webp|tenor\.com|giphy\.com|klipy\.com|supabase\.co\/storage)[^\s"'<>]*/i) || [''])[0];
             const uid = esc(m.sender_id || 'Group_User');
             const tbl = isPub ? 'messages' : 'private_messages';
             return `<div class="card" style="display:flex;justify-content:space-between;gap:10px">
-              <div style="font-size:13px">
+              <div style="font-size:13px;flex:1;min-width:0">
                 <strong style="cursor:pointer" onclick="showTimeline('${sender.toLowerCase()}')">${esc(m.avatar||'👤')} ${sender}</strong>
                 <span style="font-size:11px;color:var(--pri);margin-left:5px">[${badge}]</span>
                 <span style="font-size:11px;color:var(--muted);margin-left:5px">${fmtTime(m.created_at)}</span>
-                <div style="margin-top:4px;color:#e2e8f0">${txt}</div>
-                ${img ? `<img src="${esc(img)}" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}
+                <div style="margin-top:4px;color:#e2e8f0;word-break:break-word">${txt}</div>
+                ${img ? `<img src="${esc(img)}" loading="lazy" onclick="openModal('<div style=text-align:center><img src=\\'${esc(img)}\\' style=max-width:100%;max-height:70vh;border-radius:10px><br><button class=pill style=margin-top:10px;background:var(--card2);color:#fff onclick=closeModal()>✕ Close</button></div>')" style="max-width:165px;border-radius:8px;margin-top:6px;cursor:zoom-in" />` : ''}
               </div>
+
               <div style="display:flex;flex-direction:column;gap:4px">
                 <button class="pill" style="background:var(--card2);color:#fff" onclick='saveEvidence(${JSON.stringify({type:isPub?'Group':'DM',room:badge,sender,uid,txt,img,time:m.created_at})})'>📌</button>
                 <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.from('${tbl}').delete().eq('id','${m.id}').then(()=>loadChats(true))">🗑️</button>
@@ -378,48 +566,81 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       refreshAll();
     }
 
-    async function bulkBanReports() {
+        async function bulkBanReports() {
       const sel = [...document.querySelectorAll('.rep-box:checked')].map(c => c.value.split('|'));
-      if (!sel.length) return alert('Pehle reports select karein!');
-      if (!confirm(`${sel.length} users ko Global Ban karna hai?`)) return;
+      if (!sel.length) return toast('Pehle reports select karein!', 'err');
+      if (!(await askBox(`🚫 ${sel.length} users ko Global Ban karna hai?`))) return;
       for (const [u, ip, id] of sel) {
-        await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'DELETE_REPORT', p_target: String(id) });
+        await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'DELETE_REPORT', p_target: String(id), p_reason: '' });
         await banTarget(u, ip, true);
       }
-      alert('🚫 Selected users globally ban ho gaye!'); refreshAll();
+      toast('🚫 Selected users globally ban ho gaye!'); refreshAll();
     }
 
     async function unbanSingle(username) {
-      if (!confirm(`${username} ko Unban karna hai?`)) return;
-      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'UNBLOCK', p_target: username });
-      refreshAll();
+      if (!(await askBox(`🔓 ${username} ko Unban karna hai?`))) return;
+      const { data, error } = await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'UNBLOCK', p_target: username, p_reason: '' });
+      if (error || (data && !data.success)) return toast('Unban Error: ' + (error?.message || data?.error), 'err');
+      toast(`🔓 ${username} unban ho gaya!`); refreshAll();
     }
 
     async function bulkUnban() {
       const names = [...document.querySelectorAll('.ban-box:checked')].map(c => c.value);
-      if (!names.length) return alert('Pehle unban ke liye users select karein!');
-      if (!confirm(`${names.length} users ko Unban karna hai?`)) return;
-      for (const n of names) await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'UNBLOCK', p_target: n });
-      alert('🔓 Selected users unban ho gaye!'); refreshAll();
+      if (!names.length) return toast('Pehle unban ke liye users select karein!', 'err');
+      if (!(await askBox(`🔓 ${names.length} users ko Unban karna hai?`))) return;
+      for (const n of names) await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'UNBLOCK', p_target: n, p_reason: '' });
+      toast('🔓 Selected users unban ho gaye!'); refreshAll();
     }
 
-    let savedRows = [], pendingDel = null, delTimer = null;
+        let savedRows = [], pendingDel = null, delTimer = null;
     async function saveEvidence(it) {
-      const { error } = await sb.from('saved_evidence').insert([{ chat_type: it.type, room_or_partner: it.room, sender_name: it.sender, user_id: it.uid, content: it.txt, image_url: it.img || null, original_time: it.time }]);
-      if (error) return alert('Save Error: ' + error.message);
+      const { data, error } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'SAVE_EVIDENCE', p_payload: { chat_type: it.type, room_or_partner: it.room, sender_name: it.sender, user_id: it.uid, content: it.txt, image_url: it.img || '', original_time: it.time || new Date().toISOString() } });
+      if (error || (data && !data.success)) return alert('Save Error: ' + (error?.message || data?.error));
       alert('📌 Saved Box mein surakshit ho gaya!'); loadSavedBox();
     }
     async function loadSavedBox() {
-      const { data } = await sb.from('saved_evidence').select('*').order('saved_at', { ascending: false });
-      savedRows = data || []; drawSavedBox();
+      const { data } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_SAVED', p_payload: {} });
+      savedRows = (data && data.success && data.data) ? data.data : []; drawSavedBox();
+    }
+
+
+                async function bulkDeleteSaved() {
+      const ids = [...document.querySelectorAll('.sv-box:checked')].map(c => c.value);
+      if (!ids.length) return toast('Pehle items select karein!', 'err');
+      if (!(await askBox(`🗑️ ${ids.length} saved items ko permanently delete karna hai?`))) return;
+      for (const id of ids) {
+        await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'DELETE_SAVED', p_payload: { id } });
+      }
+      savedRows = savedRows.filter(x => !ids.includes(String(x.id)));
+      drawSavedBox(); toast(`🗑️ ${ids.length} items delete ho gaye!`);
+    }
+    function toggleAllSaved(state) {
+      const boxes = document.querySelectorAll('.sv-box');
+      if (!boxes.length) return;
+      boxes.forEach(c => c.checked = state);
+      toast(state ? '✓ All Selected' : '✕ All Deselected');
     }
     function drawSavedBox() {
-      document.getElementById('v-vault').innerHTML = `<h3 style="margin-bottom:10px">📦 Saved Box (${savedRows.length})</h3>` + (!savedRows.length ? `<div class="card" style="color:var(--muted);font-size:13px">Saved Box abhi khali hai.</div>` : savedRows.map(v => `
-        <div class="card" style="display:flex;justify-content:space-between;gap:10px;border-left:3px solid var(--amb)"><div style="font-size:13px">
-        <strong>${esc(v.sender_name)}</strong> <span style="font-size:11px;color:var(--amb)">[${esc(v.room_or_partner || v.chat_type)}]</span>
-        <div style="margin-top:4px">${esc(v.content || '')}</div>
-        ${v.image_url ? `<img src="${esc(v.image_url)}" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}</div>
-        <button class="pill" style="background:var(--red);color:#fff" onclick="triggerVaultDel('${v.id}','${esc(v.image_url||'')}')">🗑️</button></div>`).join(''));
+      document.getElementById('v-vault').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+          <h3>📦 Saved Box (${savedRows.length})</h3>
+          ${savedRows.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllSaved(true)">☑️ Select All</button>
+            <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllSaved(false)">✕ Deselect</button>
+            <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="bulkDeleteSaved()">🗑️ Delete</button>
+          </div>` : ''}
+        </div>` + (!savedRows.length ? `<div class="card" style="color:var(--muted);font-size:13px">Saved Box abhi khali hai.</div>` : savedRows.map(v => `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid var(--amb)">
+          <label style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
+            <input type="checkbox" class="sv-box" value="${v.id}" style="width:20px;height:20px;accent-color:var(--amb)" />
+          </label>
+          <div style="font-size:13px;flex:1;min-width:0">
+            <strong>${esc(v.sender_name)}</strong> <span style="font-size:11px;color:var(--amb)">[${esc(v.room_or_partner || v.chat_type)}]</span>
+            <div style="margin-top:4px;word-break:break-word">${esc(v.content || '')}</div>
+            ${v.image_url ? `<img src="${esc(v.image_url)}" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}
+          </div>
+          <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="triggerVaultDel('${v.id}','${esc(v.image_url||'')}')">🗑️</button>
+        </div>`).join(''));
     }
     function triggerVaultDel(id, imgUrl) {
       if (delTimer) clearTimeout(delTimer);
@@ -430,30 +651,71 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         document.getElementById('undo-bar').style.display = 'none';
         if (pendingDel) {
           if (imgUrl && imgUrl.includes('/chat-images/')) await sb.storage.from('chat-images').remove([imgUrl.split('/chat-images/')[1]]);
-          await sb.from('saved_evidence').delete().eq('id', pendingDel.id);
+          await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'DELETE_SAVED', p_payload: { id: pendingDel.id } });
           pendingDel = null;
         }
-      }, 1000);
+      }, 1500);
     }
     function undoVault() {
       if (delTimer) clearTimeout(delTimer); document.getElementById('undo-bar').style.display = 'none';
       if (pendingDel) { savedRows.unshift(pendingDel); pendingDel = null; drawSavedBox(); }
     }
 
-    async function loadInboxTab() {
-      const { data } = await sb.from('admin_feedback').select('*').order('created_at', { ascending: false }).limit(60);
-      document.getElementById('v-inbox').innerHTML = `
-        <div class="card"><h3 style="margin-bottom:8px">📢 Live Notice Banner</h3><div style="display:flex;gap:6px">
-        <input id="nt-inp" class="inp" style="margin:0;flex:1" placeholder="Global banner message..." />
-        <button class="pill" style="background:var(--pri);color:#fff" onclick="sb.from('admin_notices').insert([{message:document.getElementById('nt-inp').value,is_active:true}]).then(()=>{document.getElementById('nt-inp').value='';alert('📢 Live!')})">🚀 Send</button>
-        <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.from('admin_notices').delete().neq('id','00000000-0000-0000-0000-000000000000').then(()=>alert('Cleared!'))">🗑️</button></div></div>
-        <h3 style="margin:14px 0 8px">📩 Legal & Advertise Inbox</h3>` + (!(data && data.length) ? `<div class="card" style="color:var(--muted);font-size:13px">Inbox khali hai.</div>` : data.map(f => `
-        <div class="card" style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:13px">
-        <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(99,102,241,.2);color:var(--pri)">${esc((f.category||f.type||'CONTACT').toUpperCase())}</span>
-        <strong> ${esc(f.name||'Visitor')}</strong> (${esc(f.email||'')})<div style="margin-top:4px">${esc(f.message||f.details||'')}</div></div>
-        <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.from('admin_feedback').delete().eq('id','${f.id}').then(loadInboxTab)">🗑️</button></div>`).join(''));
+    async function sendNotice(clear = false) {
+      const txt = clear ? '' : document.getElementById('nt-inp').value.trim();
+      if (!clear && !txt) return toast('Pehle notice message likhein!', 'err');
+      const { data, error } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_NOTICE', p_payload: { notice_text: txt } });
+      if (error || (data && !data.success)) return toast('Error: ' + (error?.message || data?.error), 'err');
+      toast(clear ? '🗑️ Notice permanently hata diya gaya!' : '📢 Notice Live ho gaya!');
+      loadInboxTab();
     }
 
+    async function replyToUser(rawName) {
+      const cleanName = String(rawName || '').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
+      if (!cleanName || cleanName.toLowerCase() === 'visitor') return toast('Is visitor ka username nahi hai, reply nahi bhej sakte!', 'err');
+      const msg = await askBox(`💬 ${cleanName} ko Safe Private Reply bhejein:`, true, '');
+      if (!msg || !msg.trim()) return;
+      const safeText = msg.trim().slice(0, 500);
+      const { data, error } = await sb.rpc('admin_secure_action', {
+        p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'REPLY_FEEDBACK',
+        p_payload: { receiver_name: cleanName, reply_text: safeText }
+      });
+      if (error || (data && !data.success)) return toast('Reply Error: ' + (error?.message || data?.error), 'err');
+      toast(`✅ ${cleanName} ke DM Inbox me reply bhej diya gaya!`);
+    }
+
+    async function loadInboxTab() {
+      const [{ data: res }, { data: nRes }] = await Promise.all([
+        sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_FEEDBACK', p_payload: {} }),
+        sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_NOTICE', p_payload: {} })
+      ]);
+      const data = (res && res.success && res.data) ? res.data : [];
+      const curNotice = (nRes && nRes.success && nRes.notice) ? nRes.notice : '';
+      document.getElementById('v-inbox').innerHTML = `
+        <div class="card"><h3 style="margin-bottom:8px">📢 Live Notice Banner</h3>
+        ${curNotice ? `<div style="background:rgba(16,185,129,.12);border:1px solid var(--grn);padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>🟢 <b>Active:</b> ${esc(curNotice)}</span>
+          <button class="pill" style="background:var(--red);color:#fff" onclick="sendNotice(true)">🗑️ Remove Notice</button>
+        </div>` : '<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Abhi koi notice live nahi hai.</div>'}
+        <div style="display:flex;gap:6px">
+          <input id="nt-inp" class="inp" style="margin:0;flex:1" placeholder="Naya banner message likhein..." />
+          <button class="pill" style="background:var(--pri);color:#fff" onclick="sendNotice(false)">🚀 Live Karein</button>
+        </div></div>
+        <h3 style="margin:14px 0 8px">📩 Feature & Contact Inbox (${data.length})</h3>` + (!data.length ? `<div class="card" style="color:var(--muted);font-size:13px">Inbox khali hai.</div>` : data.map(f => {
+          const uName = f.sender_name || f.name || 'Visitor';
+          const cleanKey = uName.replace(/👑|\[ADMIN\]|🔒/g,'').trim().toLowerCase();
+          return `<div class="card" style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:13px;flex:1">
+            <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(99,102,241,.2);color:var(--pri)">${esc((f.category||f.type||'CONTACT').toUpperCase())}</span>
+            <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(cleanKey)}')"> ${esc(uName)}</strong>
+            <div style="margin-top:5px;color:#e2e8f0">${esc(f.message||f.details||'')}</div></div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <button class="pill" style="background:var(--pri);color:#fff" onclick="replyToUser('${esc(uName)}')">💬 Reply</button>
+              <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.rpc('admin_secure_action',{p_admin_user:admCreds.user,p_admin_hash:admCreds.hash,p_action:'DELETE_FEEDBACK',p_payload:{id:'${f.id}'}}).then(loadInboxTab)">🗑️</button>
+            </div></div>`;
+        }).join(''));
+    }
+
+     
     async function bootApp() {
       const { data: { session } } = await sb.auth.getSession();
       const saved = sessionStorage.getItem('zx_adm');
