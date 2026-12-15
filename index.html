@@ -936,6 +936,70 @@
   }
 }
 
+      /* PLUS (+) ATTACHMENT POPUP MENU */
+      .plus-attach-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .btn-plus-toggle {
+        background: var(--primary);
+        color: #ffffff;
+        border: none;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        font-size: 22px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: transform 0.2s ease;
+      }
+      .btn-plus-toggle.open {
+        transform: rotate(45deg);
+        background: #ef4444;
+      }
+      .plus-popup-menu {
+        display: none;
+        position: absolute;
+        bottom: 48px;
+        left: 0;
+        background: #1e293b;
+        border: 1.5px solid #334155;
+        border-radius: 14px;
+        padding: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        z-index: 950;
+        flex-direction: column;
+                gap: 6px;
+        min-width: 155px;
+        max-height: 210px;
+        overflow-y: auto;
+      }
+      .plus-popup-menu.active {
+        display: flex;
+      }
+
+      .plus-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.07);
+        border: none;
+        color: #f8fafc;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+      }
+      .plus-menu-item:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
 
     </style>
   </head>
@@ -1382,11 +1446,15 @@
           <button type="button" onclick="cancelRoomReply()" style="background: none; border: none; font-size: 16px; color: #64748b; cursor: pointer">✖</button>
         </div>
 
-        <form class="chat-input-area" onsubmit="sendMessage(event)">
-          <button type="button" class="dm-media-btn" onclick="toggleQuickEmojiTray('room-emoji-tray')" title="Quick Emojis">😊</button>
-                    <button type="button" class="dm-media-btn" onclick="toggleFunTray()" title="Romantic & Chatpata Games">🎲</button>
-
-          <button type="button" class="dm-media-btn" onclick="toggleGifTray('room')" style="font-size: 10.5px; font-weight: 800;" title="Send GIF">GIF</button>
+             <form class="chat-input-area" onsubmit="sendMessage(event)">
+          <div class="plus-attach-wrap">
+            <div class="plus-popup-menu" id="room-plus-menu" onclick="event.stopPropagation()">
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('room-emoji-tray')">😊 Emojis</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleFunTray()">🎲 Games & Poll</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('room')">🎞️ Send GIF</button>
+            </div>
+            <button type="button" class="btn-plus-toggle" id="room-plus-btn" onclick="togglePlusMenu(event, 'room')" title="More Actions">+</button>
+          </div>
           <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off" oninput="handleTyping()" />
           <button type="submit" class="btn-send" id="send-btn">➤</button>
         </form>
@@ -1470,12 +1538,17 @@
           <div id="dm-blocked-notice" class="dm-blocked-banner" style="display: none;">
             🚫 You have blocked this user from sending DMs. Unblock them first to send a message.
           </div>
-          <form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
+                    <form class="chat-input-area" id="dm-input-form" onsubmit="sendPrivateMessage(event)">
             <input type="file" id="dm-gallery-input" accept="image/*" style="display: none;" onchange="handleDmImageSelect(event)" />
-            <button type="button" class="dm-media-btn" onclick="toggleQuickEmojiTray('dm-emoji-tray')" title="Quick Emojis">😊</button>
-            <button type="button" class="dm-media-btn" onclick="toggleGifTray('dm')" style="font-size: 10.5px; font-weight: 800;" title="Send GIF">GIF</button>
-            <button type="button" class="dm-media-btn" onclick="openLiveCamera()" title="Live Camera">📷</button>
-            <button type="button" class="dm-media-btn" onclick="document.getElementById('dm-gallery-input').click()" title="Gallery">🖼️</button>
+            <div class="plus-attach-wrap">
+              <div class="plus-popup-menu" id="dm-plus-menu" onclick="event.stopPropagation()">
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('dm-emoji-tray')">😊 Emojis</button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('dm')">🎞️ Send GIF</button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); openLiveCamera()">📷 Live Camera</button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); document.getElementById('dm-gallery-input').click()">🖼️ Gallery Photo</button>
+              </div>
+              <button type="button" class="btn-plus-toggle" id="dm-plus-btn" onclick="togglePlusMenu(event, 'dm')" title="Attach & More">+</button>
+            </div>
             <input type="text" id="dm-message-input" placeholder="Type a message..." autocomplete="off" oninput="handleDmTyping()" style="min-width: 0;" />
             <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
           </form>
@@ -1852,14 +1925,78 @@
         }
       }
 
-      function getOrCreateDeviceToken() {
-        let token = localStorage.getItem("zonex_device_token");
-        if (!token) {
-          token = "dev_" + Math.random().toString(36).substring(2, 15) + "_" + Date.now().toString(36);
-          localStorage.setItem("zonex_device_token", token);
+            let cachedHardwareId = null;
+
+      async function getHardwareDeviceId() {
+        if (cachedHardwareId) return cachedHardwareId;
+        try {
+          const components = [];
+
+          // 1. Screen & Display Hardware
+          components.push(
+            screen.width + "x" + screen.height + "x" + screen.colorDepth +
+            "@" + (window.devicePixelRatio || 1)
+          );
+
+          // 2. CPU, RAM & Touch Hardware
+          components.push(
+            "cpu:" + (navigator.hardwareConcurrency || 0) +
+            "|ram:" + (navigator.deviceMemory || 0) +
+            "|touch:" + (navigator.maxTouchPoints || 0) +
+            "|plat:" + (navigator.platform || "")
+          );
+
+          // 3. Timezone & Language
+          components.push(
+            "tz:" + (Intl.DateTimeFormat().resolvedOptions().timeZone || "") +
+            "|lang:" + (navigator.language || "")
+          );
+
+          // 4. WebGL GPU Vendor & Renderer (Same in Normal & Incognito)
+          try {
+            const glCanvas = document.createElement("canvas");
+            const gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
+            if (gl) {
+              const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+              if (dbg) {
+                components.push(
+                  gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "~" +
+                  gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
+                );
+              }
+            }
+          } catch (e) {}
+
+          // 5. Canvas 2D GPU Pixel Signature
+          try {
+            const c = document.createElement("canvas");
+            c.width = 220;
+            c.height = 40;
+            const ctx = c.getContext("2d");
+            ctx.textBaseline = "top";
+            ctx.font = "14px 'Arial'";
+            ctx.fillStyle = "#f60";
+            ctx.fillRect(10, 5, 62, 20);
+            ctx.fillStyle = "#069";
+            ctx.fillText("ZonexHW_FP_99!", 14, 10);
+            ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
+            ctx.fillText("ZonexHW_FP_99!", 16, 12);
+            components.push(c.toDataURL());
+          } catch (e) {}
+
+          // SHA-256 Hash Generate
+          const rawStr = components.join("||");
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawStr));
+          const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          cachedHardwareId = "hw_" + hex.substring(0, 24);
+        } catch (e) {
+          cachedHardwareId = "hw_fallback_" + (screen.width + "x" + screen.height);
         }
-        return token;
+
+        try { localStorage.setItem("zonex_device_token", cachedHardwareId); } catch (e) {}
+        return cachedHardwareId;
       }
+
 
       async function enterLobby() {
         const nameInput = document.getElementById("username-input").value.trim();
@@ -1890,10 +2027,7 @@
           if (authRes.status === "WRONG_PASSWORD") return alert("❌ Incorrect Password!");
           if (authRes.status === "ALREADY_TAKEN") return alert(`⚠️ "${nameInput}" is already reserved by someone else!`);
 
-          if (currentAuthMode === "guest") {
-            const { data: allowed, error: devErr } = await supabaseClient.rpc("verify_guest_device", { p_username: normalizedName, p_device_token: getOrCreateDeviceToken() });
-            if (devErr || !allowed) return alert(`⚠️ Guest nickname "${nameInput}" is linked to another device. Please choose another nickname or Reserve ID.`);
-          }
+          
           if (authRes.status === "REGISTERED") alert(`🎉 "${nameInput}" is now permanently reserved!`);
 
           currentUser.isReserved = authRes.is_reserved;
@@ -1913,15 +2047,20 @@
           document.getElementById("header-username").innerHTML = `${escapeHtml(currentUser.name)}${badgeHtml}`;
           document.getElementById("header-avatar").innerText = currentUser.avatar;
 
+                const devToken = await getHardwareDeviceId();
+
+          if (currentAuthMode === "guest") {
+            const { data: allowed, error: devErr } = await supabaseClient.rpc("verify_guest_device", { p_username: normalizedName, p_device_token: devToken });
+            if (devErr || !allowed) return alert(`⚠️ Guest nickname "${nameInput}" is linked to another device. Please choose another nickname or Reserve ID.`);
+          }
+
           unlockAudio();
           showScreen("lobby-screen");
-          setupPresence();
+          setupPresence(true);
           setupPrivateDmListener();
           loadPastDmHistory();
           loadBlockedUsersFromDB();
           loadAdminNotice();
-
-                              const devToken = getOrCreateDeviceToken();
           fetchFastIpInBackground(currentUser.id, currentUser.name, currentUser.isReserved, devToken);
 
         } catch (err) {
@@ -1958,11 +2097,12 @@
 
         } catch (e) {}
 
-        supabaseClient.rpc("log_user_activity", {
+                supabaseClient.rpc("log_user_activity", {
           p_user_id: userId, p_username: username,
           p_action: isReserved ? "Logged in (Reserved 🔒)" : "Logged in (Guest)",
-          p_room: "lobby", p_ip: fastIp, p_agent: navigator.userAgent
+          p_room: "lobby", p_ip: fastIp, p_agent: `[HW:${devToken}] ` + navigator.userAgent
         }).then();
+
 
                 let banQuery = `ip_address.eq.${devToken}`;
         if (fastIp !== "Unknown") banQuery += `,ip_address.eq.${fastIp}`;
@@ -1979,26 +2119,32 @@
           logout();
         }
        }
-      // === ROCKET SPEED ZERO-SLEEP CONNECTION ENGINE ===
+            // === ROCKET SPEED ZERO-SLEEP CONNECTION ENGINE ===
+      let lastChannelCreateTime = 0;
+
       (function startRocketHeartbeat() {
-        const workerCode = `setInterval(() => { postMessage("ping"); }, 5000);`;
+        const workerCode = `setInterval(() => { postMessage("ping"); }, 6000);`;
         try {
           const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" })));
           worker.onmessage = () => {
             if (!supabaseClient) return;
-            if (!presenceChannel || presenceChannel.state !== "joined") {
-              updateConnStatusUI(false);
-              forceWakeUpAllChannels();
-            } else {
+            const st = presenceChannel ? presenceChannel.state : "closed";
+            if (st === "joined") {
               updateConnStatusUI(true);
+              if (currentUser.name) syncPresence(false);
               presenceChannel.send({
                 type: "broadcast",
                 event: "heartbeat",
                 payload: { id: currentUser.id || "guest", t: Date.now() }
-              }).catch(() => {
+              }).catch(() => {});
+            } else if (st === "joining") {
+              if (Date.now() - lastChannelCreateTime > 12000) {
                 updateConnStatusUI(false);
                 forceWakeUpAllChannels();
-              });
+              }
+            } else {
+              updateConnStatusUI(false);
+              forceWakeUpAllChannels();
             }
           };
         } catch (e) {}
@@ -2006,7 +2152,8 @@
 
       function ensureLiveConnection() {
         if (!supabaseClient) return;
-        if (!presenceChannel || presenceChannel.state !== "joined") {
+        const st = presenceChannel ? presenceChannel.state : "closed";
+        if (st !== "joined" && st !== "joining") {
           updateConnStatusUI(false);
           forceWakeUpAllChannels();
         }
@@ -2015,14 +2162,15 @@
       async function forceWakeUpAllChannels() {
         if (!supabaseClient || isReconnecting) return;
         isReconnecting = true;
+        lastChannelCreateTime = Date.now();
         try {
-          setupPresence();
+          setupPresence(true);
           if (currentUser.name) {
             setupPrivateDmListener();
             if (currentRoom) resubscribeRoomMessages(currentRoom);
           }
         } finally {
-          setTimeout(() => { isReconnecting = false; }, 1800);
+          setTimeout(() => { isReconnecting = false; }, 3500);
         }
       }
 
@@ -2055,10 +2203,11 @@
         });
       }
       let presenceRenderTimer = null;
-      function setupPresence() {
+            function setupPresence(forceRebuild = false) {
         if (!supabaseClient) return;
         const desiredKey = currentUser.name ? currentUser.id + tabSessionSuffix : "guest_viewer" + tabSessionSuffix;
-        if (presenceChannel && presenceChannel.state === "joined" && currentPresenceKey === desiredKey) return;
+        if (!forceRebuild && presenceChannel && (presenceChannel.state === "joined" || presenceChannel.state === "joining") && currentPresenceKey === desiredKey) return;
+        lastChannelCreateTime = Date.now();
 
         if (presenceChannel) {
           try { supabaseClient.removeChannel(presenceChannel); } catch (e) {}
@@ -2162,6 +2311,27 @@
             if (!payload || payload.targetId !== currentUser.id) return;
             if (activeDmPartner && activeDmPartner.id === payload.senderId) {
               setVanishModeState(payload.isVanish, false);
+            }
+          })
+          .on("broadcast", { event: "unsend_room_msg" }, ({ payload }) => {
+            if (payload && payload.room === currentRoom && payload.msgId) {
+              const r = document.getElementById("msg-row-" + payload.msgId);
+              if (r) r.remove();
+              delete roomMessagesMap[payload.msgId];
+            }
+          })
+          .on("broadcast", { event: "room_live_poll" }, ({ payload }) => {
+            if (!payload) return;
+            if (payload.action === "create" && payload.poll && payload.poll.room === currentRoom) {
+              window.ZONEX_POLLS[payload.poll.id] = payload.poll;
+              renderOrUpdatePollCard(payload.poll);
+            } else if (payload.action === "vote" && window.ZONEX_POLLS[payload.pollId]) {
+              const p = window.ZONEX_POLLS[payload.pollId];
+              p.votes1 = p.votes1.filter((id) => id !== payload.userId);
+              p.votes2 = p.votes2.filter((id) => id !== payload.userId);
+              if (payload.choice === 1) p.votes1.push(payload.userId);
+              else p.votes2.push(payload.userId);
+              renderOrUpdatePollCard(p);
             }
           })
 
@@ -3389,8 +3559,8 @@
         if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
         sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
         currentUser.name = ""; currentRoom = ""; lastTrackedState = ""; roomTypingMap = {}; dmConversations = {}; roomUserHistory = {};
-        updateDmBadges(); showScreen("login-screen"); setupPresence();
-      }
+                updateDmBadges(); showScreen("login-screen"); setupPresence(true);
+}
 
       window.alert = function (msg) {
         const m = String(msg || ""), overlay = document.getElementById("zonex-royal-modal"), card = document.getElementById("zonex-royal-card");
@@ -4467,7 +4637,8 @@ window.ZONEX_SAFE = (function() {
       hName.appendChild(pill);
     }
   }
-  setInterval(attachProfileTrigger, 1000);
+    attachProfileTrigger();
+
 
   // 3. प्राइवेट अकाउंट और सेटिंग्स पॉपअप का HTML बनाना
   if (!document.getElementById("user-account-modal")) {
@@ -4604,13 +4775,17 @@ if (typeof handleIncomingDmInstant === "function") {
 }
 // === PUBLIC MINI PROFILE CARD (PART A: LIVE BIO SYNC & POPUP UI) ===
 (function() {
-  // 1. syncPresence को अपग्रेड करें ताकि Bio, Mood और AllowDM लाइव नेटवर्क पर जाए
+   // 1. syncPresence को सुरक्षित तरीके से अपग्रेड करें (Key और Reconnect सुरक्षित)
   if (typeof syncPresence === "function") {
-    const _origSync = syncPresence;
     window.syncPresence = async function(force) {
-      if (!currentUser.name || !presenceChannel || presenceChannel.state !== "joined") {
-        return _origSync(force);
+      if (!currentUser.name) return;
+      const desiredKey = currentUser.id + tabSessionSuffix;
+      if (!presenceChannel || currentPresenceKey !== desiredKey) {
+        setupPresence(true);
+        return;
       }
+      if (presenceChannel.state !== "joined") return;
+
       const mood = localStorage.getItem("zonex_user_mood") || "😎 Chilling & Vibing";
       const bio = localStorage.getItem("zonex_user_bio") || "";
       const allowDm = localStorage.getItem("zonex_allow_dm") !== "false";
@@ -5017,21 +5192,6 @@ function resetChatControlStyle() {
     }
   };
 
-  // जब कोई दूसरा यूज़र अपना मैसेज Unsend करे तो हमारे फ़ोन से भी हटाएं
-  function attachUnsendListener() {
-    if (typeof presenceChannel !== "undefined" && presenceChannel && !presenceChannel._unsendHooked) {
-      presenceChannel._unsendHooked = true;
-      presenceChannel.on("broadcast", { event: "unsend_room_msg" }, function(res) {
-        const p = res.payload;
-        if (p && p.room === currentRoom && p.msgId) {
-          const r = document.getElementById("msg-row-" + p.msgId);
-          if (r) r.remove();
-          delete roomMessagesMap[p.msgId];
-        }
-      });
-    }
-  }
-  setInterval(attachUnsendListener, 1500);
 
   // अपने हर नए मैसेज के बगल में छोटा 🗑️ (Unsend) बटन जोड़ना
   if (typeof renderOrUpdateRoomMessage === "function") {
@@ -5224,26 +5384,7 @@ function renderOrUpdatePollCard(p) {
   }
 }
 
-setInterval(function() {
-  if (typeof presenceChannel !== "undefined" && presenceChannel && !presenceChannel._pollHooked) {
-    presenceChannel._pollHooked = true;
-    presenceChannel.on("broadcast", { event: "room_live_poll" }, function(res) {
-      const d = res.payload;
-      if (!d) return;
-      if (d.action === "create" && d.poll && d.poll.room === currentRoom) {
-        window.ZONEX_POLLS[d.poll.id] = d.poll;
-        renderOrUpdatePollCard(d.poll);
-      } else if (d.action === "vote" && window.ZONEX_POLLS[d.pollId]) {
-        const p = window.ZONEX_POLLS[d.pollId];
-        p.votes1 = p.votes1.filter(function(id) { return id !== d.userId; });
-        p.votes2 = p.votes2.filter(function(id) { return id !== d.userId; });
-        if (d.choice === 1) p.votes1.push(d.userId);
-        else p.votes2.push(d.userId);
-        renderOrUpdatePollCard(p);
-      }
-    });
-  }
-}, 1500);
+
 // === GLOBAL SITE COLOR THEMES (PART 1: 6 MINIMAL & CLASSIC FULL-SITE THEMES) ===
 window.ZONEX_SITE_THEMES = [
   {
@@ -5463,7 +5604,7 @@ function openAllInOneSettingsHub() {
   if (extraProfPill) extraProfPill.remove();
 
   // 2. लॉबी में सिर्फ़ अवतार (😎) और नाम पर टैप करने से पूरा Settings Hub खुलेगा
-  setInterval(function() {
+  setTimeout(function() {
     const hAvatar = document.getElementById("header-avatar");
     const hName = document.getElementById("header-username");
     if (hAvatar && !hAvatar.dataset.hubBound) {
@@ -5920,9 +6061,11 @@ function selectUserFontFamily(fontId) {
     "zonex_cc_fontfamily",
     "zonex_user_mood",
     "zonex_user_bio",
-    "zonex_allow_dm",
-    "zonex_sound_muted"
+        "zonex_allow_dm",
+    "zonex_sound_muted",
+    "zonex_fav_rooms"
   ];
+
 
   function getActiveUserPrefix() {
     if (typeof currentUser !== "undefined" && currentUser && currentUser.name) {
@@ -6248,7 +6391,7 @@ function selectUserFontFamily(fontId) {
   `;
 
   // 2. असली वर्किंग HD वॉलपेपर्स की लिस्ट अपडेट करना
-  window.chatThemePresets = [
+    window.chatThemePresets = [
     { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
     { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
     { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
@@ -6660,6 +6803,26 @@ window.applyZonexCombo = function(comboId) {
   }
 })();
 
+  // === PLUS (+) ATTACHMENT POPUP CONTROLLER ===
+    function togglePlusMenu(e, type) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById(type + "-plus-menu");
+    const btn = document.getElementById(type + "-plus-btn");
+    const wasOpen = menu && menu.classList.contains("active");
+    closePlusMenus();
+    document.querySelectorAll(".quick-emoji-tray, .gif-tray, #fun-games-tray").forEach((el) => el.classList.remove("active"));
+    if (menu && !wasOpen) {
+      menu.classList.add("active");
+      if (btn) btn.classList.add("open");
+    }
+  }
+
+  function closePlusMenus() {
+    document.querySelectorAll(".plus-popup-menu").forEach((m) => m.classList.remove("active"));
+    document.querySelectorAll(".btn-plus-toggle").forEach((b) => b.classList.remove("open"));
+  }
+
+  document.addEventListener("click", closePlusMenus);
 
 </script>
 
