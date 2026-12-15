@@ -115,12 +115,13 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('banned')"><h4 id="st-ban" style="color:var(--red)">0</h4><span>🚫 Banned</span></div>
         </div>
 
-        <div class="wrap">
+                <div class="wrap">
           <div id="v-users" class="view"></div>
           <div id="v-chats" class="view" style="display:none"></div>
           <div id="v-bans" class="view" style="display:none"></div>
           <div id="v-vault" class="view" style="display:none"></div>
           <div id="v-inbox" class="view" style="display:none"></div>
+          <div id="v-pics" class="view" style="display:none"></div>
         </div>
         <nav class="bnav">
           <div class="bitem active" onclick="goTab('v-users',this)">👥<br>Users</div>
@@ -128,7 +129,9 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <div class="bitem" onclick="goTab('v-bans',this)">🚨<br>Rep/Ban</div>
           <div class="bitem" onclick="goTab('v-vault',this)">📦<br>Saved</div>
           <div class="bitem" onclick="goTab('v-inbox',this)">📩<br>Inbox</div>
+          <div class="bitem" onclick="goTab('v-pics',this);loadMediaMonitor()">📸<br>Pics</div>
         </nav>
+
         <div id="modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal-box" id="modal-body"></div></div>
         <div id="undo-bar"><span>🗑️ Deleted!</span><button class="pill" style="background:var(--amb);color:#000" onclick="undoVault()">↩️ UNDO (1s)</button></div>`;
 
@@ -245,8 +248,13 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             allLogs.forEach(l => {
         const obj = ensure(l.username);
         if (!obj) return;
-        if (l.ip_address && l.ip_address !== 'Unknown') obj.ip = l.ip_address;
-        if (l.user_agent) obj.ua = l.user_agent;
+                if (l.ip_address && l.ip_address !== 'Unknown') obj.ip = l.ip_address;
+        if (l.user_agent) {
+          obj.ua = l.user_agent;
+          const hwMatch = l.user_agent.match(/\[HW:(hw_[a-z0-9_]+)\]/i);
+          if (hwMatch) obj.hwId = hwMatch[1];
+        }
+
         if (l.created_at) {
           if (!obj.firstTime || new Date(l.created_at) < new Date(obj.firstTime)) obj.firstTime = l.created_at;
           if (!obj.lastTime || new Date(l.created_at) > new Date(obj.lastTime)) obj.lastTime = l.created_at;
@@ -306,12 +314,14 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       const target = usersMap[key];
       if (!target) return toast('User record nahi mila', 'err');
                   const isGeneric = /Linux; Android 10; K|Windows NT 10\.0; Win64; x64|Macintosh; Intel Mac OS X/i.test(target.ua || '');
-      const alts = Object.values(usersMap).filter(u => {
+            const alts = Object.values(usersMap).filter(u => {
         if (u.key === target.key) return false;
         const sameIp = target.ip && target.ip !== 'Unknown' && u.ip === target.ip;
-        const sameSpecificPhone = !isGeneric && target.ua && target.ua.length > 30 && u.ua === target.ua;
+        const sameHw = target.hwId && u.hwId && target.hwId === u.hwId;
+        const sameSpecificPhone = sameHw || (!isGeneric && target.ua && target.ua.length > 30 && u.ua === target.ua);
         return sameIp || sameSpecificPhone;
       });
+
       openModal(`
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <h3>📱 Same Device / Alt IDs (${alts.length})</h3>
@@ -382,7 +392,10 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       }
       const { data, error } = await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'BAN', p_target: name.toLowerCase(), p_reason: reason });
       if (error || (data && !data.success)) return toast('Ban Error: ' + (error?.message || data?.error), 'err');
-      if (ip && ip !== 'Unknown' && ip !== 'N/A') await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_BAN_IP', p_payload: { username: name.toLowerCase(), ip_address: ip } });
+            const uObj = usersMap[name.toLowerCase()];
+      const banToken = (uObj && uObj.hwId) ? uObj.hwId : ip;
+      if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_BAN_IP', p_payload: { username: name.toLowerCase(), ip_address: banToken } });
+
       if (presenceCh) await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: '', targetName: name } });
       if (!silent) { toast(`🚫 ${name} globally ban ho gaya!`); closeModal(); refreshAll(); }
     }
@@ -754,7 +767,57 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
     }
 
      
+        async function loadMediaMonitor() {
+      const box = document.getElementById('v-pics');
+      if (!box) return;
+      box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading all shared photos...</div>';
+
+      const [gRes, dRes] = await Promise.all([
+        sb.from('messages').select('*').order('created_at', { ascending: false }).limit(200),
+        sb.from('private_messages').select('*').order('created_at', { ascending: false }).limit(200)
+      ]);
+
+      const extractImg = m => m.image_url || ((m.content || '').match(/https?:\/\/[^\s"'<>]+(?:\.png|\.jpe?g|\.webp|supabase\.co\/storage)[^\s"'<>]*/i) || [''])[0];
+      const allPics = [];
+      (gRes.data || []).forEach(m => { const u = extractImg(m); if (u) allPics.push({ id: m.id, tbl: 'messages', type: 'Room: ' + (m.room || 'General'), sender: m.username || 'User', uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at }); });
+      (dRes.data || []).forEach(m => { const u = extractImg(m); if (u) allPics.push({ id: m.id, tbl: 'private_messages', type: 'DM ➡️ ' + (m.receiver_name || 'User'), sender: m.sender_name || 'User', uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at }); });
+
+      const grouped = {};
+      allPics.forEach(p => {
+        const key = p.sender.replace(/👑|\[ADMIN\]|🔒/g, '').trim() || 'Unknown';
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push(p);
+      });
+
+      const users = Object.keys(grouped);
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+          <h3>📸 Media Monitor (${allPics.length} Pics)</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadMediaMonitor()">🔄 Refresh</button>
+        </div>
+        <input class="inp" placeholder="🔍 Filter pics by username..." oninput="document.querySelectorAll('.pic-user-grp').forEach(g=>g.style.display=g.dataset.u.includes(this.value.toLowerCase())?'block':'none')" />
+        ${!users.length ? '<div class="card" style="color:var(--muted)">Abhi koi photo share nahi hui hai.</div>' : users.map(u => `
+          <div class="card pic-user-grp" data-u="${esc(u.toLowerCase())}" style="border-left:3px solid var(--pri)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(u.toLowerCase())}')">👤 ${esc(u)} (${grouped[u].length} Pics)</strong>
+              <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u)}','Unknown')">🚫 Ban</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
+              ${grouped[u].map(p => `
+                <div style="background:var(--bg);padding:6px;border-radius:10px;border:1px solid var(--border)">
+                  <img src="${esc(p.img)}" loading="lazy" onclick="zoomImg('${esc(p.img)}')" style="width:100%;height:110px;object-fit:cover;border-radius:7px;cursor:zoom-in" />
+                  <div style="font-size:10px;color:var(--muted);margin-top:4px">${esc(p.type)}<br>${fmtTime(p.time)}</div>
+                  <div style="display:flex;gap:4px;margin-top:5px">
+                    <button class="pill" style="flex:1;justify-content:center;background:var(--card2);color:#fff" onclick='saveEvidence(${JSON.stringify({type:p.tbl==="messages"?"Group":"DM",room:p.type,sender:p.sender,uid:p.uid,txt:p.txt,img:p.img,time:p.time}).replace(/'/g,"&#39;")})'>📌</button>
+                    <button class="pill" style="flex:1;justify-content:center;background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.from('${p.tbl}').delete().eq('id','${p.id}').then(loadMediaMonitor)">🗑️</button>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`).join('')}`;
+    }
+
     async function bootApp() {
+
       const { data: { session } } = await sb.auth.getSession();
       const saved = sessionStorage.getItem('zx_adm');
       if (session && saved) { admCreds = JSON.parse(saved); renderShell(null); }
