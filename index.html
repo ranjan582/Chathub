@@ -2034,10 +2034,15 @@
           currentUser.isAdmin = authRes.is_admin;
           if (currentUser.isAdmin) currentUser.avatar = "👑";
 
-          const permanentId = "user_" + normalizedName.replace(/[^a-z0-9_]/g, "_");
+                    const permanentId = "user_" + normalizedName.replace(/[^a-z0-9_]/g, "_");
+          const devToken = await getHardwareDeviceId();
           const justLoggedOutName = sessionStorage.getItem("zonex_last_logout_name");
-          const isAlreadyOnline = allOnlineUsers.some((u) => ((u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId) && normalizedName !== justLoggedOutName);
-          if (isAlreadyOnline) return alert(`⚠️ "${nameInput}" is already online right now!`);
+          const isAlreadyOnline = allOnlineUsers.some((u) =>
+            ((u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId) &&
+            normalizedName !== justLoggedOutName &&
+            (!u.hwId || u.hwId !== devToken)
+          );
+          if (isAlreadyOnline) return alert(`⚠️ "${nameInput}" is already online on another device!`);
 
           sessionStorage.removeItem("zonex_last_logout_name");
           currentUser.id = permanentId;
@@ -2047,8 +2052,7 @@
           document.getElementById("header-username").innerHTML = `${escapeHtml(currentUser.name)}${badgeHtml}`;
           document.getElementById("header-avatar").innerText = currentUser.avatar;
 
-                const devToken = await getHardwareDeviceId();
-
+                
           if (currentAuthMode === "guest") {
             const { data: allowed, error: devErr } = await supabaseClient.rpc("verify_guest_device", { p_username: normalizedName, p_device_token: devToken });
             if (devErr || !allowed) return alert(`⚠️ Guest nickname "${nameInput}" is linked to another device. Please choose another nickname or Reserve ID.`);
@@ -2245,11 +2249,18 @@
               showDmPartnerTyping(payload.senderName);
             }
           })
-          .on("broadcast", { event: "room_presence_event" }, ({ payload }) => {
-            if (payload && currentRoom && payload.room === currentRoom && payload.userId !== currentUser.id) {
+                   .on("broadcast", { event: "room_presence_event" }, ({ payload }) => {
+            if (!payload || payload.userId === currentUser.id) return;
+            if (payload.action === "exit" && roomUserHistory[payload.room]?.[payload.userId]) {
+              roomUserHistory[payload.room][payload.userId].isOnline = false;
+              roomUserHistory[payload.room][payload.userId].offlineAt = new Date().toISOString();
+              if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
+            }
+            if (currentRoom && payload.room === currentRoom) {
               appendRoomSystemLine(payload.userName, payload.action);
             }
           })
+
                   .on("broadcast", { event: "instant_room_msg" }, ({ payload }) => {
             if (!payload || payload.senderId === currentUser.id) return;
             if (payload.room && payload.room !== currentRoom) {
@@ -2313,6 +2324,10 @@
               setVanishModeState(payload.isVanish, false);
             }
           })
+                    .on("broadcast", { event: "user_muted_alert" }, ({ payload }) => {
+            if (payload) showSmoothMuteNotice(payload.userName, payload.userId);
+          })
+
           .on("broadcast", { event: "unsend_room_msg" }, ({ payload }) => {
             if (payload && payload.room === currentRoom && payload.msgId) {
               const r = document.getElementById("msg-row-" + payload.msgId);
@@ -2414,10 +2429,12 @@
         if (!presenceChannel || currentPresenceKey !== desiredKey) { setupPresence(); return; }
         if (presenceChannel.state !== "joined") return;
 
-        const payload = {
-          id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
-          isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
-          room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
+              const payload = {
+        id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
+        isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
+        hwId: cachedHardwareId || "",
+        room: currentRoom || currentUser.currentRoom || "lobby",
+ blockedList: blockedDmUserIds
         };
         const stateStr = JSON.stringify(payload);
         if (!force && stateStr === lastTrackedState) return;
@@ -2581,8 +2598,11 @@
         msgArea.scrollTop = msgArea.scrollHeight;
       }
 
-      function backToLobby() {
-        if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
+            function backToLobby() {
+        if (currentRoom) {
+          sendRoomPresenceEvent(currentRoom, "exit");
+          supabaseClient.from("room_visits").update({ last_seen: new Date().toISOString() }).eq("room", currentRoom).eq("user_id", currentUser.id).then();
+        }
         showScreen("lobby-screen");
         cancelRoomReply();
         if (messageSubscription) { supabaseClient.removeChannel(messageSubscription); messageSubscription = null; }
@@ -2590,10 +2610,10 @@
         currentUser.currentRoom = "lobby";
         roomTypingMap = {};
         roomMessagesMap = {};
-                lastRoomMembersMap = {};
-
+        lastRoomMembersMap = {};
         syncPresence(true);
       }
+
 
                       function checkMentionAutocomplete() {
         const inp = document.getElementById("message-input");
@@ -3361,17 +3381,17 @@
         await uploadAndSendDmBlob(blob, cap);
       }
 
-      async function captureAndSendPhoto() {
+            async function captureAndSendPhoto() {
         const videoEl = document.getElementById("live-camera-video");
         if (!videoEl.videoWidth) return;
         const canvas = document.createElement("canvas");
-        let w = videoEl.videoWidth, h = videoEl.videoHeight;
-        if (w > 720) { h = Math.round((h * 720) / w); w = 720; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d").drawImage(videoEl, 0, 0, w, h);
+        canvas.width = videoEl.videoWidth;
+        canvas.height = videoEl.videoHeight;
+        canvas.getContext("2d").drawImage(videoEl, 0, 0, canvas.width, canvas.height);
         closeLiveCamera();
-        canvas.toBlob((blob) => { if (blob) showPhotoConfirmModal(blob); }, "image/jpeg", 0.65);
+        canvas.toBlob((blob) => { if (blob) showPhotoConfirmModal(blob); }, "image/jpeg", 0.95);
       }
+
 
       function openFullImage(url) { document.getElementById("full-preview-img").src = url; document.getElementById("image-viewer-modal").classList.add("active"); }
 
@@ -3396,11 +3416,12 @@
         });
       }
 
-      async function handleDmImageSelect(e) {
+            async function handleDmImageSelect(e) {
         const file = e.target.files[0];
         e.target.value = "";
-        if (file && activeDmPartner) showPhotoConfirmModal(await compressImageFile(file));
+        if (file && activeDmPartner) showPhotoConfirmModal(file);
       }
+
 
       async function uploadAndSendDmBlob(compressedBlob, customCaption = "") {
         if (!activeDmPartner) return;
@@ -4431,18 +4452,28 @@ window.ZONEX_SAFE = (function() {
 
   if (mutedUntil > Date.now()) setTimeout(startTimer, 500);
 
-  function addStrike(reason, autoMuteNow) {
+    function addStrike(reason, autoMuteNow) {
     strikes++;
     if (strikes >= 3 || autoMuteNow) {
-      mutedUntil = Date.now() + 60 * 1000;
+      mutedUntil = Date.now() + 30 * 1000;
       localStorage.setItem("zonex_auto_mute_until", String(mutedUntil));
       strikes = 0;
       startTimer();
-      alert("🔇 AUTO-MUTED FOR 1 MINUTE!\n" + reason + "\nWait 60 seconds to type again.");
+      if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined" && typeof currentUser !== "undefined" && currentUser.name) {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "user_muted_alert",
+          payload: { userId: currentUser.id, userName: currentUser.name }
+        }).catch(function() {});
+      }
+            if (typeof showSmoothMuteNotice === "function") showSmoothMuteNotice(currentUser.name, currentUser.id);
+
+      alert("🔇 AUTO-MUTED FOR 30 SECONDS!\n" + reason + "\nWait 30 seconds to type again.");
     } else {
-      alert(reason + "\n⚠️ Warning (" + strikes + "/3): 3 warnings = 1 minute mute!");
+      alert(reason + "\n⚠️ Warning (" + strikes + "/3): 3 warnings = 30s mute!");
     }
   }
+
 
   return {
     regexList: regexList,
@@ -5134,13 +5165,8 @@ function resetChatControlStyle() {
 // === FEATURE 2: UNSEND OWN MESSAGE + DAILY CHATTER LEVEL BADGES ===
 (function() {
   // 1. चैट काउंट और लेवल बैज निकालना
-  function getUserLevelBadge() {
-    if (typeof currentUser !== "undefined" && currentUser.isAdmin) return "";
-    const count = Number(localStorage.getItem("zonex_msg_count") || 0);
-    if (count >= 200) return " 💎";
-    if (count >= 80) return " 🔥";
-    if (count >= 25) return " ⚡";
-    return " 🌱";
+    function getUserLevelBadge() {
+    return "";
   }
 
   // getFormattedSenderName को अपग्रेड करें ताकि नाम के साथ लेवल बैज भी जाए
@@ -6823,6 +6849,73 @@ window.applyZonexCombo = function(comboId) {
   }
 
   document.addEventListener("click", closePlusMenus);
+  // === CLEAN PROFESSIONAL UI POLISH ===
+  (function() {
+    const s = document.createElement("style");
+    s.innerHTML = `
+      .floating-corner-rooms-btn { background: var(--primary) !important; border: 1px solid rgba(255,255,255,0.25) !important; border-radius: 20px !important; box-shadow: 0 3px 10px rgba(0,0,0,0.2) !important; font-size: 12px !important; padding: 6px 12px !important; }
+      .floating-corner-rooms-btn::before { display: none !important; }
+      .royal-notice-card, .royal-contact-card, .zonex-royal-box { background: var(--white) !important; border: 1px solid #cbd5e1 !important; box-shadow: 0 12px 30px rgba(0,0,0,0.25) !important; color: #0f172a !important; }
+      body.dark-mode .royal-notice-card, body.dark-mode .royal-contact-card, body.dark-mode .zonex-royal-box { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+      .royal-notice-title, .royal-contact-title { color: var(--primary) !important; }
+      body.dark-mode .royal-notice-title, body.dark-mode .royal-contact-title { color: #38bdf8 !important; }
+      .royal-notice-box, .royal-contact-input { background: rgba(148,163,184,0.1) !important; border: 1px solid #cbd5e1 !important; color: inherit !important; }
+      .royal-notice-btn, .royal-contact-send-btn, .zonex-btn-3d-ok { background: var(--primary) !important; border: none !important; box-shadow: none !important; }
+      .zonex-royal-text { color: inherit !important; }
+      .room-hot-badge { animation: none !important; box-shadow: none !important; }
+    `;
+    document.head.appendChild(s);
+  })();
+  // === REAL-TIME OFFLINE TIMESTAMP TRACKER ===
+  window.addEventListener("beforeunload", function() {
+    if (currentUser && currentUser.id && currentRoom && supabaseClient) {
+      supabaseClient.from("room_visits").upsert({
+        room: currentRoom, user_id: currentUser.id, username: currentUser.name,
+        avatar: currentUser.avatar, is_admin: currentUser.isAdmin, is_reserved: currentUser.isReserved,
+        last_seen: new Date().toISOString()
+      }, { onConflict: "room,user_id" }).then();
+    }
+  });
+    // === CLEAN TEXT-ONLY MUTE INDICATOR (NO BACKGROUND, RED USERNAME ONLY) ===
+  function showSmoothMuteNotice(userName, userId) {
+    if (!userName) return;
+    const safeName = escapeHtml(userName);
+
+    // 1. Room Typing Bar ke paas (No background, sirf username red)
+    const typingBar = document.getElementById("typing-indicator");
+    if (typingBar && currentRoom) {
+      let badge = document.getElementById("room-mute-fade-badge");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.id = "room-mute-fade-badge";
+        badge.style.cssText = "font-size:11.5px; padding:1px 14px; background:transparent; border:none; opacity:0; transition:opacity 0.6s ease;";
+        typingBar.parentNode.insertBefore(badge, typingBar);
+      }
+      clearTimeout(window._roomMuteT1);
+      clearTimeout(window._roomMuteT2);
+      badge.innerHTML = `<span style="color:#ef4444; font-weight:700;">${safeName}</span> <span style="color:inherit; font-weight:500;">is auto-muted for 30s</span>`;
+      badge.style.display = "block";
+      requestAnimationFrame(() => { badge.style.opacity = "1"; });
+
+      window._roomMuteT1 = setTimeout(() => { badge.style.opacity = "0"; }, 2400);
+      window._roomMuteT2 = setTimeout(() => { badge.style.display = "none"; }, 3000);
+    }
+
+    // 2. Private DM Typing Bar mein bhi bina background ke sirf username red
+    if (activeDmPartner && activeDmPartner.id === userId) {
+      const dmBar = document.getElementById("dm-typing-indicator-bar");
+      if (dmBar) {
+        clearTimeout(window._dmMuteT1);
+        clearTimeout(window._dmMuteT2);
+        dmBar.style.cssText = "background:transparent; border:none; font-size:11.5px; padding:2px 14px; display:block; opacity:0; transition:opacity 0.6s ease;";
+        dmBar.innerHTML = `<span style="color:#ef4444; font-weight:700;">${safeName}</span> <span style="color:inherit; font-weight:500;">is auto-muted for 30s</span>`;
+        requestAnimationFrame(() => { dmBar.style.opacity = "1"; });
+
+        window._dmMuteT1 = setTimeout(() => { dmBar.style.opacity = "0"; }, 2400);
+        window._dmMuteT2 = setTimeout(() => { dmBar.style.display = "none"; dmBar.style.opacity = "1"; }, 3000);
+      }
+    }
+  }
 
 </script>
 
