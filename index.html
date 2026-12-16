@@ -1927,79 +1927,64 @@
 
             let cachedHardwareId = null;
 
-      async function getHardwareDeviceId() {
+            async function getHardwareDeviceId() {
         if (cachedHardwareId) return cachedHardwareId;
         try {
           const components = [];
 
-          // 1. Screen & Display Hardware
-          components.push(
-            screen.width + "x" + screen.height + "x" + screen.colorDepth +
-            "@" + (window.devicePixelRatio || 1)
-          );
+          // 1. Exact Physical Screen & Pixel Ratio (Never changes across browsers/incognito)
+          const sw = Math.min(screen.width, screen.height);
+          const sh = Math.max(screen.width, screen.height);
+          components.push(`scr:${sw}x${sh}x${screen.colorDepth}@${(window.devicePixelRatio || 1).toFixed(2)}`);
 
-          // 2. CPU, RAM & Touch Hardware
-          components.push(
-            "cpu:" + (navigator.hardwareConcurrency || 0) +
-            "|ram:" + (navigator.deviceMemory || 0) +
-            "|touch:" + (navigator.maxTouchPoints || 0) +
-            "|plat:" + (navigator.platform || "")
-          );
+          // 2. Physical SoC Hardware (CPU Cores, Device RAM, Touch Points)
+          components.push(`hw:${navigator.hardwareConcurrency || 0}|${navigator.deviceMemory || 0}|${navigator.maxTouchPoints || 0}`);
 
-          // 3. Timezone & Language
-          components.push(
-            "tz:" + (Intl.DateTimeFormat().resolvedOptions().timeZone || "") +
-            "|lang:" + (navigator.language || "")
-          );
+          // 3. System Locale & Timezone
+          components.push(`tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || ""}|${(navigator.languages || [navigator.language]).join(",")}`);
 
-          // 4. WebGL GPU Vendor & Renderer (Same in Normal & Incognito)
+          // 4. Audio Hardware Chip Signature (Same across Normal, Incognito & different browsers on same phone)
           try {
-            const glCanvas = document.createElement("canvas");
-            const gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
-            if (gl) {
-              const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-              if (dbg) {
-                components.push(
-                  gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "~" +
-                  gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
-                );
-              }
+            const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            if (AudioCtx) {
+              const ctx = new AudioCtx(1, 44100, 44100);
+              const osc = ctx.createOscillator();
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(10000, ctx.currentTime);
+              const comp = ctx.createDynamicsCompressor();
+              comp.threshold.setValueAtTime(-50, ctx.currentTime);
+              comp.knee.setValueAtTime(40, ctx.currentTime);
+              comp.ratio.setValueAtTime(12, ctx.currentTime);
+              comp.attack.setValueAtTime(0, ctx.currentTime);
+              comp.release.setValueAtTime(0.25, ctx.currentTime);
+              osc.connect(comp);
+              comp.connect(ctx.destination);
+              osc.start(0);
+              const rendered = await ctx.startRendering();
+              const samples = rendered.getChannelData(0);
+              let sum = 0;
+              for (let i = 4500; i < 5000; i++) sum += Math.abs(samples[i]);
+              components.push("aud:" + sum.toFixed(6));
             }
           } catch (e) {}
 
-          // 5. Canvas 2D GPU Pixel Signature
-          try {
-            const c = document.createElement("canvas");
-            c.width = 220;
-            c.height = 40;
-            const ctx = c.getContext("2d");
-            ctx.textBaseline = "top";
-            ctx.font = "14px 'Arial'";
-            ctx.fillStyle = "#f60";
-            ctx.fillRect(10, 5, 62, 20);
-            ctx.fillStyle = "#069";
-            ctx.fillText("ZonexHW_FP_99!", 14, 10);
-            ctx.fillStyle = "rgba(102, 204, 0, 0.7)";
-            ctx.fillText("ZonexHW_FP_99!", 16, 12);
-            components.push(c.toDataURL());
-          } catch (e) {}
-
-          // SHA-256 Hash Generate
+          // SHA-256 Permanent Phone DNA
           const rawStr = components.join("||");
           const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawStr));
           const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-          cachedHardwareId = "hw_" + hex.substring(0, 24);
+          cachedHardwareId = "hw_" + hex.substring(0, 20);
         } catch (e) {
-          cachedHardwareId = "hw_fallback_" + (screen.width + "x" + screen.height);
+          cachedHardwareId = "hw_" + screen.width + "x" + screen.height + "_" + (navigator.hardwareConcurrency || 0);
         }
 
         try { localStorage.setItem("zonex_device_token", cachedHardwareId); } catch (e) {}
         return cachedHardwareId;
       }
 
-
-      async function enterLobby() {
+            async function enterLobby() {
+        if (!supabaseClient) return alert("⏳ Connecting to server, please wait 2 seconds and try again!");
         const nameInput = document.getElementById("username-input").value.trim();
+
         const selectedAvatarEl = document.querySelector(".avatar-item.selected");
         if (selectedAvatarEl) currentUser.avatar = selectedAvatarEl.innerText.trim();
         const passInput = document.getElementById("password-input").value.trim();
@@ -2729,10 +2714,9 @@
         if (!text) return;
         const replyData = activeRoomReply ? { ...activeRoomReply } : null;
         cancelRoomReply();
-        input.value = "";
+                input.value = "";
         const mPop = document.getElementById("room-mention-popup"); if (mPop) mPop.style.display = "none";
 
-        input.focus();
         clearTimeout(typingTimeout);
         lastRoomTypingSent = 0;
 
@@ -2752,17 +2736,16 @@
           presenceChannel.send({ type: "broadcast", event: "instant_room_msg", payload: { room: currentRoom, senderId: currentUser.id, msg: optimisticMsg } }).catch(() => {});
         }
 
-        supabaseClient.from("messages").insert([{
+                supabaseClient.from("messages").insert([{
           room: currentRoom, username: optimisticMsg.username, avatar: optimisticMsg.avatar, content: text,
           reply_to_sender: optimisticMsg.reply_to_sender, reply_to_text: optimisticMsg.reply_to_text, reactions: {}
-        }]).select().single().then(({ data, error }) => {
-          if (!error && data) {
-            delete roomMessagesMap[msgId];
-            roomMessagesMap[data.id] = data;
-            const row = document.getElementById("msg-row-" + msgId);
-            if (row) row.id = "msg-row-" + data.id;
+        }]).then(({ error }) => {
+          if (error) {
+            console.error("Room Insert Error:", error);
+            alert("❌ Message save error: " + error.message);
           }
         });
+
       }
 
       function toggleEmojiPicker(e, msgId) {
@@ -2874,10 +2857,17 @@
           row.id = "msg-row-" + msg.id;
           row.className = "msg-row" + (isMine ? " mine" : "");
           row.innerHTML = innerContent;
-          msgArea.appendChild(row);
+                    msgArea.appendChild(row);
+          const allRows = msgArea.querySelectorAll(".msg-row");
+          if (allRows.length > 20) {
+            const firstId = allRows[0].id.replace("msg-row-", "");
+            delete roomMessagesMap[firstId];
+            allRows[0].remove();
+          }
           msgArea.scrollTop = msgArea.scrollHeight;
         }
       }
+
 
       function openActiveUsersModal() {
         renderActiveUsersList();
@@ -3923,13 +3913,13 @@
       if (b) b.style.display = "block";
     }, 1500);
   }
-   // === TUKDA 3: ENGLISH THEMES, HD WALLPAPERS & CUSTOM PHOTO UPLOAD ===
-    var chatThemePresets = [
+    // === TUKDA 3: ENGLISH THEMES, HD WALLPAPERS & CUSTOM PHOTO UPLOAD ===
+  var chatThemePresets = [
     { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
     { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
     { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
     { id: "starry_night", name: "🌌 Starry Night", tag: "HD Galaxy Pic", bg: "linear-gradient(rgba(11,17,32,0.35),rgba(11,17,32,0.55)),url('https://unsplash.com') center/cover", mine: "#7c3aed" },
-    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.2),rgba(255,228,230,0.35)),url('https://unsplash.com') center/cover", mine: "#db2777" },
+    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.18),rgba(255,228,230,0.32)),url('https://unsplash.com') center/cover", mine: "#db2777" },
     { id: "calm_forest", name: "🌿 Misty Forest", tag: "HD Nature Pic", bg: "linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#0f766e" },
     { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
     { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
@@ -3951,37 +3941,6 @@
   }
 
     
-// 1. ग्रुप चैट (Individual) की थीम लगाने का अलग फ़ंक्शन
-function applyGroupThemeStyles(bgVal, mineVal) {
-  var st = document.getElementById("zonex-group-chat-style");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "zonex-group-chat-style";
-    document.head.appendChild(st);
-  }
-  st.innerHTML = (!bgVal && !mineVal) ? "" : `
-    #messages-area { background: ${bgVal} !important; }
-    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #fff !important; }
-    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
-    #messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #fff !important; }
-  `;
-}
-
-// 2. प्राइवेट DM (Partner Sync) की थीम लगाने का अलग फ़ंक्शन
-function applyThemeStylesToChat(bgVal, mineVal) {
-  var st = document.getElementById("zonex-dm-chat-style");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "zonex-dm-chat-style";
-    document.head.appendChild(st);
-  }
-  st.innerHTML = (!bgVal && !mineVal) ? "" : `
-    #dm-messages-area { background: ${bgVal} !important; }
-    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background: ${mineVal} !important; color: #fff !important; }
-    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
-    #dm-messages-area .msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time { color: #fff !important; }
-  `;
-}
 
 function broadcastDmWallpaper(bgCss, mineCol, labelName) {
   if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
@@ -4506,14 +4465,9 @@ window.ZONEX_SAFE = (function() {
       return { allowed: false };
     }
 
-    // 1. एंटी-फ़्लड और रिपीट चेक (पब्लिक रूम में)
+        // 1. स्मूथ एंटी-फ़्लड चेक (पब्लिक रूम में)
     if (!isDm) {
-      if (now - lastMsgTime < 1800) {
-        alert("⏳ Too fast! Please wait 2 seconds between messages.");
-        return { allowed: false };
-      }
-      if (rawText.toLowerCase() === lastMsgText.toLowerCase() && rawText.length > 3) {
-        alert("⚠️ Please do not repeat the exact same message!");
+      if (now - lastMsgTime < 800) {
         return { allowed: false };
       }
     }
@@ -5111,12 +5065,12 @@ function resetChatControlStyle() {
     theme_color: "#0f766e",
     icons: [
       {
-        src: "https://onrender.com",
+        src: "/favicon.png",
         sizes: "192x192",
         type: "image/png"
       },
       {
-        src: "https://onrender.com",
+        src: "/favicon.png",
         sizes: "512x512",
         type: "image/png"
       }
@@ -5162,88 +5116,7 @@ function resetChatControlStyle() {
     if (installBtn) installBtn.style.display = "block";
   });
 })();
-// === FEATURE 2: UNSEND OWN MESSAGE + DAILY CHATTER LEVEL BADGES ===
-(function() {
-  // 1. चैट काउंट और लेवल बैज निकालना
-    function getUserLevelBadge() {
-    return "";
-  }
 
-  // getFormattedSenderName को अपग्रेड करें ताकि नाम के साथ लेवल बैज भी जाए
-  if (typeof getFormattedSenderName === "function") {
-    const _origNameFn = getFormattedSenderName;
-    window.getFormattedSenderName = function() {
-      const base = _origNameFn();
-      if (typeof currentUser !== "undefined" && currentUser.isAdmin) return base;
-      return base + getUserLevelBadge();
-    };
-  }
-
-  // हर मैसेज भेजने पर यूज़र का स्कोर बढ़ाएं
-  if (typeof sendMessage === "function") {
-    const _origSendCount = sendMessage;
-    window.sendMessage = function(e) {
-      const inp = document.getElementById("message-input");
-      const hasText = inp && inp.value.trim().length > 0;
-      _origSendCount(e);
-      if (hasText && (!inp.value || inp.value.trim() === "")) {
-        const oldC = Number(localStorage.getItem("zonex_msg_count") || 0);
-        localStorage.setItem("zonex_msg_count", String(oldC + 1));
-      }
-    };
-  }
-
-  // 2. अपना मैसेज सबके लिए डिलीट (Unsend) करने का फ़ंक्शन
-  window.unsendRoomMessage = async function(msgId) {
-    if (!msgId) return;
-    if (!await royalConfirm("Delete this message for everyone?")) return;
-
-    // स्क्रीन से तुरंत हटाएं
-    const row = document.getElementById("msg-row-" + msgId);
-    if (row) row.remove();
-    delete roomMessagesMap[msgId];
-
-    // बाकी सभी यूज़र्स के फ़ोन से भी तुरंत हटाने के लिए ब्रॉडकास्ट भेजें
-    if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "unsend_room_msg",
-        payload: { room: currentRoom, msgId: msgId }
-      }).catch(function() {});
-    }
-
-    // डेटाबेस से भी डिलीट करें
-    if (!String(msgId).startsWith("msg_") && typeof supabaseClient !== "undefined" && supabaseClient) {
-      supabaseClient.from("messages").delete().eq("id", msgId).then();
-    }
-  };
-
-
-  // अपने हर नए मैसेज के बगल में छोटा 🗑️ (Unsend) बटन जोड़ना
-  if (typeof renderOrUpdateRoomMessage === "function") {
-    const _origRenderMsg = renderOrUpdateRoomMessage;
-    window.renderOrUpdateRoomMessage = function(msg) {
-      _origRenderMsg(msg);
-      const row = document.getElementById("msg-row-" + msg.id);
-      if (row && row.classList.contains("mine") && !row.querySelector(".mini-unsend-btn")) {
-        const actionBox = row.querySelector(".bubble-and-reply");
-        if (actionBox) {
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "mini-reply-btn mini-unsend-btn";
-          delBtn.title = "Unsend for everyone";
-          delBtn.style.cssText = "color:#ef4444; font-size:11px;";
-          delBtn.innerText = "🗑️";
-          delBtn.onclick = function(ev) {
-            ev.stopPropagation();
-            unsendRoomMessage(msg.id);
-          };
-          actionBox.appendChild(delBtn);
-        }
-      }
-    };
-  }
-})();
 // === FEATURE 3: LIVE ROOM VOTING POLLS (PART A: UI & BUTTON) ===
 (function() {
   // 1. Fun Tray (🎲) में '📊 Create Poll' का बटन जोड़ें
@@ -5411,69 +5284,6 @@ function renderOrUpdatePollCard(p) {
 }
 
 
-// === GLOBAL SITE COLOR THEMES (PART 1: 6 MINIMAL & CLASSIC FULL-SITE THEMES) ===
-window.ZONEX_SITE_THEMES = [
-  {
-    id: "default", name: "1. Classic Teal", tag: "Original Theme",
-    preview: "#0f766e", css: ""
-  },
-  {
-    id: "bw_mono", name: "2. 🖤 Pure Black & White", tag: "Minimal Monochrome",
-    preview: "#111111",
-    css: `
-      :root, body, body.dark-mode { --primary:#18181b!important; --accent:#27272a!important; --bg:#f4f4f5!important; --chat-bg:#e4e4e7!important; --white:#ffffff!important; }
-      body.dark-mode { --primary:#09090b!important; --accent:#3f3f46!important; --bg:#09090b!important; --chat-bg:#121215!important; --white:#18181b!important; }
-      .header { background:#18181b!important; border-bottom:1px solid #3f3f46!important; }
-      .btn-primary, .clean-enter-btn, .dm-btn { background:#18181b!important; color:#fff!important; border:1px solid #52525b!important; }
-      .room-icon, .clean-pill, .clean-step-num { background:#e4e4e7!important; color:#18181b!important; }
-      .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#27272a!important; color:#fff!important; }
-      .msg-row.mine .msg-bubble .msg-text, .msg-row.mine .msg-bubble .msg-time { color:#fff!important; }
-    `
-  },
-  {
-    id: "soft_grey", name: "3. 🌫️ Soft Slate Grey", tag: "Calm & Eye-Friendly",
-    preview: "#475569",
-    css: `
-      :root, body { --primary:#475569!important; --accent:#64748b!important; --bg:#f8fafc!important; --chat-bg:#e2e8f0!important; --white:#ffffff!important; }
-      body.dark-mode { --primary:#334155!important; --accent:#475569!important; --bg:#0f172a!important; --chat-bg:#1e293b!important; --white:#1e293b!important; }
-      .header { background:#475569!important; }
-      .btn-primary, .clean-enter-btn, .dm-btn { background:#475569!important; color:#fff!important; }
-      .room-icon, .clean-pill { background:#e2e8f0!important; color:#334155!important; }
-    `
-  },
-  {
-    id: "warm_paper", name: "4. 📜 Warm Cream Paper", tag: "Soft Beige Reading Mode",
-    preview: "#78716c",
-    css: `
-      :root, body { --primary:#57534e!important; --accent:#78716c!important; --bg:#fafaf9!important; --chat-bg:#f5f5f4!important; --white:#ffffff!important; }
-      body.dark-mode { --primary:#292524!important; --accent:#57534e!important; --bg:#1c1917!important; --chat-bg:#171412!important; --white:#292524!important; }
-      .header { background:#57534e!important; }
-      .btn-primary, .clean-enter-btn, .dm-btn { background:#57534e!important; color:#fafaf9!important; }
-      .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#e7e5e4!important; color:#1c1917!important; }
-      body.dark-mode .msg-row.mine .msg-bubble:not(.jumbo-bubble) { background:#44403c!important; color:#fafaf9!important; }
-    `
-  },
-  {
-    id: "nordic_blue", name: "5. 🧊 Nordic Ice Blue", tag: "Clean Corporate Blue",
-    preview: "#1e3a8a",
-    css: `
-      :root, body { --primary:#1e3a8a!important; --accent:#2563eb!important; --bg:#f1f5f9!important; --chat-bg:#e0e7ff!important; --white:#ffffff!important; }
-      body.dark-mode { --primary:#172554!important; --accent:#1d4ed8!important; --bg:#090d16!important; --chat-bg:#0f172a!important; --white:#1e293b!important; }
-      .header { background:#1e3a8a!important; }
-      .btn-primary, .clean-enter-btn, .dm-btn { background:#1d4ed8!important; color:#fff!important; }
-    `
-  },
-  {
-    id: "sage_olive", name: "6. 🌿 Minimal Sage Olive", tag: "Soft Pastel Green",
-    preview: "#3f6212",
-    css: `
-      :root, body { --primary:#3f6212!important; --accent:#4d7c0f!important; --bg:#f7fee7!important; --chat-bg:#ecfccb!important; --white:#ffffff!important; }
-      body.dark-mode { --primary:#1a2e05!important; --accent:#3f6212!important; --bg:#0d1407!important; --chat-bg:#141f0b!important; --white:#1e2915!important; }
-      .header { background:#3f6212!important; }
-      .btn-primary, .clean-enter-btn, .dm-btn { background:#4d7c0f!important; color:#fff!important; }
-    `
-  }
-];
 
 (function() {
   if (!document.getElementById("site-theme-modal")) {
@@ -5497,18 +5307,16 @@ window.ZONEX_SITE_THEMES = [
     document.body.appendChild(div);
   }
 })();
-// === GLOBAL SITE COLOR THEMES (PART 2: ENGINE & PROFILE BUTTON) ===
 function applyGlobalSiteTheme(themeId) {
   const id = themeId || localStorage.getItem("zonex_global_site_theme") || "default";
-  const themeObj = (window.ZONEX_SITE_THEMES || []).find(function(t) { return t.id === id; });
-
+  const t = (window.ZONEX_SITE_THEMES || []).find(function(x) { return x.id === id; });
   let styleEl = document.getElementById("zonex-global-site-theme-css");
   if (!styleEl) {
     styleEl = document.createElement("style");
     styleEl.id = "zonex-global-site-theme-css";
     document.head.appendChild(styleEl);
   }
-  styleEl.innerHTML = themeObj ? themeObj.css : "";
+  styleEl.innerHTML = (t && t.css) ? t.css : "";
   localStorage.setItem("zonex_global_site_theme", id);
 }
 
@@ -5910,16 +5718,7 @@ window.resetAllZonexSettings = async function() {
     hubLogoutBtn.parentNode.insertBefore(rBtn, hubLogoutBtn);
   }
 })();
-// === REMOVE UNSEND BUTTON FROM GROUP CHAT ===
-(function() {
-  let st = document.getElementById("zonex-hide-unsend-css");
-  if (!st) {
-    st = document.createElement("style");
-    st.id = "zonex-hide-unsend-css";
-    document.head.appendChild(st);
-  }
-  st.innerHTML = ".mini-unsend-btn { display: none !important; }";
-})();
+
 // === FONT FAMILY & NO-BUBBLE PURE TEXT STUDIO (PART 1) ===
 window.ZONEX_FONT_STYLES = [
   { id: "default", name: "Standard Clean", family: "'Segoe UI', Tahoma, sans-serif", style: "normal", weight: "normal" },
@@ -6416,17 +6215,6 @@ function selectUserFontFamily(fontId) {
     }
   `;
 
-  // 2. असली वर्किंग HD वॉलपेपर्स की लिस्ट अपडेट करना
-    window.chatThemePresets = [
-    { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
-    { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
-    { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
-    { id: "starry_night", name: "🌌 Starry Night", tag: "HD Galaxy Pic", bg: "linear-gradient(rgba(11,17,32,0.35),rgba(11,17,32,0.55)),url('https://unsplash.com') center/cover", mine: "#7c3aed" },
-    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.18),rgba(255,228,230,0.32)),url('https://unsplash.com') center/cover", mine: "#db2777" },
-    { id: "calm_forest", name: "🌿 Misty Forest", tag: "HD Nature Pic", bg: "linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#0f766e" },
-    { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
-    { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
-  ];
 
   // 3. वॉलपेपर और बबल कलर को सर्वोच्च प्राथमिकता (!important) देना ताकि Site Theme इसे दबा न सके
   window.applyGroupThemeStyles = function(bgVal, mineVal) {
@@ -6517,26 +6305,6 @@ function selectUserFontFamily(fontId) {
     window.ZONEX_ABUSE_ROOTS = window.ZONEX_ABUSE_ROOTS.filter(function(w) {
       return w && !/[^\x00-\x7F]/.test(w);
     });
-  }
-
-  // 2. PWA App Manifest के टूटे आइकन को सही '/favicon.png' से बदलना
-  const oldManifest = document.querySelector('link[rel="manifest"]');
-  if (oldManifest) {
-    const fixedManifest = {
-      name: "ZonexChat - Live Social Chat",
-      short_name: "ZonexChat",
-      description: "Free Real-Time Live Social & Hindi Chat Rooms",
-      start_url: "/",
-      display: "standalone",
-      background_color: "#0f766e",
-      theme_color: "#0f766e",
-      icons: [
-        { src: "/favicon.png", sizes: "192x192", type: "image/png" },
-        { src: "/favicon.png", sizes: "512x512", type: "image/png" }
-      ]
-    };
-    const mBlob = new Blob([JSON.stringify(fixedManifest)], { type: "application/json" });
-    oldManifest.href = URL.createObjectURL(mBlob);
   }
 
   // 3. Site Theme लागू होने पर भी Custom Chat Wallpaper और Bubble Styles को सुरक्षित रखना
@@ -6897,8 +6665,8 @@ window.applyZonexCombo = function(comboId) {
       badge.style.display = "block";
       requestAnimationFrame(() => { badge.style.opacity = "1"; });
 
-      window._roomMuteT1 = setTimeout(() => { badge.style.opacity = "0"; }, 2400);
-      window._roomMuteT2 = setTimeout(() => { badge.style.display = "none"; }, 3000);
+            window._roomMuteT1 = setTimeout(() => { badge.style.opacity = "0"; }, 5400);
+      window._roomMuteT2 = setTimeout(() => { badge.style.display = "none"; }, 6000);
     }
 
     // 2. Private DM Typing Bar mein bhi bina background ke sirf username red
@@ -6911,11 +6679,18 @@ window.applyZonexCombo = function(comboId) {
         dmBar.innerHTML = `<span style="color:#ef4444; font-weight:700;">${safeName}</span> <span style="color:inherit; font-weight:500;">is auto-muted for 30s</span>`;
         requestAnimationFrame(() => { dmBar.style.opacity = "1"; });
 
-        window._dmMuteT1 = setTimeout(() => { dmBar.style.opacity = "0"; }, 2400);
-        window._dmMuteT2 = setTimeout(() => { dmBar.style.display = "none"; dmBar.style.opacity = "1"; }, 3000);
+        window._dmMuteT1 = setTimeout(() => { dmBar.style.opacity = "0"; }, 5400);
+        window._dmMuteT2 = setTimeout(() => { dmBar.style.display = "none"; dmBar.style.opacity = "1"; }, 6000);
       }
     }
+
   }
+  document.getElementById("message-input")?.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(e); }
+  });
+  document.getElementById("dm-message-input")?.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrivateMessage(e); }
+  });
 
 </script>
 
