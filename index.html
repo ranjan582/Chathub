@@ -4511,34 +4511,13 @@ window.ZONEX_SAFE = (function() {
       digitBuffer = "";
     }
 
-    // 4. गाली-गलौज फ़िल्टर (3,000+ Variations + Leet-Speak)
+        // 4. Message Word & Length Limit (Max 120 Words / 700 Characters)
+    const wordCount = rawText.trim().split(/\s+/).length;
+    if (wordCount > 120 || rawText.length > 700) {
+      alert("⚠️ Message too long! Maximum 120 words (700 characters) allowed.");
+      return { allowed: false };
+    }
     let cleaned = rawText;
-    let foundAbuse = false;
-
-    safe.regexList.forEach(function(rx) {
-      if (rx.test(cleaned)) {
-        foundAbuse = true;
-        cleaned = cleaned.replace(rx, function(m) {
-          const lead = m.match(/^[^a-zA-Z0-9]+/);
-          return (lead ? lead[0] : "") + "***";
-        });
-      }
-    });
-
-    if (!foundAbuse) {
-      const leet = safe.normalizeLeet(cleaned);
-      safe.regexList.forEach(function(rx) {
-        if (rx.test(leet)) foundAbuse = true;
-      });
-      if (foundAbuse) {
-        safe.addStrike("🚫 Disguised abusive language is not allowed!", false);
-        return { allowed: false };
-      }
-    }
-
-    if (foundAbuse) {
-      safe.addStrike("🚫 Abusive language was censored (***)!", false);
-    }
 
     if (!isDm) {
       lastMsgTime = now;
