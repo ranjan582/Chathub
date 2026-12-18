@@ -849,7 +849,8 @@
 
       /* FLOATING ROOMS BUTTON, JUMBO EMOJI & SYSTEM LINES */
       #chat-screen { position: relative; }
-      .floating-corner-rooms-btn { position: absolute; top: 60px; right: 12px; z-index: 45; background: linear-gradient(180deg, #0f172a 0%, #0c4a6e 100%); border: 2px solid #38bdf8; border-radius: 14px; box-shadow: 0 4px 0 #0369a1, 0 8px 18px rgba(0, 0, 0, 0.45); color: #ffffff; font-size: 13px; font-weight: 800; padding: 7px 14px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; overflow: hidden; }
+     .floating-corner-rooms-btn { position: absolute; top: 60px; right: 12px; z-index: 95 !important; background: linear-gradient(180deg, #0f172a 0%, #0c4a6e 100%); border: 2px solid #38bdf8; border-radius: 14px; box-shadow: 0 4px 0 #0369a1, 0 8px 18px rgba(0, 0, 0, 0.45); color: #ffffff; font-size: 13px; font-weight: 800; padding: 7px 14px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; overflow: hidden; }
+
       .floating-corner-rooms-btn::before { content: ""; position: absolute; left: -50%; bottom: -145%; width: 200%; height: 200%; background: rgba(14, 165, 233, 0.55); border-radius: 42%; z-index: -1; animation: waterWaveSpin 4.5s linear infinite; }
       @keyframes waterWaveSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
@@ -1599,10 +1600,15 @@
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
             </button>
             <input type="text" id="dm-message-input" placeholder="Type a message..." autocomplete="off" oninput="handleDmTyping()" style="min-width: 0;" />
+            
             <button type="submit" class="btn-send" id="dm-send-btn">➤</button>
           </form>
+        </div>
+      </div>
 
     <!-- ADMIN NOTICE VIEWER MODAL -->
+
+    
     <div id="admin-notice-modal" class="modal-overlay center-modal royal-fullscreen-overlay" style="z-index: 210;" onclick="closeModalOnBg(event, 'admin-notice-modal')">
       <div class="warning-card royal-notice-card royal-fullscreen-card" style="padding: 18px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0;">
@@ -2976,18 +2982,26 @@
         }).join("");
       }
 
-      function switchRoomDirectly(targetRoomId) {
+                  async function switchRoomDirectly(targetRoomId) {
         closeModal("quick-room-modal");
-        if (targetRoomId === currentRoom) return;
-        if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
+        if (!targetRoomId || targetRoomId === currentRoom) return;
         const targetRoomObj = rooms.find((r) => r.id === targetRoomId);
         if (!targetRoomObj) return;
-        if (messageSubscription) { supabaseClient.removeChannel(messageSubscription); messageSubscription = null; }
+
+        if (currentRoom) {
+          sendRoomPresenceEvent(currentRoom, "exit");
+          supabaseClient.from("room_visits").update({ last_seen: new Date().toISOString() }).eq("room", currentRoom).eq("user_id", currentUser.id).then();
+        }
+        if (messageSubscription) {
+          try { supabaseClient.removeChannel(messageSubscription); } catch (e) {}
+          messageSubscription = null;
+        }
         clearTimeout(typingTimeout);
         roomTypingMap = {};
         cancelRoomReply();
-        openRoom(targetRoomObj);
+        await openRoom(targetRoomObj);
       }
+
 
       function openDmInbox() { renderDmInbox(); document.getElementById("dm-inbox-modal").classList.add("active"); }
 
