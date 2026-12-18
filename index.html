@@ -1683,7 +1683,8 @@
         </div>
 
         <div style="margin-top: 12px; display: flex; justify-content: center;">
-          <button type="button" class="btn-primary" style="width: auto; padding: 8px 24px; font-size: 13px; background: #ef4444;" onclick="closeModal('image-viewer-modal')">✖ Close</button>
+       <button type="button" class="btn-primary" style="width: auto; padding: 8px 24px; font-size: 13px; background: #ef4444;" onclick="closeProtectedPhotoViewer()">✖ Close</button>
+
         </div>
       </div>
     </div>
@@ -3224,7 +3225,7 @@
           if (!isMe && msg.is_seen === false) {
             dmConversations[partnerId].unreadCount += 1;
           }
-
+if (msg.id) dmMessagesMap[msg.id] = msg;
           dmConversations[partnerId].messages.push(msg);
           dmConversations[partnerId].lastActivity = new Date(msg.created_at).getTime();
 
