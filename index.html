@@ -2837,6 +2837,9 @@
         const isAdminMsg = msg.username && msg.username.includes("[ADMIN]");
         const isMentionedMe = !isMine && currentUser.name && msg.content && msg.content.toLowerCase().includes("@" + currentUser.name.toLowerCase());
 
+        const isNewMsg = !document.getElementById("msg-row-" + msg.id);
+        if (isMentionedMe && isNewMsg) playSweetDmRingtone();
+
         const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
         const quoteHtml = msg.reply_to_text
           ? `<div class="reply-quote"><div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div><div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div></div>`
@@ -3118,7 +3121,7 @@
         dmConversations[activeDmPartner.id].messages.push(msgObj);
   
 
-        if (dmConversations[activeDmPartner.id].messages.length > MAX_DM_MESSAGES) dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.slice(-MAX_DM_MESSAGES);
+        
         appendDmBubble(msgObj);
 
         if (presenceChannel && presenceChannel.state === "joined") {
@@ -3165,9 +3168,7 @@
         dmMessagesMap[msg.id] = msg;
         playSweetDmRingtone();
         dmConversations[senderId].messages.push(msg);
-        if (dmConversations[senderId].messages.length > MAX_DM_MESSAGES) {
-          dmConversations[senderId].messages = dmConversations[senderId].messages.slice(-MAX_DM_MESSAGES);
-        }
+        
 
         if (activeDmPartner && activeDmPartner.id === senderId) {
           document.getElementById("dm-typing-indicator-bar").style.display = "none";
@@ -3775,15 +3776,33 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
       function closeModalOnBg(e, id) { if (e.target.id === id) { id === "private-chat-modal" ? closePrivateChat() : closeModal(id); } }
       function escapeHtml(text) { if (!text) return ""; const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
 
-      function logout() {
+            async function logout() {
         if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
+
+        // Logout करते समय हर DM पार्टनर के सिर्फ़ आखिरी 15 मैसेज सेव रखें, बाकी पुराने डिलीट करें
+        if (currentUser.id && supabaseClient && dmConversations) {
+          for (const partnerId of Object.keys(dmConversations)) {
+            const msgs = dmConversations[partnerId].messages || [];
+            if (msgs.length > MAX_DM_MESSAGES) {
+              const oldMsgsToDelete = msgs.slice(0, msgs.length - MAX_DM_MESSAGES);
+              const idsToDelete = oldMsgsToDelete
+                .map((m) => m.id)
+                .filter((id) => id && !String(id).startsWith("dm_") && !String(id).startsWith("temp_"));
+
+              if (idsToDelete.length > 0) {
+                await supabaseClient.from("private_messages").delete().in("id", idsToDelete);
+              }
+            }
+          }
+        }
+
         if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
         if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
         if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
         sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
         currentUser.name = ""; currentRoom = ""; lastTrackedState = ""; roomTypingMap = {}; dmConversations = {}; roomUserHistory = {};
-                updateDmBadges(); showScreen("login-screen"); setupPresence(true);
-}
+        updateDmBadges(); showScreen("login-screen"); setupPresence(true);
+      }
 
       window.alert = function (msg) {
         const m = String(msg || ""), overlay = document.getElementById("zonex-royal-modal"), card = document.getElementById("zonex-royal-card");
