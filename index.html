@@ -13,7 +13,8 @@
         <meta name="color-scheme" content="light dark" />
 
     <title>ZonexChat - Free Real-Time Live Social & Hindi Chat Rooms</title>
-    <meta name="description" content="ZonexChat is a free, ultra-fast real-time social chat platform. Join 8+ live themed chat rooms (Hindi, Desi, Haryanvi, English), send private DMs, and meet new friends without registration." />
+ <meta name="description" content="ZonexChat is a free real-time social chat platform with 8+ live Hindi & English chat rooms, private DMs, 20s voice notes, view-once protected photos, and live polls—no registration needed." />
+
     <meta name="robots" content="index, follow" />
     <meta name="keywords" content="free online chat rooms, live social chat, guest chat without registration, hindi chat room, desi chat, zonexchat" />
     <link rel="canonical" href="https://zonexchat.onrender.com" />
@@ -30,14 +31,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ZonexChat - Free Real-Time Live Social Chat Rooms" />
 
-    <!-- Google Rich Results & FAQ Schema -->
+       <!-- Google Rich Results & FAQ Schema -->
     <script type="application/ld+json">
     [
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "ZonexChat",
-        "url": "https://zonexchat.onrender.com",
+        "url":"https://zonexchat.onrender.com",
         "applicationCategory": "SocialNetworkingApplication",
         "operatingSystem": "All",
         "offers": {
@@ -45,7 +46,7 @@
           "price": "0",
           "priceCurrency": "USD"
         },
-        "description": "ZonexChat is a free, ultra-fast real-time social chat platform with 8+ live themed chat rooms and private DMs without registration."
+        "description": "ZonexChat is a free, ultra-fast real-time social chat platform with 8+ live themed chat rooms, private DMs, 20s voice notes, and view-once photos without registration."
       },
       {
         "@context": "https://schema.org",
@@ -58,13 +59,18 @@
           },
           {
             "@type": "Question",
-            "name": "Can I use ZonexChat on my mobile phone?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Optimized for mobile browsers with Dark Mode and touch replies." }
+            "name": "Can I send voice notes on ZonexChat?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes! You can record and send 20-second private voice messages directly inside DMs with one tap." }
           },
           {
             "@type": "Question",
-            "name": "What happens to photos sent in Private DMs?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Shared photos automatically expire and get deleted after 24 hours." }
+            "name": "What is View Once photo mode?",
+            "acceptedAnswer": { "@type": "Answer", "text": "You can send 1x or 2x view-limited photos in DMs with dynamic watermark protection and a 10-second auto-close timer." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use ZonexChat on my mobile phone?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Optimized for mobile browsers with Dark Mode, touch replies, and one-tap app installation." }
           },
           {
             "@type": "Question",
@@ -1037,6 +1043,275 @@
         filter: blur(18px) !important;
         pointer-events: none !important;
       }
+/* === SHARP STUDIO INTERFACE - PART 1 (BASE, HEADER & LOGIN) === */
+html body.ui-obsidian {
+  --primary: #181a20 !important;
+  --accent: #e2c799 !important;
+  --bg: #0f1115 !important;
+  --chat-bg: #13151a !important;
+  --white: #181a20 !important;
+  color: #ffffff !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+html body.ui-obsidian .app-container,
+html body.ui-obsidian .clean-landing {
+  background: #0f1115 !important;
+  color: #ffffff !important;
+}
+
+/* Studio UI चालू होने पर पुराना चाँद/सूरज (Dark Mode) बटन छिपा दें */
+html body.ui-obsidian button[title="Theme"],
+html body.ui-obsidian #dark-mode-btn {
+  display: none !important;
+}
+
+/* Sleek Custom Scrollbar */
+html body.ui-obsidian *::-webkit-scrollbar { width: 5px; height: 5px; }
+html body.ui-obsidian *::-webkit-scrollbar-track { background: #0f1115; }
+html body.ui-obsidian *::-webkit-scrollbar-thumb { background: #2f3442; border-radius: 3px; }
+
+/* 1. SHARP RECTANGULAR HEADER */
+html body.ui-obsidian .header {
+  background: #16181e !important;
+  border-bottom: 1px solid #262a35 !important;
+  padding: 10px 12px !important;
+  box-shadow: none !important;
+}
+html body.ui-obsidian .header .btn-sm,
+html body.ui-obsidian .header .icon-btn,
+html body.ui-obsidian .zx-modern-ui-btn {
+  background: #20232c !important;
+  border: 1px solid #2f3442 !important;
+  border-radius: 4px !important;
+  color: #f3f4f6 !important;
+}
+
+/* 2. SMOOTH SCROLLABLE & BALANCED LOGIN SCREEN */
+html body.ui-obsidian #login-screen {
+  overflow-y: auto !important;
+}
+html body.ui-obsidian #login-screen .login-box {
+  display: block !important;
+  overflow-y: auto !important;
+  padding: 14px 16px 40px 16px !important;
+  height: 100% !important;
+}
+html body.ui-obsidian #login-screen .login-hero-section {
+  background: #16181e !important;
+  border: 1px solid #2b303c !important;
+  border-radius: 6px !important;
+  padding: 20px 16px !important;
+  margin-top: 8px !important;
+  min-height: auto !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+html body.ui-obsidian .brand-title { color: #ffffff !important; font-size: 25px !important; }
+html body.ui-obsidian .subtitle { color: #9ca3af !important; font-size: 12.5px !important; margin-bottom: 14px !important; }
+html body.ui-obsidian .avatar-circle-btn {
+  width: 64px !important; height: 64px !important; border-radius: 6px !important;
+  background: #20232c !important; border: 1.5px solid #e2c799 !important; box-shadow: none !important;
+}
+html body.ui-obsidian .avatar-edit-badge {
+  border-radius: 4px !important; background: #e2c799 !important; color: #0f1115 !important; border: 2px solid #16181e !important;
+}
+html body.ui-obsidian .auth-tabs {
+  background: #0f1115 !important; border: 1px solid #262a35 !important; border-radius: 4px !important; padding: 3px !important;
+}
+html body.ui-obsidian .auth-tab-btn { color: #9ca3af !important; border-radius: 3px !important; font-size: 11.5px !important; }
+html body.ui-obsidian .auth-tab-btn.active { background: #e2c799 !important; color: #0f1115 !important; font-weight: 800 !important; }
+html body.ui-obsidian .input-group label { color: #e5e7eb !important; font-size: 11.5px !important; }
+html body.ui-obsidian .helper-text { color: #9ca3af !important; }
+html body.ui-obsidian input[type="text"],
+html body.ui-obsidian input[type="password"],
+html body.ui-obsidian input[type="email"],
+html body.ui-obsidian select,
+html body.ui-obsidian textarea {
+  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-radius: 4px !important;
+  color: #ffffff !important; padding: 11px 13px !important; box-shadow: none !important;
+}
+html body.ui-obsidian input:focus { border-color: #e2c799 !important; }
+html body.ui-obsidian .btn-primary,
+html body.ui-obsidian .clean-enter-btn,
+html body.ui-obsidian .dm-btn {
+  background: #e2c799 !important; color: #0f1115 !important; border-radius: 4px !important; font-weight: 800 !important; box-shadow: none !important;
+}
+/* === SHARP STUDIO INTERFACE - PART 2 (LOBBY, CHATBAR & MODALS) === */
+html body.ui-obsidian .clean-hero { background: #14161c !important; border-bottom: 1px solid #262a35 !important; }
+html body.ui-obsidian .clean-pill { background: #20232c !important; color: #e2c799 !important; border: 1px solid #2f3442 !important; border-radius: 4px !important; }
+html body.ui-obsidian .lobby-feature-card,
+html body.ui-obsidian .room-card,
+html body.ui-obsidian .clean-feature-card,
+html body.ui-obsidian .warning-card,
+html body.ui-obsidian .modal-sheet,
+html body.ui-obsidian .dm-chat-sheet,
+html body.ui-obsidian #all-in-one-hub-modal .royal-fullscreen-card {
+  background: #16181e !important; border: 1px solid #262a35 !important; border-radius: 6px !important; box-shadow: none !important; color: #ffffff !important;
+}
+html body.ui-obsidian .room-card { border-left: 3px solid #2f3442 !important; }
+html body.ui-obsidian .room-card:hover { border-left-color: #e2c799 !important; }
+html body.ui-obsidian .room-icon, html body.ui-obsidian .big-feature-sign {
+  border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important;
+}
+
+/* सभी हेडिंग और रूम के नामों को 100% चमकदार सफेद रखें */
+html body.ui-obsidian h1,
+html body.ui-obsidian h2,
+html body.ui-obsidian h3,
+html body.ui-obsidian h4,
+html body.ui-obsidian .room-name,
+html body.ui-obsidian .feature-card-title,
+html body.ui-obsidian .clean-block-title,
+html body.ui-obsidian .clean-feature-info h3,
+html body.ui-obsidian .clean-faq-box h4,
+html body.ui-obsidian .user-list-item div:first-child,
+html body.ui-obsidian #all-in-one-hub-modal div {
+  color: #ffffff !important;
+}
+html body.ui-obsidian p,
+html body.ui-obsidian .room-desc,
+html body.ui-obsidian .feature-card-preview,
+html body.ui-obsidian .clean-block-sub,
+html body.ui-obsidian .clean-feature-info p,
+html body.ui-obsidian .clean-faq-box p,
+html body.ui-obsidian .user-list-item div {
+  color: #9ca3af !important;
+}
+html body.ui-obsidian .online-pill {
+  border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important; color: #d1d5db !important;
+}
+html body.ui-obsidian .online-pill.active-users { color: #e2c799 !important; border-color: #e2c799 !important; }
+
+/* CHAT MESSAGES & UNIFIED RECTANGULAR CHATBAR (+ & MIC INSIDE) */
+html body.ui-obsidian .messages-area { background: #111318 !important; }
+html body.ui-obsidian .msg-avatar { border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important; }
+html body.ui-obsidian .msg-bubble:not(.jumbo-bubble) {
+  background: #181b22 !important; border: 1px solid #262a35 !important; border-left: 3px solid #4b5563 !important; border-radius: 3px !important; box-shadow: none !important;
+}
+html body.ui-obsidian .msg-row.mine .msg-bubble:not(.jumbo-bubble) {
+  background: #1f1d18 !important; border: 1px solid #3f3829 !important; border-right: 3px solid #e2c799 !important; border-left: 1px solid #3f3829 !important; border-radius: 3px !important;
+}
+html body.ui-obsidian .msg-text { color: #ffffff !important; }
+html body.ui-obsidian .msg-sender { color: #e2c799 !important; }
+html body.ui-obsidian .msg-time { color: #9ca3af !important; }
+html body.ui-obsidian .room-system-line {
+  background: #181b22 !important; border: 1px solid #262a35 !important; border-radius: 4px !important; color: #d1d5db !important;
+  font-family: inherit !important; font-style: normal !important; padding: 4px 12px !important; width: fit-content !important; margin: 4px auto !important; text-shadow: none !important;
+}
+
+html body.ui-obsidian .chat-input-area,
+html body.ui-obsidian .typing-bar,
+html body.ui-obsidian .reply-preview-bar,
+html body.ui-obsidian .quick-emoji-tray,
+html body.ui-obsidian .gif-tray,
+html body.ui-obsidian .fun-tray {
+  background: #16181e !important; border-color: #262a35 !important;
+}
+html body.ui-obsidian .chat-input-area { padding: 10px 12px !important; gap: 0 !important; }
+html body.ui-obsidian .chat-input-area .plus-attach-wrap {
+  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-right: none !important; border-radius: 4px 0 0 4px !important; height: 42px !important; padding-left: 4px !important;
+}
+html body.ui-obsidian .chat-input-area .btn-plus-toggle,
+html body.ui-obsidian #dm-mic-btn {
+  background: transparent !important; border: none !important; color: #e2c799 !important; border-radius: 4px !important; height: 40px !important; width: 34px !important;
+}
+html body.ui-obsidian #dm-mic-btn {
+  background: #0f1115 !important; border-top: 1px solid #2f3442 !important; border-bottom: 1px solid #2f3442 !important; border-radius: 0 !important; height: 42px !important;
+}
+html body.ui-obsidian .chat-input-area input {
+  background: #0f1115 !important; border-top: 1px solid #2f3442 !important; border-bottom: 1px solid #2f3442 !important; border-left: none !important; border-right: none !important; border-radius: 0 !important; height: 42px !important; padding: 0 10px !important; color: #ffffff !important;
+}
+html body.ui-obsidian .chat-input-area .btn-send {
+  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-left: none !important; border-radius: 0 4px 4px 0 !important; color: #e2c799 !important; height: 42px !important; width: 42px !important;
+}
+html body.ui-obsidian .chat-input-area .btn-send:hover { background: #e2c799 !important; color: #0f1115 !important; }
+
+/* CENTERED MODALS & SETTINGS HUB */
+html body.ui-obsidian .modal-overlay { align-items: center !important; padding: 14px !important; }
+html body.ui-obsidian .modal-header { background: #1c1f26 !important; border-bottom: 1px solid #2f3442 !important; color: #ffffff !important; }
+html body.ui-obsidian .user-list-item,
+html body.ui-obsidian #all-in-one-hub-modal div[style*="border-radius:14px"] {
+  background: #111318 !important; border: 1px solid #262a35 !important; border-radius: 4px !important;
+}
+html body.ui-obsidian #all-in-one-hub-modal button:not([onclick*="logout"]):not(.btn-sm):not(.dm-btn) {
+  background: #20232c !important; border: 1px solid #323746 !important; border-radius: 4px !important; color: #ffffff !important;
+}
+html body.ui-obsidian .floating-corner-rooms-btn {
+  border-radius: 4px !important; background: #1c1f26 !important; border: 1px solid #e2c799 !important; color: #e2c799 !important;
+}
+/* === FULL-SCREEN DM & DESKTOP RESPONSIVE LAYOUT FOR STUDIO UI === */
+
+/* 1. मोबाइल और डेस्कटॉप दोनों पर DM Box हमेशा Full Screen खुले */
+html body.ui-obsidian #private-chat-modal {
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+}
+
+html body.ui-obsidian #private-chat-modal .dm-chat-sheet {
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  border-radius: 0 !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+/* 2. Desktop / Laptop (768px से बड़ी स्क्रीन) पर पूरा इंटरफ़ेस एकदम सही सेट हो */
+@media (min-width: 768px) {
+  /* Login Card को डेस्कटॉप पर बीच में संतुलित चौड़ाई दें */
+  html body.ui-obsidian #login-screen .login-box {
+    max-width: 480px !important;
+    margin: 0 auto !important;
+    padding-top: 30px !important;
+  }
+
+  /* Home Page और Lobby के रूम्स को 2-कॉलम ग्रिड में व्यवस्थित करें */
+  html body.ui-obsidian .clean-block,
+  html body.ui-obsidian .lobby-top-grid,
+  html body.ui-obsidian .room-list,
+  html body.ui-obsidian #zonex-lobby-ad-slot {
+    max-width: 1050px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: 100% !important;
+  }
+
+  /* ग्रुप चैट और Full-Screen DM में मैसेज एरिया व इनपुट बार को आरामदायक चौड़ाई दें */
+  html body.ui-obsidian .messages-area {
+    padding: 18px 18% !important;
+  }
+
+  html body.ui-obsidian .msg-row {
+    max-width: 65% !important;
+  }
+
+  html body.ui-obsidian .chat-input-area,
+  html body.ui-obsidian .typing-bar,
+  html body.ui-obsidian .reply-preview-bar,
+  html body.ui-obsidian .quick-emoji-tray,
+  html body.ui-obsidian .gif-tray,
+  html body.ui-obsidian .fun-tray,
+  html body.ui-obsidian #dm-typing-indicator-bar,
+  html body.ui-obsidian #dm-voice-rec-bar {
+    padding-left: 18% !important;
+    padding-right: 18% !important;
+  }
+
+  /* Active Users और DM Inbox मोडल को डेस्कटॉप पर सुंदर सेंटर विंडो बनाएं */
+  html body.ui-obsidian .modal-sheet {
+    max-width: 560px !important;
+    height: 78vh !important;
+    max-height: 78vh !important;
+  }
+}
+
+/* === WARM LIGHT CHOCOLATY BACKGROUND FOR GROUP & DM CHAT AREA === */
+html body.ui-obsidian #messages-area,
+html body.ui-obsidian #dm-messages-area {
+  background: #231c18 !important;
+}
 
     </style>
   </head>
@@ -1099,6 +1374,75 @@
 
           <!-- FEATURES SECTION -->
           <div class="clean-block">
+              <!-- NEW ADVANCED FEATURES SHOWCASE (SEO + MODERN DESIGN) -->
+<div class="clean-block" style="background: linear-gradient(180deg, rgba(15,118,110,0.04) 0%, transparent 100%);">
+  <div style="display: inline-block; background: #ffedd5; color: #c2410c; font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 20px; margin-bottom: 8px;">
+    ✨ NEW & EXCLUSIVE FEATURES
+  </div>
+  <h2 class="clean-block-title">Next-Gen Chat Experience — 100% Free</h2>
+  <p class="clean-block-sub">
+    Discover powerful privacy tools, voice messaging, and interactive games built right into your browser.
+  </p>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; text-align: left;">
+    
+    <!-- Feature 1: Voice Notes -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #0f766e;">
+      <div class="big-feature-sign">🎙️</div>
+      <div class="clean-feature-info">
+        <h3>20-Second Private Voice Notes</h3>
+        <p>Skip typing! Record and send crystal-clear 20-second voice messages directly inside Private DMs with one tap.</p>
+      </div>
+    </div>
+
+    <!-- Feature 2: View Once & Screenshot Protection -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #e11d48;">
+      <div class="big-feature-sign">👁️‍🗨️</div>
+      <div class="clean-feature-info">
+        <h3>View-Once (1x/2x) & Watermark Photos</h3>
+        <p>Send self-destructing 1x or 2x view photos with dynamic viewer watermarks, blur protection, and a 10-second auto-close timer.</p>
+      </div>
+    </div>
+
+    <!-- Feature 3: Live Polls & Games -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #7c3aed;">
+      <div class="big-feature-sign">📊</div>
+      <div class="clean-feature-info">
+        <h3>Live Voting Polls & Party Games</h3>
+        <p>Create instant live polls in chat rooms, roll virtual dice, share Shayari, and play Truth or Dare with online friends.</p>
+      </div>
+    </div>
+
+    <!-- Feature 4: Themes & Custom Wallpapers -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #f97316;">
+      <div class="big-feature-sign">🎨</div>
+      <div class="clean-feature-info">
+        <h3>30+ Themes & Shared DM Wallpapers</h3>
+        <p>Personalize your screen with 30+ soothing color themes, 10 chat bubble styles, custom fonts, and shared chat wallpapers.</p>
+      </div>
+    </div>
+
+    <!-- Feature 5: Trending GIFs & @Mentions -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #0284c7;">
+      <div class="big-feature-sign">🎞️</div>
+      <div class="clean-feature-info">
+        <h3>Trending GIFs & @Mention Ringtone</h3>
+        <p>Express yourself with thousands of funny and romantic GIFs, plus get a sweet sound alert whenever someone @mentions you.</p>
+      </div>
+    </div>
+
+    <!-- Feature 6: Installable App -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #16a34a;">
+      <div class="big-feature-sign">📲</div>
+      <div class="clean-feature-info">
+        <h3>Lightweight Installable Web App</h3>
+        <p>Install ZonexChat directly onto your Android, iOS, or Desktop home screen for full-screen, lag-free chatting anytime.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
             <div class="clean-block-title">Everything You Need for Smooth Chatting</div>
             <div class="clean-block-sub">Built for speed, simplicity, and privacy on both mobile and desktop.</div>
 
@@ -4145,13 +4489,13 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
     }, 1500);
   }
     // === TUKDA 3: ENGLISH THEMES, HD WALLPAPERS & CUSTOM PHOTO UPLOAD ===
-  var chatThemePresets = [
+    var chatThemePresets = [
     { id: "default", name: "Classic Teal", tag: "Default", bg: "", mine: "" },
     { id: "romantic_rose", name: "💖 Romantic Rose", tag: "Love & Warm", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)", mine: "#e11d48" },
-    { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "HD Scenic Pic", bg: "linear-gradient(rgba(15,23,42,0.35),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#ea580c" },
-    { id: "starry_night", name: "🌌 Starry Night", tag: "HD Galaxy Pic", bg: "linear-gradient(rgba(11,17,32,0.35),rgba(11,17,32,0.55)),url('https://unsplash.com') center/cover", mine: "#7c3aed" },
-    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "HD Aesthetic Pic", bg: "linear-gradient(rgba(255,255,255,0.18),rgba(255,228,230,0.32)),url('https://unsplash.com') center/cover", mine: "#db2777" },
-    { id: "calm_forest", name: "🌿 Misty Forest", tag: "HD Nature Pic", bg: "linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.45)),url('https://unsplash.com') center/cover", mine: "#0f766e" },
+    { id: "sunset_beach", name: "🌅 Sunset Beach", tag: "Warm Sunset", bg: "linear-gradient(135deg, #ff7e5f 0%, #feb47b 50%, #ff5e62 100%)", mine: "#ea580c" },
+    { id: "starry_night", name: "🌌 Starry Night", tag: "Deep Galaxy", bg: "radial-gradient(circle at top right, #312e81, #0f172a 60%, #020617 100%)", mine: "#7c3aed" },
+    { id: "cherry_blossom", name: "🌸 Cherry Blossom", tag: "Soft Pink", bg: "linear-gradient(135deg, #fdf2f8 0%, #fbcfe8 50%, #f472b6 100%)", mine: "#db2777" },
+    { id: "calm_forest", name: "🌿 Misty Forest", tag: "Deep Nature", bg: "linear-gradient(135deg, #064e3b 0%, #0f766e 50%, #115e59 100%)", mine: "#059669" },
     { id: "midnight_velvet", name: "🌙 Midnight Velvet", tag: "Dark Romance", bg: "linear-gradient(135deg,#2e1065,#4c0519)", mine: "#be185d" },
     { id: "royal_gold", name: "👑 Royal Gold", tag: "Luxury Dark", bg: "linear-gradient(135deg,#1e1b4b,#312e81)", mine: "#d97706" }
   ];
@@ -4723,7 +5067,8 @@ window.ZONEX_SAFE = (function() {
     // 2. लिंक और सोशल ID प्रमोशन ब्लॉकर (पब्लिक रूम में)
     if (!isDm) {
       const linkRx = /(https?:\/\/|www\.|[a-zA-Z0-9-]+\.(com|in|net|org|xyz|online|site|me|io|co|app|link|tk|ml|ga|cf|gq|live|fun|club|store|shop|info|biz|pro|vip)|t\.me\/|wa\.me\/|chat\.whatsapp|telegram\.me|bit\.ly|tinyurl|insta\s*id|instagram\s*id|snap\s*id|snapchat\s*id|tg\s*id|telegram\s*id|whatsapp\s*no|whatsapp\s*number|call\s*me\s*at|dm\s*for\s*paid)/i;
-      if (linkRx.test(rawText) && !rawText.toLowerCase().includes("https://onrender.com")) {
+            if (linkRx.test(rawText)) {
+
         safe.addStrike("🚫 External links & social promotions are not allowed in public rooms!", false);
         return { allowed: false };
       }
@@ -7052,6 +7397,404 @@ window.applyZonexCombo = function(comboId) {
       if (btn) btn.innerHTML = SVG_PLAY_2D;
     });
   }
+// === COMPLETE MULTI-PLACE UI SWITCHER & DARK-MODE LOCK ===
+(function() {
+  const ICON_STUDIO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M14 9h4"/><path d="M14 15h4"/></svg>`;
+  const ICON_CLASSIC = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+
+  function updateAllSwitcherButtons(isObsidian) {
+    document.querySelectorAll(".zx-modern-ui-btn").forEach(function(btn) {
+      if (btn.dataset.compact === "1") {
+        btn.innerHTML = isObsidian ? ICON_CLASSIC : ICON_STUDIO;
+        btn.title = isObsidian ? "Switch to Classic Design" : "Switch to Studio Design";
+        return;
+      }
+      btn.innerHTML = isObsidian
+        ? `${ICON_CLASSIC} <span>Classic Design</span>`
+        : `${ICON_STUDIO} <span>New Studio Design</span>`;
+    });
+
+    const hubSub = document.getElementById("hub-ui-mode-sub");
+    if (hubSub) {
+      hubSub.innerText = isObsidian ? "Active: Sharp Studio" : "Active: Classic Site";
+    }
+  }
+
+    function setObsidianMode(isObsidian) {
+    document.body.classList.toggle("ui-obsidian", isObsidian);
+    localStorage.setItem("zonex_ui_skin", isObsidian ? "obsidian" : "classic");
+
+    if (isObsidian) {
+      document.body.classList.remove("dark-mode");
+      document.body.classList.add("light-mode");
+    } else {
+      // Classic UI पर लौटते ही यूज़र की सेव की हुई थीम या फ़ोन का Auto Dark Mode अपने आप लागू करें
+      const savedTheme = localStorage.getItem("zonex_theme");
+      const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const shouldBeDark = savedTheme ? savedTheme === "dark" : systemDark;
+      if (typeof applyTheme === "function") applyTheme(shouldBeDark);
+    }
+
+    updateAllSwitcherButtons(isObsidian);
+  }
+
+
+  // Studio UI चालू रहते समय Dark Mode को पूरी तरह लॉक रखें
+  const _origToggleDark = window.toggleDarkMode;
+  window.toggleDarkMode = function() {
+    if (document.body.classList.contains("ui-obsidian")) {
+      return alert("✨ Sharp Studio UI already uses an optimized dark theme! Switch to Classic Design first to use Day/Dark mode.");
+    }
+    if (typeof _origToggleDark === "function") _origToggleDark();
+  };
+
+  const _origApplyTheme = window.applyTheme;
+  window.applyTheme = function(isDark) {
+    if (document.body.classList.contains("ui-obsidian")) {
+      document.body.classList.remove("dark-mode");
+      document.body.classList.add("light-mode");
+      return;
+    }
+    if (typeof _origApplyTheme === "function") _origApplyTheme(isDark);
+  };
+
+  window.toggleSiteInterface = function() {
+    const nextIsObsidian = !document.body.classList.contains("ui-obsidian");
+    setObsidianMode(nextIsObsidian);
+  };
+
+  function createSleekButton(extraStyle, isCompact) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "zx-modern-ui-btn";
+    if (isCompact) btn.dataset.compact = "1";
+    btn.onclick = toggleSiteInterface;
+    btn.style.cssText = `
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: ${isCompact ? "6px 9px" : "7px 13px"}; border-radius: 6px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s ease; border: 1px solid rgba(15, 118, 110, 0.35);
+      background: rgba(15, 118, 110, 0.12); color: var(--primary); flex-shrink: 0;
+      ${extraStyle || ""}
+    `;
+    return btn;
+  }
+
+  // 1. HOME PAGE HERO
+  const homeHero = document.querySelector("#home-screen .clean-hero");
+  if (homeHero && !homeHero.querySelector(".zx-modern-ui-btn")) {
+    const homeBtn = createSleekButton("width: 100%; padding: 12px; margin-top: 10px; font-size: 13.5px;", false);
+    homeHero.appendChild(homeBtn);
+  }
+
+  // 2. LOGIN SCREEN TOP BAR
+  const loginTopBar = document.querySelector("#login-screen .login-box > div:first-child");
+  if (loginTopBar && !loginTopBar.querySelector(".zx-modern-ui-btn")) {
+    const loginBtn = createSleekButton("padding: 5px 10px; font-size: 11px;", false);
+    loginTopBar.insertBefore(loginBtn, loginTopBar.children[1]);
+  }
+
+  // 3. LOBBY HEADER (घंटी हटाकर उसकी जगह UI स्विच आइकन)
+  const lobbyBellBtn = document.getElementById("lobby-sound-btn");
+  const lobbyRight = document.querySelector("#lobby-screen .header-right");
+  if (lobbyBellBtn) {
+    const lobbyBtn = createSleekButton("background: rgba(255,255,255,0.2); border: none; color: #fff;", true);
+    lobbyBellBtn.replaceWith(lobbyBtn);
+  } else if (lobbyRight && !lobbyRight.querySelector(".zx-modern-ui-btn")) {
+    const lobbyBtn = createSleekButton("background: rgba(255,255,255,0.2); border: none; color: #fff;", true);
+    lobbyRight.insertBefore(lobbyBtn, lobbyRight.firstChild);
+  }
+
+  // 4. CHATROOM SETTINGS HUB (⚙️)
+  const hubAppearanceGrid = document.querySelector("#all-in-one-hub-modal div[style*='grid-template-columns:1fr 1fr']");
+  if (hubAppearanceGrid && !document.getElementById("hub-ui-switch-card")) {
+    const hubCard = document.createElement("button");
+    hubCard.id = "hub-ui-switch-card";
+    hubCard.type = "button";
+    hubCard.onclick = function() { toggleSiteInterface(); };
+    hubCard.style.cssText = "grid-column: span 2; padding: 11px 12px; border-radius: 8px; border: 1.5px solid var(--accent); background: rgba(226, 199, 153, 0.14); color: var(--primary); font-weight: 800; font-size: 12.5px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;";
+    hubCard.innerHTML = `
+      <span style="display:flex; align-items:center; gap:7px;">${ICON_STUDIO} Switch Full Site Design</span>
+      <span id="hub-ui-mode-sub" style="font-size:10.5px; opacity:0.85;">Active: Classic Site</span>
+    `;
+    hubAppearanceGrid.insertBefore(hubCard, hubAppearanceGrid.firstChild);
+  }
+
+  // पहली विज़िट पर पुरानी साइट ही दिखेगी
+  const savedSkin = localStorage.getItem("zonex_ui_skin");
+  setObsidianMode(savedSkin === "obsidian");
+})();
+// === SMART CONTRAST & COLOR-INVERSION FILTER FOR STUDIO UI ===
+(function() {
+  // 1. पहले एक हाई-पावर CSS फ़िल्टर इंजेक्ट करें जो हर छिपे हुए काले टेक्स्ट और आइकन को उभारे
+  const contrastStyle = document.createElement("style");
+  contrastStyle.id = "zonex-obsidian-auto-contrast";
+  contrastStyle.innerHTML = `
+    html body.ui-obsidian *:not(.btn-primary):not(.clean-enter-btn):not(.dm-btn):not(.btn-send):not(.auth-tab-btn.active):not(.avatar-edit-badge):not(.badge-count):not(.notice-unread-badge):not(.room-hot-badge):not(.admin-tag) {
+      border-color: #2f3442;
+    }
+
+    /* सभी काले और गहरे स्लेट रंग वाले टेक्स्ट को चमकदार बनाएं */
+    html body.ui-obsidian div,
+    html body.ui-obsidian span,
+    html body.ui-obsidian p,
+    html body.ui-obsidian label,
+    html body.ui-obsidian li,
+    html body.ui-obsidian b,
+    html body.ui-obsidian strong,
+    html body.ui-obsidian small,
+    html body.ui-obsidian td,
+    html body.ui-obsidian th {
+      color: #f3f4f6 !important;
+    }
+
+    /* गोल्डन बटन्स के अंदर का टेक्स्ट हमेशा गहरा काला रहे ताकि साफ दिखे */
+    html body.ui-obsidian .btn-primary,
+    html body.ui-obsidian .btn-primary *,
+    html body.ui-obsidian .clean-enter-btn,
+    html body.ui-obsidian .clean-enter-btn *,
+    html body.ui-obsidian .dm-btn,
+    html body.ui-obsidian .dm-btn *,
+    html body.ui-obsidian .btn-send,
+    html body.ui-obsidian .btn-send *,
+    html body.ui-obsidian .auth-tab-btn.active,
+    html body.ui-obsidian .avatar-edit-badge {
+      color: #0f1115 !important;
+    }
+
+    /* लिंक्स और खास टैग्स को गोल्डन चमक दें */
+    html body.ui-obsidian a,
+    html body.ui-obsidian .feature-card-cta,
+    html body.ui-obsidian .msg-sender,
+    html body.ui-obsidian .reply-quote-sender {
+      color: #e2c799 !important;
+    }
+
+    /* काले SVG या आइकन्स को भी विपरीत (सफेद/गोल्डन) करें */
+    html body.ui-obsidian svg {
+      stroke: currentColor;
+    }
+    html body.ui-obsidian .msg-avatar,
+    html body.ui-obsidian .room-icon,
+    html body.ui-obsidian .big-feature-sign {
+      background: #232732 !important;
+      color: #ffffff !important;
+    }
+
+    /* हल्के बैकग्राउंड वाले इनलाइन बॉक्स (जैसे Policy Box, Legal Hub, Report List) को डार्क करें */
+    html body.ui-obsidian .policy-box,
+    html body.ui-obsidian #report-proof-list,
+    html body.ui-obsidian #report-proof-list label,
+    html body.ui-obsidian .legal-tab-btn:not(.active),
+    html body.ui-obsidian #pub-prof-bio {
+      background: #111318 !important;
+      color: #f3f4f6 !important;
+      border-color: #2f3442 !important;
+    }
+  `;
+  document.head.appendChild(contrastStyle);
+
+  // 2. स्मार्ट JS स्कैनर: जो भी इनलाइन काला रंग (style="color:#000 / #1e293b / #334155 / #475569 / #64748b") मिले, उसे तुरंत उलट दे
+  function invertDarkInlineColors() {
+    if (!document.body.classList.contains("ui-obsidian")) return;
+
+    document.querySelectorAll("[style]").forEach(function(el) {
+      if (el.closest(".btn-primary, .clean-enter-btn, .dm-btn, .btn-send, .auth-tab-btn.active")) return;
+
+      const s = el.getAttribute("style") || "";
+      // अगर इनलाइन स्टाइल में कोई काला या गहरा रंग है तो उसे हल्का सफेद/सिल्वर करें
+      if (/color\s*:\s*(#0|#1|#2|#3|#4|#5|#6|black|rgb\(\s*[0-9]{1,2}\s*,)/i.test(s)) {
+        el.style.setProperty("color", "#f3f4f6", "important");
+      }
+      // अगर इनलाइन स्टाइल में सफेद या बहुत हल्का बैकग्राउंड है (जैसे background:#fff या #f8fafc) तो उसे डार्क कार्ड बनाएं
+      if (/background(-color)?\s*:\s*(#fff|#f8fafc|#f1f5f9|#e2e8f0|white|rgb\(\s*2[45][0-9])/i.test(s)) {
+        el.style.setProperty("background", "#1c1f26", "important");
+        el.style.setProperty("color", "#f3f4f6", "important");
+      }
+    });
+  }
+
+  // पेज बदलते ही या नया पॉपअप/मैसेज आते ही अपने आप स्कैन करें
+  const observer = new MutationObserver(function() {
+    if (document.body.classList.contains("ui-obsidian")) {
+      invertDarkInlineColors();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+  setInterval(invertDarkInlineColors, 1200);
+})();
+// === ENHANCED ANTI-SCREENSHOT SHIELD (MOBILE + DESKTOP) ===
+(function() {
+  // 1. धुंधला (Blur) होने के साथ एक सुरक्षा संदेश दिखाने के लिए CSS जोड़ें
+  const ssStyle = document.createElement("style");
+  ssStyle.innerHTML = `
+    body.ss-privacy-blur::after {
+      content: "🛡️ Screen Protected • ZonexChat Privacy";
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 17, 21, 0.75);
+      color: #e2c799;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      z-index: 9999999;
+      pointer-events: none;
+    }
+  `;
+  document.head.appendChild(ssStyle);
+
+  let blurReleaseTimer = null;
+  function triggerInstantPrivacyShield(durationMs = 2200) {
+    document.body.classList.add("ss-privacy-blur");
+    clearTimeout(blurReleaseTimer);
+    blurReleaseTimer = setTimeout(() => {
+      // अगर अभी भी टैब छिपा नहीं है तो ब्लर हटा दें
+      if (!document.hidden) {
+        document.body.classList.remove("ss-privacy-blur");
+      }
+    }, durationMs);
+  }
+
+  // 2. मोबाइल हार्डवेयर बटन (Volume Down / Power) और डेस्कटॉप स्क्रीनशॉट शॉर्टकट्स (Win+Shift+S, Cmd+Shift+3/4, PrintScreen) पकड़ें
+  window.addEventListener("keydown", function(e) {
+    const key = (e.key || "").toLowerCase();
+    const isMobileHardwareBtn = key === "volumedown" || key === "volumeup" || key === "power";
+    const isDesktopSnip =
+      key === "printscreen" ||
+      (e.metaKey && e.shiftKey && ["s", "3", "4", "5"].includes(key)) ||
+      (e.ctrlKey && e.shiftKey && key === "s");
+
+    if (isMobileHardwareBtn || isDesktopSnip) {
+      triggerInstantPrivacyShield(2500);
+    }
+  }, true);
+
+  // 3. मोबाइल पर नोटिफ़िकेशन पैनल खींचने या स्क्रीनशॉट जेस्चर (3-Finger Swipe) पर फोकस हटते ही तुरंत ब्लर करें
+  window.addEventListener("pagehide", () => document.body.classList.add("ss-privacy-blur"));
+  window.addEventListener("pageshow", () => document.body.classList.remove("ss-privacy-blur"));
+    // 4. मोबाइल पर 3-Finger Screenshot Swipe को तुरंत पकड़ें
+  window.addEventListener("touchstart", function(e) {
+    if (e.touches && e.touches.length >= 3) {
+      triggerInstantPrivacyShield(2500);
+    }
+  }, { passive: true });
+  // 5. डेस्कटॉप पर Snipping Tool के लिए माउस बाहर जाते ही या Windows/Cmd की दबाते ही तुरंत ब्लर करें
+  document.addEventListener("mouseleave", function() {
+    document.body.classList.add("ss-privacy-blur");
+  });
+  document.addEventListener("mouseenter", function() {
+    if (!document.hidden) document.body.classList.remove("ss-privacy-blur");
+  });
+
+  window.addEventListener("keydown", function(e) {
+    if (e.key === "Meta" || e.key === "OS" || e.key === "ContextMenu") {
+      triggerInstantPrivacyShield(3000);
+    }
+    // Print (Ctrl+P) या Page Save (Ctrl+S) को ब्लॉक करें
+    if ((e.ctrlKey || e.metaKey) && ["p", "s", "u"].includes((e.key || "").toLowerCase())) {
+      e.preventDefault();
+      triggerInstantPrivacyShield(2500);
+    }
+  }, true);
+  // 6. डेस्कटॉप पर Print या PDF Save करने पर पूरी स्क्रीन खाली/छिपा दें
+  const printBlockStyle = document.createElement("style");
+  printBlockStyle.innerHTML = `@media print { body * { display: none !important; visibility: hidden !important; } body::before { content: "🛡️ Printing & Saving Disabled on ZonexChat"; display: block; text-align: center; padding: 50px; font-size: 20px; } }`;
+  document.head.appendChild(printBlockStyle);
+
+})();
+// === AUTO RESET ALL SETTINGS ON TAB CLOSE, RELOAD, NEW VISIT & LOGOUT (EXCEPT DARK MODE) ===
+(function() {
+  function performAutoCleanReset() {
+    // 1. Dark Mode (zonex_theme) को छोड़कर बाकी सारी कस्टम सेटिंग्स साफ़ करें
+    const keysToReset = [
+      "zonex_global_site_theme",
+      "zonex_group_theme_id",
+      "zonex_group_custom_bg",
+      "zonex_group_custom_mine",
+      "zonex_chat_theme_id",
+      "zonex_custom_bg",
+      "zonex_custom_mine",
+      "zonex_cc_fontsize",
+      "zonex_cc_design",
+      "zonex_cc_fontfamily",
+      "zonex_user_mood",
+      "zonex_user_bio",
+      "zonex_allow_dm",
+      "zonex_sound_muted",
+      "zonex_fav_rooms"
+    ];
+
+    // वर्तमान यूज़र और गेस्ट दोनों की सेटिंग्स साफ़ करें
+    keysToReset.forEach(function(k) {
+      localStorage.removeItem(k);
+    });
+
+    // बची हुई कोई भी यूज़र-स्पेसिफ़िक सेटिंग कीज़ भी साफ़ करें (सिर्फ़ zonex_theme और DM view limits को छोड़कर)
+    Object.keys(localStorage).forEach(function(fullKey) {
+      if (fullKey.startsWith("u_") && !fullKey.endsWith("zonex_theme")) {
+        localStorage.removeItem(fullKey);
+      }
+    });
+
+    // 2. UI Skin को वापस Classic पर सेट करें (Dark Mode को सुरक्षित रखते हुए)
+    localStorage.setItem("zonex_ui_skin", "classic");
+    document.body.classList.remove("ui-obsidian");
+
+    // 3. सारे कस्टम थीम, वॉलपेपर और फ़ॉन्ट स्टाइल्स तुरंत हटाएं
+    if (typeof applyGlobalSiteTheme === "function") applyGlobalSiteTheme("default");
+    if (typeof applyGroupThemeStyles === "function") applyGroupThemeStyles("", "");
+    if (typeof applyThemeStylesToChat === "function") applyThemeStylesToChat("", "");
+    if (typeof applyUserChatControl === "function") applyUserChatControl();
+
+    // 4. साउंड को वापस ON करें
+    if (typeof isSoundMuted !== "undefined" && isSoundMuted && typeof toggleSoundMute === "function") {
+      toggleSoundMute();
+    }
+
+    // 5. यूज़र की सेव की हुई Dark Mode या सिस्टम थीम को सुरक्षित लागू रखें
+    const savedTheme = localStorage.getItem("zonex_theme");
+    const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const keepDark = savedTheme ? savedTheme === "dark" : systemDark;
+    if (typeof applyTheme === "function") applyTheme(keepDark);
+
+    // UI स्विच बटन का टेक्स्ट अपडेट करें
+    document.querySelectorAll(".zx-modern-ui-btn").forEach(function(btn) {
+      if (btn.dataset.compact !== "1") {
+        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M14 9h4"/><path d="M14 15h4"/></svg> <span>New Studio Design</span>`;
+      }
+    });
+  }
+
+  // 1. जैसे ही यूज़र दोबारा साइट खोले या पेज रीलोड करे, तुरंत सब रीसेट करें (Dark Mode छोड़कर)
+  performAutoCleanReset();
+
+  // 2. जब यूज़र साइट का टैब या ब्राउज़र मैन्युअली बंद करे (beforeunload / pagehide)
+  window.addEventListener("beforeunload", performAutoCleanReset);
+  window.addEventListener("pagehide", performAutoCleanReset);
+
+  // 3. जब यूज़र Logout करे या Home Page पर आए
+  if (typeof window.logout === "function") {
+    const _origLogoutForReset = window.logout;
+    window.logout = async function() {
+      await _origLogoutForReset.apply(this, arguments);
+      performAutoCleanReset();
+    };
+  }
+
+  if (typeof window.showScreen === "function") {
+    const _origShowScreenForReset = window.showScreen;
+    window.showScreen = function(id) {
+      _origShowScreenForReset(id);
+      if (id === "home-screen") {
+        performAutoCleanReset();
+      }
+    };
+  }
+})();
+
 
 </script>
 
