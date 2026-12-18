@@ -1000,6 +1000,39 @@
       .plus-menu-item:hover {
         background: rgba(255, 255, 255, 0.16);
       }
+      /* === SCREENSHOT DETERRENCE & WATERMARK === */
+      .ss-blur-thumb {
+        filter: blur(14px) brightness(0.8);
+        transform: scale(1.06);
+        transition: 0.2s;
+      }
+      .ss-protected-wrap {
+        position: relative;
+        overflow: hidden;
+        border-radius: 8px;
+        margin-top: 4px;
+        border: 1px solid rgba(245, 158, 11, 0.55);
+        cursor: pointer;
+        display: inline-block;
+      }
+      .ss-tap-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.35);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        text-shadow: 0 1px 3px #000;
+        pointer-events: none;
+      }
+      body.ss-privacy-blur .app-container {
+        filter: blur(18px) !important;
+        pointer-events: none !important;
+      }
 
     </style>
   </head>
@@ -1628,15 +1661,17 @@
       </div>
     </div>
 
-    <!-- FULL SCREEN IMAGE VIEWER MODAL -->
-    <div id="image-viewer-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);" onclick="closeModal('image-viewer-modal')">
-      <div style="text-align: center; max-width: 95%; max-height: 90%;" onclick="event.stopPropagation()">
-        <img id="full-preview-img" src="" style="max-width: 100%; max-height: 75vh; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);" />
+     <!-- FULL SCREEN WATERMARKED IMAGE VIEWER MODAL -->
+    <div id="image-viewer-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.95);" oncontextmenu="return false;">
+      <div style="text-align: center; max-width: 95%; max-height: 92%; display: flex; flex-direction: column; align-items: center;" onclick="event.stopPropagation()">
+        <div style="color: #fbbf24; font-size: 11px; font-weight: 800; margin-bottom: 6px;">🛡️ Protected View • Viewer ID Watermarked</div>
+        <canvas id="watermarked-canvas" style="max-width: 100%; max-height: 74vh; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.6); pointer-events: none;"></canvas>
         <div style="margin-top: 12px; display: flex; justify-content: center;">
           <button type="button" class="btn-primary" style="width: auto; padding: 8px 24px; font-size: 13px; background: #ef4444;" onclick="closeModal('image-viewer-modal')">✖ Close</button>
         </div>
       </div>
     </div>
+
 
     <!-- LIVE CAMERA CAPTURE MODAL -->
     <div id="live-camera-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.95);">
@@ -3301,14 +3336,14 @@
         const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
         const quoteHtml = msg.reply_to_text ? `<div class="reply-quote"><div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div><div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div></div>` : "";
 
-        let imageHtml = "";
+                let imageHtml = "";
         if (msg.image_url) {
           const isExpired = msg.created_at && (Date.now() - new Date(msg.created_at).getTime() > 24 * 60 * 60 * 1000);
           imageHtml = isExpired
             ? `<div class="img-expired-box">⏳ Photo expired (24h limit)</div>`
-            : `<div style="display:inline-flex; flex-direction:column; border-radius:8px; overflow:hidden; margin-top:4px; border:1px solid rgba(245,158,11,0.55);"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}')" onerror="this.outerHTML='<div class=\\'img-expired-box\\'>⏳ Photo expired</div>'" /><div style="background:linear-gradient(90deg,#f59e0b,#ea580c); color:#fff; font-size:9.5px; font-weight:800; text-align:center; padding:2px 6px;">👆 Double tap to open</div></div>`;
+            : `<div class="ss-protected-wrap" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}')"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" draggable="false" oncontextmenu="return false;" onerror="this.parentElement.outerHTML='<div class=\\'img-expired-box\\'>⏳ Photo expired</div>'" /><div class="ss-tap-overlay"><span>🔒 Protected Photo</span><span style="font-size:9.5px; color:#fde68a; margin-top:2px;">Double tap to view</span></div></div>`;
         }
-
+        
                 const isGifMsg = !msg.image_url && msg.content && msg.content.startsWith("[GIF]");
         const isJumbo = !msg.image_url && !isGifMsg && isOnlyOneToThreeEmojis(msg.content);
         const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
@@ -3383,7 +3418,64 @@
       }
 
 
-      function openFullImage(url) { document.getElementById("full-preview-img").src = url; document.getElementById("image-viewer-modal").classList.add("active"); }
+            function openFullImage(url) {
+        const canvas = document.getElementById("watermarked-canvas");
+        const modal = document.getElementById("image-viewer-modal");
+        if (!canvas || !modal) return;
+        const ctx = canvas.getContext("2d");
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function () {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+
+          
+                    // Clean & Light Watermark (Photo bilkul saaf dikhegi)
+          const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+          const fontSize = Math.max(12, Math.floor(canvas.width / 32));
+          ctx.save();
+          ctx.font = `600 ${fontSize}px sans-serif`;
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+
+          ctx.lineWidth = 1;
+          ctx.textAlign = "center";
+
+          // Sirf 3 jagah (Top-Left, Center, Bottom-Right) halka watermark
+          const positions = [
+            [canvas.width * 0.28, canvas.height * 0.20],
+            [canvas.width * 0.50, canvas.height * 0.52],
+            [canvas.width * 0.72, canvas.height * 0.85]
+          ];
+          positions.forEach(([px, py]) => {
+            ctx.strokeText(viewerTag, px, py);
+            ctx.fillText(viewerTag, px, py);
+          });
+          ctx.restore();
+
+          modal.classList.add("active");
+        };
+        img.src = url;
+      }
+
+      // App switch / PrintScreen par screen blur karna
+      document.addEventListener("visibilitychange", function () {
+        document.body.classList.toggle("ss-privacy-blur", document.hidden);
+      });
+      window.addEventListener("blur", function () {
+        document.body.classList.add("ss-privacy-blur");
+      });
+      window.addEventListener("focus", function () {
+        document.body.classList.remove("ss-privacy-blur");
+      });
+      document.addEventListener("keyup", function (e) {
+        if (e.key === "PrintScreen") {
+          document.body.classList.add("ss-privacy-blur");
+          setTimeout(() => document.body.classList.remove("ss-privacy-blur"), 1500);
+        }
+      });
+
 
       function compressImageFile(file) {
         return new Promise((resolve, reject) => {
@@ -4451,12 +4543,28 @@ window.ZONEX_SAFE = (function() {
   let lastMsgText = "";
   let digitBuffer = "";
   let lastDigitTime = 0;
+  function limitTo60Words(el) {
+    if (typeof currentUser !== "undefined" && currentUser.isAdmin) return;
+    const words = el.value.trim().split(/\s+/).filter(Boolean);
+    if (words.length > 60) {
+      el.value = words.slice(0, 60).join(" ") + " ";
+    }
+  }
+  document.getElementById("message-input")?.addEventListener("input", function () { limitTo60Words(this); });
+  document.getElementById("dm-message-input")?.addEventListener("input", function () { limitTo60Words(this); });
 
   function checkMessageSafety(rawText, isDm) {
     if (rawText.startsWith("[GIF]")) return { allowed: true, text: rawText };
     if (typeof currentUser !== "undefined" && currentUser.isAdmin) {
       return { allowed: true, text: rawText };
     }
+      // Word Limit Check (Max 60 Words)
+    const wordCount = rawText.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount > 60) {
+      alert(`⚠️ Message too long (${wordCount} words)! Maximum 60 words allowed.`);
+      return { allowed: false };
+    }
+
 
     const now = Date.now();
     if (safe.getMutedUntil() > now) {
@@ -4510,20 +4618,13 @@ window.ZONEX_SAFE = (function() {
     } else if (digits.length === 0 && rawText.length > 12) {
       digitBuffer = "";
     }
-
-        // 4. Message Word & Length Limit (Max 120 Words / 700 Characters)
-    const wordCount = rawText.trim().split(/\s+/).length;
-    if (wordCount > 120 || rawText.length > 700) {
-      alert("⚠️ Message too long! Maximum 120 words (700 characters) allowed.");
-      return { allowed: false };
-    }
-    let cleaned = rawText;
-
     if (!isDm) {
       lastMsgTime = now;
       lastMsgText = rawText;
     }
-    return { allowed: true, text: cleaned };
+    return { allowed: true, text: rawText };
+
+ 
   }
 
   // Group Chat Hook
