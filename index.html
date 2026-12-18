@@ -7676,11 +7676,18 @@ window.applyZonexCombo = function(comboId) {
   window.addEventListener("pagehide", () => document.body.classList.add("ss-privacy-blur"));
   window.addEventListener("pageshow", () => document.body.classList.remove("ss-privacy-blur"));
     // 4. मोबाइल पर 3-Finger Screenshot Swipe को तुरंत पकड़ें
-  window.addEventListener("touchstart", function(e) {
+  window.addEventListener("touchstart", function(e){
     if (e.touches && e.touches.length >= 3) {
       triggerInstantPrivacyShield(2500);
     }
   }, { passive: true });
+    // 7. नोटिफ़िकेशन बार नीचे खींचने (Top-Edge Swipe) या Focus हटने पर तुरंत ब्लर करें
+  window.addEventListener("touchmove", function(e) {
+    if (e.touches && e.touches.length === 1 && e.touches[0].clientY < 35) {
+      triggerInstantPrivacyShield(2500);
+    }
+  }, { passive: true });
+
   // 5. डेस्कटॉप पर Snipping Tool के लिए माउस बाहर जाते ही या Windows/Cmd की दबाते ही तुरंत ब्लर करें
   document.addEventListener("mouseleave", function() {
     document.body.classList.add("ss-privacy-blur");
