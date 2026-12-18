@@ -224,27 +224,26 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         liveUsers = Object.values(st).flat().filter(u => !u.isMonitor);
         document.getElementById('st-on').textContent = liveUsers.length;
         buildUsersMap(); renderUsersView();
-                clearTimeout(window._admAutoRef);
-        window._admAutoRef = setTimeout(() => refreshAll(), 1500);
+                
 })
       .subscribe(async s => { if (s === 'SUBSCRIBED') await presenceCh.track({ isMonitor: true }); });
     }
 
                 let userLimit = 30, repLimit = 30, banLimit = 30, statActiveLimit = 30;
 
-    async function refreshAll() {
-      const [{ data }, r1, r2, r3, r4] = await Promise.all([
+            async function refreshAll() {
+      const [{ data }, { data: freshLogs }, r3, r4] = await Promise.all([
         sb.rpc('admin_verify_and_fetch', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
-        sb.from('user_logs').select('*').order('created_at', { ascending: false }).limit(5000),
-        sb.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(5000),
-        sb.from('room_visits').select('*').order('last_seen', { ascending: false }).limit(5000),
-        sb.from('private_messages').select('sender_name,receiver_name,created_at').order('created_at', { ascending: false }).limit(5000)
+        sb.rpc('admin_get_fresh_user_dna', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
+        sb.from('room_visits').select('*').order('last_seen', { ascending: false }).limit(500),
+        sb.from('private_messages').select('sender_name,receiver_name,created_at').order('created_at', { ascending: false }).limit(500)
       ]);
 
       if (data) {
-        const latestLogs = (r1.data && r1.data.length) ? r1.data : ((r2.data && r2.data.length) ? r2.data : []);
-        if (latestLogs.length) data.logs = latestLogs;
-        if (!data.logs) data.logs = [];
+        // Sabse naye logs (newest first) ko sabse upar rakhein taaki naye users ka hwId aur IP turant mile
+        const newestFirst = Array.isArray(freshLogs) ? freshLogs : [];
+        const baseLogs = Array.isArray(data.logs) ? data.logs : [];
+        data.logs = [...newestFirst, ...baseLogs];
 
         const existingKeys = new Set(data.logs.map(l => (l.username || '').trim().toLowerCase()));
         const addMissingUser = (rawName, actionTxt, timeVal) => {
@@ -263,24 +262,59 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         });
 
         applyFetchedData(data);
+        toast('✅ Users & Alts Updated!');
       }
     }
 
-    function applyFetchedData(d) {
-      allReports = d.reports || []; allBlocked = d.blocked || []; allLogs = d.logs || [];
+        function applyFetchedData(d) {
+      if (!d) return;
+      if (Array.isArray(d.reports)) allReports = d.reports;
+      if (Array.isArray(d.blocked)) allBlocked = d.blocked;
+      // Agar naye fetch mein logs kam ya khali aayein, to purane logs ko kabhi mat mitao!
+      if (Array.isArray(d.logs) && d.logs.length > 0) {
+        const merged = [...d.logs, ...allLogs];
+        const seen = new Set();
+        allLogs = merged.filter(l => {
+          const sig = `${l.username}|${l.created_at}|${l.action}`;
+          if (seen.has(sig)) return false;
+          seen.add(sig);
+          return true;
+        });
+      }
       document.getElementById('st-rep').textContent = allReports.length;
       document.getElementById('st-ban').textContent = allBlocked.length;
-      buildUsersMap(); renderUsersView(); renderRepBanView();
+      buildUsersMap();
+      renderUsersView();
+      renderRepBanView();
     }
-    function buildUsersMap() {
+
+        function buildUsersMap() {
+      const prevMap = usersMap || {};
       usersMap = {};
       const blockedSet = new Set(allBlocked.map(b => (b.username || '').toLowerCase()));
       const ensure = (name) => {
         const key = (name || '').trim().toLowerCase();
         if (!key || key === 'admin') return null;
-        if (!usersMap[key]) usersMap[key] = { name: name.trim(), key, ip: 'Unknown', online: false, uid: '', room: '', firstTime: null, lastTime: null, banned: blockedSet.has(key), history: [] };
+        if (!usersMap[key]) {
+          const old = prevMap[key];
+          usersMap[key] = {
+            name: name.trim(),
+            key,
+            ip: (old && old.ip && old.ip !== 'Unknown') ? old.ip : 'Unknown',
+            hwId: (old && old.hwId) ? old.hwId : '',
+            ua: (old && old.ua) ? old.ua : '',
+            online: false,
+            uid: '',
+            room: '',
+            firstTime: old ? old.firstTime : null,
+            lastTime: old ? old.lastTime : null,
+            banned: blockedSet.has(key),
+            history: []
+          };
+        }
         return usersMap[key];
       };
+
             liveUsers.forEach(u => {
         const obj = ensure(u.name || u.username);
         if (obj) {
@@ -294,12 +328,13 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             allLogs.forEach(l => {
         const obj = ensure(l.username);
         if (!obj) return;
-                if (l.ip_address && l.ip_address !== 'Unknown') obj.ip = l.ip_address;
+                        if (l.ip_address && l.ip_address !== 'Unknown' && obj.ip === 'Unknown') obj.ip = l.ip_address;
         if (l.user_agent) {
-          obj.ua = l.user_agent;
+          if (!obj.ua) obj.ua = l.user_agent;
           const hwMatch = l.user_agent.match(/\[HW:(hw_[a-z0-9_]+)\]/i);
-          if (hwMatch) obj.hwId = hwMatch[1];
+          if (hwMatch && !obj.hwId) obj.hwId = hwMatch[1];
         }
+
 
         if (l.created_at) {
           if (!obj.firstTime || new Date(l.created_at) < new Date(obj.firstTime)) obj.firstTime = l.created_at;
@@ -522,9 +557,14 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       }
       const { data, error } = await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'BAN', p_target: name.toLowerCase(), p_reason: reason });
       if (error || (data && !data.success)) return toast('Ban Error: ' + (error?.message || data?.error), 'err');
-            const uObj = usersMap[name.toLowerCase()];
-      const banToken = (uObj && uObj.hwId) ? uObj.hwId : ip;
-      if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_BAN_IP', p_payload: { username: name.toLowerCase(), ip_address: banToken } });
+            const cleanKey = name.trim().toLowerCase();
+const uObj = usersMap[cleanKey];
+const liveMatch = liveUsers.find(u => (u.name || u.username || '').trim().toLowerCase() === cleanKey);
+const banToken = (liveMatch && liveMatch.hwId) || (uObj && uObj.hwId) || ip;
+if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
+  await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'UPDATE_BAN_IP', p_payload: { username: cleanKey, ip_address: banToken } });
+}
+
 
       if (presenceCh) await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: '', targetName: name } });
       if (!silent) { toast(`🚫 ${name} globally ban ho gaya!`); closeModal(); refreshAll(); }
@@ -948,9 +988,13 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       const pathsToRemove = [];
       for (const id of ids) {
         const item = savedRows.find(x => String(x.id) === String(id));
-        if (item && item.image_url && item.image_url.includes('/chat-images/')) {
+               if (item && item.image_url && item.image_url.includes('/chat-images/')) {
           pathsToRemove.push(item.image_url.split('/chat-images/')[1]);
         }
+        if (item && item.image_url && item.image_url.includes('/saved-evidence/')) {
+          await sb.storage.from('saved-evidence').remove([item.image_url.split('/saved-evidence/')[1]]);
+        }
+
         await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'DELETE_SAVED', p_payload: { id } });
       }
       if (pathsToRemove.length) await sb.storage.from('chat-images').remove(pathsToRemove);
