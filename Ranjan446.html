@@ -121,7 +121,8 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <div id="v-bans" class="view" style="display:none"></div>
           <div id="v-vault" class="view" style="display:none"></div>
           <div id="v-inbox" class="view" style="display:none"></div>
-          <div id="v-pics" class="view" style="display:none"></div>
+                    <div id="v-pics" class="view" style="display:none"></div>
+          <div id="v-audio" class="view" style="display:none"></div>
         </div>
         <nav class="bnav">
           <div class="bitem active" onclick="goTab('v-users',this)">👥<br>Users</div>
@@ -130,7 +131,9 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <div class="bitem" onclick="goTab('v-vault',this)">📦<br>Saved</div>
           <div class="bitem" onclick="goTab('v-inbox',this)">📩<br>Inbox</div>
           <div class="bitem" onclick="goTab('v-pics',this);loadMediaMonitor()">📸<br>Pics</div>
+          <div class="bitem" onclick="goTab('v-audio',this);loadAudioMonitor()">🎙️<br>Audio</div>
         </nav>
+
 
         <div id="modal-bg" class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal-box" id="modal-body"></div></div>
         <div id="undo-bar"><span>🗑️ Deleted!</span><button class="pill" style="background:var(--amb);color:#000" onclick="undoVault()">↩️ UNDO (1s)</button></div>`;
@@ -221,7 +224,10 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         liveUsers = Object.values(st).flat().filter(u => !u.isMonitor);
         document.getElementById('st-on').textContent = liveUsers.length;
         buildUsersMap(); renderUsersView();
-      }).subscribe(async s => { if (s === 'SUBSCRIBED') await presenceCh.track({ isMonitor: true }); });
+                clearTimeout(window._admAutoRef);
+        window._admAutoRef = setTimeout(() => refreshAll(), 1500);
+})
+      .subscribe(async s => { if (s === 'SUBSCRIBED') await presenceCh.track({ isMonitor: true }); });
     }
 
                 let userLimit = 30, repLimit = 30, banLimit = 30, statActiveLimit = 30;
@@ -275,10 +281,16 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         if (!usersMap[key]) usersMap[key] = { name: name.trim(), key, ip: 'Unknown', online: false, uid: '', room: '', firstTime: null, lastTime: null, banned: blockedSet.has(key), history: [] };
         return usersMap[key];
       };
-      liveUsers.forEach(u => {
+            liveUsers.forEach(u => {
         const obj = ensure(u.name || u.username);
-        if (obj) { obj.online = true; obj.uid = u.id || u.userId || ''; obj.room = u.room || 'Online'; }
+        if (obj) {
+          obj.online = true;
+          obj.uid = u.id || u.userId || '';
+          obj.room = u.room || 'Online';
+          if (u.hwId) obj.hwId = u.hwId;
+        }
       });
+
             allLogs.forEach(l => {
         const obj = ensure(l.username);
         if (!obj) return;
@@ -354,15 +366,24 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       if (q) { const inp = document.getElementById('u-search'); if (inp) { inp.focus(); inp.setSelectionRange(q.length, q.length); } }
     }
 
-            function showSameDevicePopup(key) {
+                function extractPhoneModel(ua) {
+      if (!ua) return '';
+      const m = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+      return m ? m[1].replace(/Build\/.*$/i, '').trim().toLowerCase() : '';
+    }
+
+    function showSameDevicePopup(key) {
       const target = usersMap[key];
       if (!target) return toast('User record nahi mila', 'err');
+      const targetModel = extractPhoneModel(target.ua);
 
       const alts = Object.values(usersMap).filter(u => {
         if (u.key === target.key) return false;
         const sameHw = target.hwId && u.hwId && target.hwId === u.hwId;
         const sameIp = target.ip && target.ip !== 'Unknown' && u.ip && u.ip !== 'Unknown' && u.ip === target.ip;
-        return sameHw || sameIp;
+        const uModel = extractPhoneModel(u.ua);
+        const sameModelWithIp = targetModel && uModel && targetModel === uModel && sameIp;
+        return sameHw || sameIp || sameModelWithIp;
       }).sort((a, b) => {
         const aExact = (target.hwId && a.hwId === target.hwId) ? 1 : 0;
         const bExact = (target.hwId && b.hwId === target.hwId) ? 1 : 0;
@@ -385,7 +406,7 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           const matchBadge = (sameHw && sameIp)
             ? '<span style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:4px;font-weight:700">🎯 100% SAME PHONE + IP</span>'
             : (sameHw
-              ? '<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-weight:700">🧬 100% SAME PHONE (IP Changed)</span>'
+              ? '<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-weight:700">🧬 100% SAME PHONE (TrebEdit/Incognito)</span>'
               : '<span style="background:#d97706;color:#000;padding:1px 6px;border-radius:4px;font-weight:700">🌐 SAME WIFI / IP</span>');
 
           return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid ${sameHw ? '#ef4444' : '#f59e0b'}">
@@ -747,7 +768,55 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         </div>`);
     }
 
-        function renderRepBanView() {
+            async function markReportSeen(repId) {
+      const { data, error } = await sb.rpc('admin_dismiss_report', {
+        p_admin_user: admCreds.user,
+        p_admin_hash: admCreds.hash,
+        p_id: String(repId)
+      });
+      if (error || (data && !data.success)) {
+        return toast('Error: ' + (error?.message || data?.error), 'err');
+      }
+      allReports = allReports.filter(x => String(x.id) !== String(repId));
+      document.getElementById('st-rep').textContent = allReports.length;
+      renderRepBanView();
+      toast('✅ Report seen & dismissed!');
+    }
+
+    async function bulkBanReports() {
+      const checked = [...document.querySelectorAll('.rep-box:checked')];
+      if (!checked.length) return toast('Pehle reports select karein!', 'err');
+      if (!(await askBox(`🚫 ${checked.length} reported users ko ban karna hai?`))) return;
+      for (const cb of checked) {
+        const [target, ip, repId] = cb.value.split('|');
+        await banTarget(target, ip, true);
+        await sb.rpc('admin_dismiss_report', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_id: String(repId) });
+      }
+      toast('🚫 Selected reported users ban ho gaye!');
+      refreshAll();
+    }
+
+    function formatReportProofHtml(rawProof, repId) {
+      if (!rawProof) return '<div style="font-size:11px;color:var(--muted);margin-top:4px">No proof attached.</div>';
+      const parts = String(rawProof).split(' || ').filter(Boolean);
+      return `<div style="margin-top:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:10px;font-weight:700;color:var(--amb)">📎 Selected Proof (${parts.length}):</div>
+        ${parts.map((p, idx) => {
+          const photoMatch = p.match(/^\[([^\]]+)\s+Photo\]:\s*(https?:\/\/\S+)/i);
+          if (photoMatch) {
+            return `<div style="font-size:11px"><b>${esc(photoMatch[1])}:</b><br><img src="${esc(photoMatch[2])}" onclick="zoomImg('${esc(photoMatch[2])}')" onerror="this.outerHTML='<span style=\\'color:var(--muted)\\'>⏳ Photo expired</span>'" style="max-width:130px;max-height:130px;border-radius:6px;margin-top:3px;cursor:zoom-in" /></div>`;
+          }
+          const audioMatch = p.match(/^\[([^\]]+)\s+Audio\]:\s*(https?:\/\/\S+)/i);
+          if (audioMatch) {
+            const aid = `rep_${repId}_${idx}`;
+            return `<div style="font-size:11px;display:flex;align-items:center;gap:6px"><b>${esc(audioMatch[1])}:</b> <button type="button" id="adm-abtn-${aid}" class="pill" style="background:var(--pri);color:#fff;padding:3px 9px" onclick="toggleAdmAudio('${aid}', '${esc(audioMatch[2])}')">▶ Play Audio</button></div>`;
+          }
+          return `<div style="font-size:11.5px;color:#e2e8f0;background:rgba(255,255,255,0.04);padding:4px 7px;border-radius:5px">${esc(p)}</div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function renderRepBanView() {
       const visReps = allReports.slice(0, repLimit);
       const visBans = allBlocked.slice(0, banLimit);
 
@@ -758,17 +827,23 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         </div>
         <div>${visReps.map(r => {
           const target = esc(r.reported_user || r.target_user || 'User');
+          const reporter = esc(r.reporter_name || 'User');
           const ip = esc((usersMap[target.toLowerCase()] && usersMap[target.toLowerCase()].ip) || r.ip_address || 'Unknown');
-          return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:3px solid var(--red)">
-            <div style="display:flex;align-items:center;gap:10px">
-              <input type="checkbox" class="rep-box" value="${target}|${ip}|${r.id}" style="width:17px;height:17px" />
-              <div style="font-size:13px"><strong>${target}</strong> <span style="font-size:11px;color:var(--muted)">IP: <code>${ip}</code></span>
-              <div style="color:#fca5a5;font-size:12px">${esc(r.reason || 'Reported')} • ${fmtTime(r.created_at)}</div></div>
+          const proofHtml = formatReportProofHtml(r.message_proof, r.id);
+          return `<div class="card" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-left:3px solid var(--red)">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0">
+              <input type="checkbox" class="rep-box" value="${target}|${ip}|${r.id}" style="width:17px;height:17px;margin-top:3px" />
+              <div style="font-size:13px;flex:1;min-width:0">
+                <strong>${target}</strong> <span style="font-size:11px;color:var(--muted)">• By: <b>${reporter}</b> • IP: <code>${ip}</code></span>
+                <div style="color:#fca5a5;font-size:12px;margin-top:2px">${esc(r.reason || 'Reported')} • ${fmtTime(r.created_at)}</div>
+                ${proofHtml}
+              </div>
             </div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
               <button class="pill" style="background:var(--card2);color:#fff" onclick="markReportSeen('${r.id}')">✅ Seen</button>
               <button class="pill" style="background:var(--red);color:#fff" onclick="markReportSeen('${r.id}');banTarget('${target}','${ip}')">🚫 Ban</button>
-            </div></div>`;
+            </div>
+          </div>`;
         }).join('') || '<div class="card" style="color:var(--muted);font-size:13px">Koi report nahi hai.</div>'}</div>
         ${allReports.length > repLimit ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="repLimit+=30;renderRepBanView()">⬇️ Load More Reports (${allReports.length - repLimit} remaining)</button>` : ''}
 
@@ -804,11 +879,62 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
     }
 
         let savedRows = [], pendingDel = null, delTimer = null;
-    async function saveEvidence(it) {
-      const { data, error } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'SAVE_EVIDENCE', p_payload: { chat_type: it.type, room_or_partner: it.room, sender_name: it.sender, user_id: it.uid, content: it.txt, image_url: it.img || '', original_time: it.time || new Date().toISOString() } });
+        async function saveEvidence(it) {
+      let finalImgUrl = it.img || '';
+      let finalContent = it.txt || '';
+
+      // Photo ko permanent 'saved-evidence' bucket mein copy karein
+      if (finalImgUrl && finalImgUrl.includes('/chat-images/')) {
+        try {
+          const resp = await fetch(finalImgUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const ext = (finalImgUrl.split('.').pop() || 'jpg').split('?')[0].split('#')[0];
+            const permName = `perm_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+            const { error: upErr } = await sb.storage.from('saved-evidence').upload(permName, blob, { contentType: blob.type || 'image/jpeg' });
+            if (!upErr) {
+              finalImgUrl = sb.storage.from('saved-evidence').getPublicUrl(permName).data.publicUrl;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // Voice note ko bhi permanent 'saved-evidence' bucket mein copy karein
+      if (finalContent.startsWith('[VOICE]') && finalContent.includes('/chat-images/')) {
+        try {
+          const oldAudioUrl = finalContent.replace('[VOICE]', '').trim();
+          const resp = await fetch(oldAudioUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const ext = (oldAudioUrl.split('.').pop() || 'webm').split('?')[0];
+            const permName = `perm_voice_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+            const { error: upErr } = await sb.storage.from('saved-evidence').upload(permName, blob, { contentType: blob.type || 'audio/webm' });
+            if (!upErr) {
+              finalContent = '[VOICE]' + sb.storage.from('saved-evidence').getPublicUrl(permName).data.publicUrl;
+            }
+          }
+        } catch (e) {}
+      }
+
+      const { data, error } = await sb.rpc('admin_secure_action', {
+        p_admin_user: admCreds.user,
+        p_admin_hash: admCreds.hash,
+        p_action: 'SAVE_EVIDENCE',
+        p_payload: {
+          chat_type: it.type,
+          room_or_partner: it.room,
+          sender_name: it.sender,
+          user_id: it.uid,
+          content: finalContent,
+          image_url: finalImgUrl,
+          original_time: it.time || new Date().toISOString()
+        }
+      });
       if (error || (data && !data.success)) return alert('Save Error: ' + (error?.message || data?.error));
-      alert('📌 Saved Box mein surakshit ho gaya!'); loadSavedBox();
+      alert('📌 Saved Box mein hamesha ke liye surakshit ho gaya!');
+      loadSavedBox();
     }
+
     async function loadSavedBox() {
       const { data } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_SAVED', p_payload: {} });
       savedRows = (data && data.success && data.data) ? data.data : []; drawSavedBox();
@@ -854,7 +980,8 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           </label>
           <div style="font-size:13px;flex:1;min-width:0">
             <strong>${esc(v.sender_name)}</strong> <span style="font-size:11px;color:var(--amb)">[${esc(v.room_or_partner || v.chat_type)}]</span>
-            <div style="margin-top:4px;word-break:break-word">${esc(v.content || '')}</div>
+                        <div style="margin-top:4px;word-break:break-word">${(v.content || '').startsWith('[VOICE]') ? `<button type="button" id="adm-abtn-sv_${v.id}" class="pill" style="background:var(--pri);color:#fff" onclick="toggleAdmAudio('sv_${v.id}', '${esc(v.content.replace('[VOICE]','').trim())}')">▶ Play Saved Audio</button>` : esc(v.content || '')}</div>
+
             ${v.image_url ? `<img src="${esc(v.image_url)}" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}
           </div>
           <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="triggerVaultDel('${v.id}','${esc(v.image_url||'')}')">🗑️</button>
@@ -987,7 +1114,8 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
 
       // Storage bucket (chat-images) ki baaki sabhi upload hui photo bhi jodein
       (stRes.data || []).forEach(f => {
-        if (!f.name || f.name.startsWith('.')) return;
+                if (!f.name || f.name.startsWith('.') || f.name.startsWith('voice_')) return;
+
         const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
         if (pubUrl && !seenUrls.has(pubUrl)) {
           seenUrls.add(pubUrl);
@@ -1164,6 +1292,117 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       } else {
         renderLogin();
       }
+    }
+    // === ADMIN AUDIO MONITORING BOX ===
+    let admActiveAudio = null, admActiveAudioId = null;
+
+    function toggleAdmAudio(id, url) {
+      const btn = document.getElementById('adm-abtn-' + id);
+      if (admActiveAudio && admActiveAudioId === id) {
+        if (admActiveAudio.paused) { admActiveAudio.play(); if (btn) btn.textContent = '⏸ Pause'; }
+        else { admActiveAudio.pause(); if (btn) btn.textContent = '▶ Play'; }
+        return;
+      }
+      if (admActiveAudio) {
+        admActiveAudio.pause();
+        const oldBtn = document.getElementById('adm-abtn-' + admActiveAudioId);
+        if (oldBtn) oldBtn.textContent = '▶ Play';
+      }
+      const audio = new Audio(url);
+      admActiveAudio = audio;
+      admActiveAudioId = id;
+      if (btn) btn.textContent = '⏸ Pause';
+      audio.onended = () => { if (btn) btn.textContent = '▶ Play'; admActiveAudio = null; admActiveAudioId = null; };
+      audio.play().catch(() => { if (btn) btn.textContent = '▶ Play'; toast('Audio expired or unavailable', 'err'); });
+    }
+
+    async function loadAudioMonitor() {
+      const box = document.getElementById('v-audio');
+      if (!box) return;
+      box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading voice notes...</div>';
+
+      const [dRes, stRes] = await Promise.all([
+        sb.from('private_messages').select('*').ilike('content', '[VOICE]%').order('created_at', { ascending: false }).limit(500),
+        sb.storage.from('chat-images').list('', { limit: 500, sortBy: { column: 'created_at', order: 'desc' } })
+      ]);
+
+      const audios = [];
+      const seenUrls = new Set();
+
+      (dRes.data || []).forEach(m => {
+        const url = (m.content || '').replace('[VOICE]', '').trim();
+        if (url && !seenUrls.has(url)) {
+          seenUrls.add(url);
+          const cleanSender = (m.sender_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
+          audios.push({
+            id: m.id,
+            tbl: 'private_messages',
+            sender: cleanSender,
+            receiver: (m.receiver_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim(),
+            uid: m.sender_id || '',
+            url: url,
+            time: m.created_at
+          });
+        }
+      });
+
+      (stRes.data || []).forEach(f => {
+        if (!f.name || !f.name.startsWith('voice_')) return;
+        const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
+        if (pubUrl && !seenUrls.has(pubUrl)) {
+          seenUrls.add(pubUrl);
+          audios.push({
+            id: f.name,
+            tbl: 'storage',
+            sender: 'Storage Voice File',
+            receiver: 'Direct Storage',
+            uid: '',
+            url: pubUrl,
+            time: f.created_at || f.updated_at
+          });
+        }
+      });
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>🎙️ Audio Monitor (${audios.length})</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadAudioMonitor()">🔄 Refresh</button>
+        </div>
+        <input class="inp" placeholder="🔍 Search voice notes by username..." oninput="const q=this.value.toLowerCase();document.querySelectorAll('.aud-card-item').forEach(c=>c.style.display=c.dataset.u.includes(q)?'flex':'none')" />
+        ${!audios.length ? '<div class="card" style="color:var(--muted)">Abhi koi voice note nahi mila.</div>' : audios.map((a, idx) => `
+          <div class="card aud-card-item" data-u="${esc((a.sender + ' ' + a.receiver).toLowerCase())}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid #38bdf8">
+            <div style="flex:1;min-width:0">
+              <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(a.sender.toLowerCase())}')">👤 ${esc(a.sender)}</strong>
+              <span style="font-size:11px;color:var(--muted)"> ➡️ ${esc(a.receiver)}</span>
+              <div style="font-size:11px;color:var(--muted);margin:3px 0 6px 0">${fmtTime(a.time)}</div>
+              <button type="button" id="adm-abtn-${idx}" class="pill" style="background:var(--pri);color:#fff;padding:6px 14px" onclick="toggleAdmAudio('${idx}', '${esc(a.url)}')">▶ Play</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">
+              <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick='saveEvidence(${JSON.stringify({type:"DM Audio",room:"DM ➡️ " + a.receiver,sender:a.sender,uid:a.uid,txt:"[VOICE]" + a.url,img:"",time:a.time}).replace(/'/g,"&#39;")})'>📌</button>
+              <button type="button" class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteAudioItem('${esc(a.tbl)}','${esc(a.id)}','${esc(a.url)}')">🗑️</button>
+            </div>
+          </div>`).join('')}`;
+    }
+
+    async function deleteAudioItem(tbl, id, url) {
+      if (!(await askBox('🗑️ Is voice note ko permanently delete karna hai?'))) return;
+      let path = '';
+      if (url && url.includes('/chat-images/')) {
+        path = decodeURIComponent(url.split('/chat-images/')[1].split('?')[0]);
+      } else if (tbl === 'storage') {
+        path = id;
+      }
+      if (path) await sb.storage.from('chat-images').remove([path]);
+      const { data, error } = await sb.rpc('admin_delete_media_permanent', {
+        p_admin_user: admCreds.user,
+        p_admin_hash: admCreds.hash,
+        p_tbl: tbl,
+        p_id: String(id),
+        p_file_path: path
+      });
+      if (error || (data && !data.success)) return toast('Delete Error: ' + (error?.message || data?.error), 'err');
+      toast('🗑️ Voice note permanently delete ho gaya!');
+      loadAudioMonitor();
     }
 
                 
