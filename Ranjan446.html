@@ -429,12 +429,68 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         </div>`);
     }
 
-       async function kickTarget(uid, name) {
-      if (!(await askBox(`👢 ${name} ko room se kick karna hai?`))) return;
-      if (presenceCh) await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: uid, targetName: name } });
-      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'KICK_LOG', p_target: name, p_reason: 'Kicked' });
-      toast(`👢 ${name} ko kick signal bhej diya gaya!`); closeModal();
+           async function kickTarget(uid, name) {
+      const cleanName = String(name || '').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
+      const { data: msgs } = await sb
+        .from('messages')
+        .select('id, room, content, created_at')
+        .ilike('username', `%${cleanName}%`)
+        .order('created_at', { ascending: false })
+        .limit(40);
+
+      const list = msgs || [];
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>👢 Kick ${esc(cleanName)}</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:8px">
+          Sirf <b>Group messages</b> delete honge (DMs safe rahenge). Jin messages ko <b>rehna dena hai</b> unka tick hata dein:
+        </p>
+        ${list.length ? `
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="document.querySelectorAll('.kick-msg-cb').forEach(c=>c.checked=true)">☑️ Select All</button>
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="document.querySelectorAll('.kick-msg-cb').forEach(c=>c.checked=false)">✕ Uncheck All</button>
+          </div>
+          <div style="max-height:230px;overflow-y:auto;margin-bottom:12px">
+            ${list.map(m => `
+              <label class="card" style="display:flex;align-items:flex-start;gap:8px;padding:8px;margin-bottom:6px;cursor:pointer">
+                <input type="checkbox" class="kick-msg-cb" value="${m.id}" data-room="${esc(m.room)}" checked style="width:17px;height:17px;margin-top:2px;accent-color:var(--red)" />
+                <div style="font-size:12px;flex:1">
+                  <span style="color:var(--pri);font-weight:700">[${esc(m.room)}]</span> <span style="color:var(--muted);font-size:10px">${fmtTime(m.created_at)}</span>
+                  <div style="color:#e2e8f0;margin-top:2px">${esc(m.content)}</div>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        ` : `<div class="card" style="font-size:12px;color:var(--muted);margin-bottom:12px">Is user ke koi group messages nahi mile.</div>`}
+        <div style="display:flex;gap:8px">
+          <button class="btn" style="background:var(--card2)" onclick="closeModal()">Cancel</button>
+          <button class="btn" style="background:var(--red)" onclick="confirmKickAndClean('${esc(uid)}','${esc(cleanName)}')">👢 Kick & Delete Selected</button>
+        </div>
+      `);
     }
+
+    async function confirmKickAndClean(uid, name) {
+      const checked = [...document.querySelectorAll('.kick-msg-cb:checked')];
+      if (presenceCh) {
+        await presenceCh.send({ type: 'broadcast', event: 'admin_kick', payload: { targetId: uid, targetName: name } });
+        for (const cb of checked) {
+          await presenceCh.send({ type: 'broadcast', event: 'unsend_room_msg', payload: { room: cb.dataset.room, msgId: cb.value } });
+        }
+      }
+      if (checked.length) {
+        const ids = checked.map(c => c.value);
+        const { data: delRes, error: delErr } = await sb.rpc('admin_delete_group_msgs', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_ids: ids });
+if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delErr?.message || delRes?.error), 'err');
+
+      }
+      await sb.rpc('admin_perform_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action_type: 'KICK_LOG', p_target: name, p_reason: `Kicked & deleted ${checked.length} group msgs` });
+      toast(`👢 ${name} kicked & ${checked.length} group msgs deleted!`);
+      closeModal();
+      loadChats(true);
+    }
+
 
     async function banTarget(name, ip, silent = false) {
       let reason = 'Bulk Ban by Admin';
@@ -565,6 +621,8 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             <button class="pill" style="background:${chatTab==='dm'?'var(--pri)':'var(--card2)'};color:#fff" onclick="chatTab='dm';renderChatsView()">🔒 Private DMs (${dmRows.length})</button>
           </div>
           <div>
+                          <button class="pill" style="background:var(--red);color:#fff" onclick="openRoomCleaner()">🧹 Clean Room</button>
+
             <button class="pill" style="background:${hasF?'var(--amb)':'var(--card2)'};color:${hasF?'#000':'#fff'}" onclick="openFilterPopup()">🎛️ Filter ${hasF?'(On)':''}</button>
             ${hasF ? `<button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="chatFilter={room:'ALL',user:'',kw:''};loadChats(true)">✕ Reset</button>` : ''}
           </div>
@@ -610,6 +668,60 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
               </div>
             </div>`;
           }).join('');
+    }
+    async function openRoomCleaner(selectedRoomId) {
+      const rId = selectedRoomId || (chatFilter.room !== 'ALL' ? chatFilter.room : ROOMS_8[0].id);
+      const { data: msgs } = await sb
+        .from('messages')
+        .select('id, username, avatar, content, created_at')
+        .eq('room', rId)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      const list = msgs || [];
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>🧹 Clean Room (Last 20 Msgs)</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
+        </div>
+        <select class="inp" style="margin-bottom:8px" onchange="openRoomCleaner(this.value)">
+          ${ROOMS_8.map(r => `<option value="${r.id}" ${r.id === rId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
+        </select>
+        <p style="font-size:11.5px;color:var(--muted);margin-bottom:8px">
+          Naye users ko yahi 20 messages dikhte hain. Jo <b>galat messages</b> hain unhe tick karke delete karein:
+        </p>
+        <div style="max-height:260px;overflow-y:auto;margin-bottom:10px">
+          ${list.length ? list.map(m => `
+            <label class="card" style="display:flex;align-items:flex-start;gap:8px;padding:8px;margin-bottom:6px;cursor:pointer">
+              <input type="checkbox" class="rc-msg-cb" value="${m.id}" style="width:17px;height:17px;margin-top:2px;accent-color:var(--red)" />
+              <div style="font-size:12px;flex:1">
+                <strong>${esc(m.avatar || '👤')} ${esc(m.username)}</strong> <span style="color:var(--muted);font-size:10px">${fmtTime(m.created_at)}</span>
+                <div style="color:#e2e8f0;margin-top:2px">${esc(m.content)}</div>
+              </div>
+            </label>
+          `).join('') : '<div class="card" style="color:var(--muted);font-size:12px">Is room mein koi message nahi hai.</div>'}
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" style="background:var(--card2)" onclick="closeModal()">Close</button>
+          <button class="btn" style="background:var(--red)" onclick="deleteSelectedRoomMsgs('${rId}')">🗑️ Delete Selected</button>
+        </div>
+      `);
+    }
+
+    async function deleteSelectedRoomMsgs(rId) {
+      const ids = [...document.querySelectorAll('.rc-msg-cb:checked')].map(c => c.value);
+      if (!ids.length) return toast('Pehle galat messages tick (select) karein!', 'err');
+      if (presenceCh) {
+        for (const msgId of ids) {
+          await presenceCh.send({ type: 'broadcast', event: 'unsend_room_msg', payload: { room: rId, msgId } });
+        }
+      }
+      const { data: delRes, error: delErr } = await sb.rpc('admin_delete_group_msgs', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_ids: ids });
+if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delErr?.message || delRes?.error), 'err');
+
+      toast(`🗑️ ${ids.length} galat messages delete ho gaye!`);
+      loadChats(true);
+      openRoomCleaner(rId); // Turant agle naye 20 messages dikhayega
     }
 
     function openFilterPopup() {
@@ -821,11 +933,22 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         }).join(''));
     }
 
-     
-            async function loadMediaMonitor()
-           {
-            sb.rpc('cleanup_old_wallpapers').then();
- 
+         async function autoClean5HourWallpapers() {
+      if (!sb) return;
+      const { data: files } = await sb.storage.from('chat-images').list('', { limit: 500 });
+      if (!files || !files.length) return;
+      const fiveHoursAgo = Date.now() - (5 * 60 * 60 * 1000);
+      const oldWpPaths = files
+        .filter(f => f.name && f.name.startsWith('wp_') && new Date(f.created_at || f.updated_at).getTime() < fiveHoursAgo)
+        .map(f => f.name);
+      if (oldWpPaths.length > 0) {
+        await sb.storage.from('chat-images').remove(oldWpPaths);
+        toast(`🧹 ${oldWpPaths.length} old wallpapers (5h+) auto-deleted!`);
+      }
+    }
+
+    async function loadMediaMonitor() {
+      await autoClean5HourWallpapers();
       const box = document.getElementById('v-pics');
       if (!box) return;
       box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading all uploaded photos...</div>';
@@ -862,7 +985,7 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         }
       });
 
-      // Storage बकेट (chat-images) की बाकी सभी अपलोड हुई फ़ोटो भी जोड़ें
+      // Storage bucket (chat-images) ki baaki sabhi upload hui photo bhi jodein
       (stRes.data || []).forEach(f => {
         if (!f.name || f.name.startsWith('.')) return;
         const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
@@ -890,7 +1013,7 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       });
 
       const users = Object.keys(grouped);
-            
+
       window._mediaFilterMode = window._mediaFilterMode || 'ALL';
       window.setMediaFilter = function(mode) {
         window._mediaFilterMode = mode;
@@ -910,10 +1033,20 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         });
       };
 
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+            box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">
           <h3>📸 Media Monitor (${allPics.length})</h3>
-          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadMediaMonitor()">🔄 Refresh</button>
+          <div style="display:flex;gap:5px">
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllPics(true)">☑️ Select All</button>
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="loadMediaMonitor()">🔄 Refresh</button>
+          </div>
+        </div>
+        <div id="pic-sel-bar" style="display:none;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--red)">
+          <span id="pic-sel-cnt" style="font-size:12px;font-weight:700;color:#fff">0 Selected</span>
+          <div style="display:flex;gap:6px">
+            <button class="pill" style="background:var(--card);color:#fff" onclick="toggleAllPics(false)">✕ Clear</button>
+            <button class="pill" style="background:var(--red);color:#fff" onclick="bulkDeleteSelectedPics()">🗑️ Delete Selected</button>
+          </div>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
           <button class="pill m-flt-btn" data-m="ALL" style="background:var(--pri);color:#fff" onclick="setMediaFilter('ALL')">🖼️ All Pics (${allPics.length})</button>
@@ -929,7 +1062,8 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
               ${grouped[u].map(p => `
-                <div class="pic-card-item" data-wp="${p.type.includes('Wallpaper') ? '1' : '0'}" style="background:var(--bg);padding:6px;border-radius:10px;border:1px solid var(--border)">
+                <div class="pic-card-item" data-wp="${p.type.includes('Wallpaper') ? '1' : '0'}" style="position:relative;background:var(--bg);padding:6px;border-radius:10px;border:1px solid var(--border)">
+                  <input type="checkbox" class="pic-cb" data-tbl="${esc(p.tbl)}" data-id="${esc(p.id)}" data-url="${esc(p.img)}" onchange="updatePicSelBar()" style="position:absolute;top:10px;left:10px;width:20px;height:20px;accent-color:var(--red);cursor:pointer;z-index:5" />
                   <img src="${esc(p.img)}" loading="lazy" onclick="zoomImg('${esc(p.img)}')" style="width:100%;height:110px;object-fit:cover;border-radius:7px;cursor:zoom-in" />
                   <div style="font-size:10px;color:var(--muted);margin-top:4px">${esc(p.type)}<br>${fmtTime(p.time)}</div>
                   <div style="display:flex;gap:4px;margin-top:5px">
@@ -939,30 +1073,100 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
                 </div>`).join('')}
             </div>
           </div>`).join('')}`;
-
     }
 
-    async function deleteMediaItem(tbl, id, imgUrl) {
+    function updatePicSelBar() {
+      const n = document.querySelectorAll('.pic-cb:checked').length;
+      const bar = document.getElementById('pic-sel-bar');
+      if (bar) {
+        bar.style.display = n ? 'flex' : 'none';
+        document.getElementById('pic-sel-cnt').textContent = n + ' Selected';
+      }
+    }
+
+    function toggleAllPics(state) {
+      document.querySelectorAll('.pic-card-item').forEach(card => {
+        if (card.style.display !== 'none') {
+          const cb = card.querySelector('.pic-cb');
+          if (cb) cb.checked = state;
+        }
+      });
+      updatePicSelBar();
+    }
+
+    async function bulkDeleteSelectedPics() {
+      const checked = [...document.querySelectorAll('.pic-cb:checked')];
+      if (!checked.length) return toast('Pehle photos select karein!', 'err');
+      if (!(await askBox(`🗑️ ${checked.length} selected photos ko permanently delete karna hai?`))) return;
+
+      const paths = [];
+      for (const cb of checked) {
+        const tbl = cb.dataset.tbl;
+        const id = cb.dataset.id;
+        const imgUrl = cb.dataset.url;
+        let path = '';
+        if (imgUrl && imgUrl.includes('/chat-images/')) {
+          path = decodeURIComponent(imgUrl.split('/chat-images/')[1].split('?')[0]);
+        } else if (tbl === 'storage') {
+          path = id;
+        }
+        if (path) paths.push(path);
+        await sb.rpc('admin_delete_media_permanent', {
+          p_admin_user: admCreds.user,
+          p_admin_hash: admCreds.hash,
+          p_tbl: tbl,
+          p_id: String(id),
+          p_file_path: path
+        });
+      }
+      if (paths.length) await sb.storage.from('chat-images').remove(paths);
+      toast(`🗑️ ${checked.length} photos permanently delete ho gayi!`);
+      loadMediaMonitor();
+    }
+
+        async function deleteMediaItem(tbl, id, imgUrl) {
       if (!(await askBox('🗑️ Is photo ko permanently delete karna hai?'))) return;
+      let path = '';
       if (imgUrl && imgUrl.includes('/chat-images/')) {
-        const path = imgUrl.split('/chat-images/')[1];
-        if (path) await sb.storage.from('chat-images').remove([path]);
+        path = decodeURIComponent(imgUrl.split('/chat-images/')[1].split('?')[0]);
+      } else if (tbl === 'storage') {
+        path = id;
       }
-      if (tbl === 'messages' || tbl === 'private_messages') {
-        await sb.from(tbl).delete().eq('id', id);
+
+      if (path) {
+        await sb.storage.from('chat-images').remove([path]);
       }
-      toast('🗑️ Photo delete ho gayi!');
+
+      const { data, error } = await sb.rpc('admin_delete_media_permanent', {
+        p_admin_user: admCreds.user,
+        p_admin_hash: admCreds.hash,
+        p_tbl: tbl,
+        p_id: String(id),
+        p_file_path: path
+      });
+
+      if (error || (data && !data.success)) {
+        return toast('Delete Error: ' + (error?.message || data?.error), 'err');
+      }
+
+      toast('🗑️ Photo storage aur chat se permanently delete ho gayi!');
       loadMediaMonitor();
     }
 
 
     async function bootApp() {
-
       const { data: { session } } = await sb.auth.getSession();
       const saved = sessionStorage.getItem('zx_adm');
-      if (session && saved) { admCreds = JSON.parse(saved); renderShell(null); }
-      else renderLogin();
+      if (session && saved) {
+        admCreds = JSON.parse(saved);
+        renderShell(null);
+        setTimeout(autoClean5HourWallpapers, 2000);
+      } else {
+        renderLogin();
+      }
     }
+
+                
   </script>
 </body>
 </html>
