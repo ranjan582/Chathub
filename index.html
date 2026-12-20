@@ -11341,6 +11341,144 @@ window.previewTempRoomMembers = function(roomId) {
 })();
 
 </script>
+<script>
+// === VIEW ONCE (1x / 2x) COMPLETE BUG FIX ===
+(function fixViewOnceFeature() {
+  // 1. Photo upload hote hi real DB ID ko receiver ke screen par sync karna
+  const _origUploadBlob = window.uploadAndSendDmBlob;
+  window.uploadAndSendDmBlob = async function(compressedBlob, customCaption = "", viewLimit = 0) {
+    await _origUploadBlob(compressedBlob, customCaption, viewLimit);
+    // Latest DM message ki real DB ID broadcast karein
+    if (activeDmPartner && dmConversations[activeDmPartner.id]) {
+      const msgs = dmConversations[activeDmPartner.id].messages;
+      const last = msgs[msgs.length - 1];
+      if (last && last.id && !String(last.id).startsWith("dm_") && presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "sync_dm_real_id",
+          payload: { targetId: activeDmPartner.id, imageUrl: last.image_url, realId: last.id }
+        }).catch(() => {});
+      }
+    }
+  };
+
+  // Receiver side par temporary ID ko real DB ID se replace karna
+  setInterval(() => {
+    if (presenceChannel && !presenceChannel._dmRealIdBound) {
+      presenceChannel._dmRealIdBound = true;
+      presenceChannel.on("broadcast", { event: "sync_dm_real_id" }, ({ payload }) => {
+        if (!payload || payload.targetId !== currentUser.id) return;
+        Object.values(dmMessagesMap).forEach((m) => {
+          if (m.image_url === payload.imageUrl && String(m.id).startsWith("dm_")) {
+            const oldKey = "zx_pv_" + m.id;
+            const newKey = "zx_pv_" + payload.realId;
+            m.id = payload.realId;
+            dmMessagesMap[payload.realId] = m;
+            const wrap = document.getElementById("wrap-" + oldKey);
+            if (wrap) {
+              wrap.id = "wrap-" + newKey;
+              const vlMatch = m.image_url.match(/#vl=(\d+)/);
+              const maxV = vlMatch ? Number(vlMatch[1]) : 0;
+              wrap.ondblclick = function(ev) {
+                ev.stopPropagation();
+                openFullImage(m.image_url, newKey, maxV, false);
+              };
+            }
+          }
+        });
+      });
+    }
+  }, 1500);
+
+  // 2. Bulletproof openFullImage (Local + Database Lock + Temp ID Fallback)
+  window.openFullImage = async function(url, viewKey = "", maxViews = 0, isMine = false) {
+    const isTempRoom = viewKey.startsWith("zx_tr_pv_");
+    const realMsgId = viewKey.replace("zx_tr_pv_", "").replace("zx_pv_", "");
+    const tableName = isTempRoom ? "temp_room_messages" : "private_messages";
+
+    if (!isMine && maxViews > 0 && viewKey) {
+      let currentViews = Number(localStorage.getItem(viewKey) || 0);
+
+      // Agar real DB ID hai toh database se fresh count check karein
+      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
+        const { data: freshRow } = await supabaseClient
+          .from(tableName)
+          .select("view_count")
+          .eq("id", realMsgId)
+          .maybeSingle();
+        if (freshRow && typeof freshRow.view_count === "number") {
+          currentViews = Math.max(currentViews, freshRow.view_count);
+        }
+      }
+
+      if (currentViews >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+        return alert(`🔒 View limit (${maxViews}x) reached! This photo is permanently locked.`);
+      }
+
+      const nextCount = currentViews + 1;
+      localStorage.setItem(viewKey, String(nextCount));
+
+      // Database mein turant update karein
+      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
+        supabaseClient.from(tableName).update({ view_count: nextCount }).eq("id", realMsgId).then();
+      }
+
+      // Limit poori hote hi card ko lock kar dein
+      if (nextCount >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+      }
+    }
+
+    // Canvas par watermarked photo dikhana + 10s timer
+    const canvas = document.getElementById("watermarked-canvas");
+    const modal = document.getElementById("image-viewer-modal");
+    const badge = document.getElementById("photo-view-timer-badge");
+    if (!canvas || !modal) return;
+    clearInterval(window.photoTimerInterval);
+    if (badge) badge.style.display = "none";
+
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = function () {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+
+      const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      const fontSize = Math.max(12, Math.floor(canvas.width / 32));
+      ctx.save();
+      ctx.font = `600 ${fontSize}px sans-serif`;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.textAlign = "center";
+
+      [[canvas.width * 0.28, canvas.height * 0.20], [canvas.width * 0.50, canvas.height * 0.52], [canvas.width * 0.72, canvas.height * 0.85]].forEach(([px, py]) => {
+        ctx.strokeText(viewerTag, px, py);
+        ctx.fillText(viewerTag, px, py);
+      });
+      ctx.restore();
+      modal.classList.add("active");
+
+      if (!isMine && maxViews > 0 && badge) {
+        let secLeft = 10;
+        badge.innerText = secLeft;
+        badge.style.display = "flex";
+        window.photoTimerInterval = setInterval(() => {
+          secLeft -= 1;
+          if (secLeft <= 0) closeProtectedPhotoViewer();
+          else badge.innerText = secLeft;
+        }, 1000);
+      }
+    };
+    img.src = url;
+  };
+})();
+</script>
 
   </body>
 </html>
