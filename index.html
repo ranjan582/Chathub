@@ -13,10 +13,11 @@
         <meta name="color-scheme" content="light dark" />
 
     <title>ZonexChat - Free Real-Time Live Social & Hindi Chat Rooms</title>
- <meta name="description" content="ZonexChat is a free real-time social chat platform with 8+ live Hindi & English chat rooms, private DMs, 20s voice notes, view-once protected photos, and live polls—no registration needed." />
+  <meta name="description" content="ZonexChat is a free real-time social chat platform with 8+ live Hindi & English chat rooms, 1-on-1 random chat match, YouTube Watch Together, private squad rooms, 20s voice notes, and view-once photos—no registration needed." />
 
     <meta name="robots" content="index, follow" />
-    <meta name="keywords" content="free online chat rooms, live social chat, guest chat without registration, hindi chat room, desi chat, zonexchat" />
+    <meta name="keywords" content="free online chat rooms, random stranger chat india, watch youtube together online, live social chat, guest chat without registration, hindi chat room, private group chat room, zonexchat" />
+
     <link rel="canonical" href="https://zonexchat.onrender.com" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
@@ -72,15 +73,26 @@
             "name": "Can I use ZonexChat on my mobile phone?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes! Optimized for mobile browsers with Dark Mode, touch replies, and one-tap app installation." }
           },
-          {
+                 {
             "@type": "Question",
             "name": "How do I protect my nickname from others?",
             "acceptedAnswer": { "@type": "Answer", "text": "Click the Reserve ID tab on the login screen to set a password." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I watch YouTube videos together with friends on ZonexChat?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes! Create a Private Squad Room and use Watch Together to play and sync YouTube videos and Instagram Reels live with friends." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does ZonexChat have 1-on-1 random chat matching?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, tap 1-on-1 Random Match on the home screen or lobby to pair instantly with an active online user for a live private conversation." }
           }
         ]
       }
     ]
     </script>
+
 
     
     <style>
@@ -2496,6 +2508,32 @@ body.dark-mode .zx-secret-badge {
       <div class="clean-feature-info">
         <h3>Lightweight Installable Web App</h3>
         <p>Install ZonexChat directly onto your Android, iOS, or Desktop home screen for full-screen, lag-free chatting anytime.</p>
+      </div>
+    </div>
+    <!-- Feature 7: Watch Together -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #ef4444;">
+      <div class="big-feature-sign">🎬</div>
+      <div class="clean-feature-info">
+        <h3>Watch YouTube & Reels Together</h3>
+        <p>Create a Private Squad Room and stream YouTube videos with live Play/Pause sync or share Instagram Reels directly inside the chat.</p>
+      </div>
+    </div>
+
+    <!-- Feature 8: 1-on-1 Random Match -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #0d9488;">
+      <div class="big-feature-sign">⚡</div>
+      <div class="clean-feature-info">
+        <h3>1-on-1 Instant Random Match</h3>
+        <p>Connect privately with active online members in one tap using our live Handshake Arena—no sign-up or waiting required.</p>
+      </div>
+    </div>
+
+    <!-- Feature 9: Anonymous Secrets -->
+    <div class="clean-feature-card" style="margin-bottom: 0; border-left: 4px solid #8b5cf6;">
+      <div class="big-feature-sign">🎭</div>
+      <div class="clean-feature-info">
+        <h3>Anonymous Room Secret Confessions</h3>
+        <p>Share your thoughts, shayari, or confessions anonymously in live rooms with your nickname and avatar completely hidden.</p>
       </div>
     </div>
 
@@ -10040,16 +10078,15 @@ window.previewTempRoomMembers = function(roomId) {
   bodyEl.innerHTML = html;
   document.getElementById("zx-tr-members-modal").classList.add("active");
 };
-// === ZONEX 2.0: MINIMIZABLE 30-SECOND LIVE VOTING POPUP ===
+// === ZONEX 2.0: ROOM-ISOLATED 30-SECOND LIVE VOTING POPUP (BUG FIXED) ===
 (function() {
   const SVG_WARN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
   const SVG_CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
 
-  // Purana modal agar DOM mein ho toh saaf karein
   document.getElementById("zx-deact-vote-modal")?.remove();
   document.getElementById("zx-mini-vote-pill")?.remove();
 
-  // 1. Main Voting Modal (with Close / Vote Later button)
+  // 1. Main Voting Modal
   const vDiv = document.createElement("div");
   vDiv.id = "zx-deact-vote-modal";
   vDiv.className = "zx-vote-overlay";
@@ -10088,7 +10125,7 @@ window.previewTempRoomMembers = function(roomId) {
   `;
   document.body.appendChild(vDiv);
 
-  // 2. Floating Mini Pill (Tap to Re-open Vote Popup anytime)
+  // 2. Floating Mini Pill
   const miniPill = document.createElement("div");
   miniPill.id = "zx-mini-vote-pill";
   miniPill.className = "zx-mini-vote-pill";
@@ -10096,79 +10133,112 @@ window.previewTempRoomMembers = function(roomId) {
   miniPill.innerHTML = `${SVG_CLOCK} <span id="zx-mini-vote-text">Close Vote: 30s • Tap to Vote</span>`;
   document.body.appendChild(miniPill);
 
-  let activeVoteState = null;
-  let voteCountdownInterval = null;
-  let isVoteMinimized = false;
+  // Har Room ka alag-alag Vote Record (roomId -> voteState)
+  const roomVotesMap = {};
+
+  function getCurrentRoomVote() {
+    if (!window.activeTempRoom || !window.activeTempRoom.id) return null;
+    return roomVotesMap[window.activeTempRoom.id] || null;
+  }
 
   window.minimizeTempVotePopup = function() {
-    isVoteMinimized = true;
+    const st = getCurrentRoomVote();
+    if (st) st.minimized = true;
     document.getElementById("zx-deact-vote-modal")?.classList.remove("active");
-    if (activeVoteState && window.activeTempRoom?.id === activeVoteState.roomId) {
+    if (st && window.activeTempRoom?.id === st.roomId) {
       document.getElementById("zx-mini-vote-pill")?.classList.add("active");
     }
   };
 
   window.reopenTempVotePopup = function() {
-    if (!activeVoteState) return;
-    isVoteMinimized = false;
+    const st = getCurrentRoomVote();
+    if (!st) return;
+    st.minimized = false;
     document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
     document.getElementById("zx-deact-vote-modal")?.classList.add("active");
-    renderVotePopupUI();
+    renderVotePopupUI(st);
   };
 
-  function renderVotePopupUI() {
-    if (!activeVoteState) return;
-    const keepCount = activeVoteState.keepIds.length;
-    const closeCount = activeVoteState.closeIds.length;
+  function renderVotePopupUI(st) {
+    if (!st || window.activeTempRoom?.id !== st.roomId) return;
+    const keepCount = st.keepIds.length;
+    const closeCount = st.closeIds.length;
+    document.getElementById("zx-vote-title").innerText = `${st.hostName} requested to close "${st.roomName}"`;
     document.getElementById("zx-count-keep").innerText = `${keepCount} Vote${keepCount === 1 ? "" : "s"}`;
     document.getElementById("zx-count-close").innerText = `${closeCount} Vote${closeCount === 1 ? "" : "s"}`;
 
-    const myKeep = activeVoteState.keepIds.includes(currentUser.id);
-    const myClose = activeVoteState.closeIds.includes(currentUser.id);
+    const myKeep = st.keepIds.includes(currentUser.id);
+    const myClose = st.closeIds.includes(currentUser.id);
     document.getElementById("zx-btn-vote-keep").classList.toggle("voted", myKeep);
     document.getElementById("zx-btn-vote-close").classList.toggle("voted", myClose);
   }
 
-  function startVoteCountdown(roomId, isHostInitiator) {
-    clearInterval(voteCountdownInterval);
-    isVoteMinimized = false;
-    let secLeft = 30;
+  function startVoteCountdown(roomId, roomName, hostName, isHostInitiator) {
+    if (roomVotesMap[roomId]?.interval) clearInterval(roomVotesMap[roomId].interval);
+
+    const st = {
+      roomId,
+      roomName,
+      hostName,
+      secLeft: 30,
+      minimized: false,
+      keepIds: [],
+      closeIds: [],
+      interval: null
+    };
+    roomVotesMap[roomId] = st;
+
     const modal = document.getElementById("zx-deact-vote-modal");
     const timerEl = document.getElementById("zx-vote-timer-text");
     const miniText = document.getElementById("zx-mini-vote-text");
     const progEl = document.getElementById("zx-vote-progress");
 
-    if (progEl) progEl.style.width = "100%";
-    if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} 30s`;
-    if (miniText) miniText.innerText = `Close Vote: 30s • Tap to Vote`;
-    document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
-    if (modal) modal.classList.add("active");
-    renderVotePopupUI();
+    if (window.activeTempRoom?.id === roomId) {
+      if (progEl) progEl.style.width = "100%";
+      if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} 30s`;
+      if (miniText) miniText.innerText = `Close Vote: 30s • Tap to Vote`;
+      document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+      if (modal) modal.classList.add("active");
+      renderVotePopupUI(st);
+    }
 
-    voteCountdownInterval = setInterval(async () => {
-      secLeft -= 1;
-      const safeSec = Math.max(0, secLeft);
-      if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} ${safeSec}s`;
-      if (progEl) progEl.style.width = `${(safeSec / 30) * 100}%`;
+    st.interval = setInterval(async () => {
+      st.secLeft -= 1;
+      const safeSec = Math.max(0, st.secLeft);
+      const isViewingThisRoom = window.activeTempRoom && window.activeTempRoom.id === roomId;
 
-      if (activeVoteState && miniText) {
-        const voted = activeVoteState.keepIds.includes(currentUser.id) || activeVoteState.closeIds.includes(currentUser.id);
-        miniText.innerText = voted ? `Voted (${safeSec}s left) • Tap to change` : `Close Vote: ${safeSec}s • Tap to Vote`;
+      if (isViewingThisRoom) {
+        if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} ${safeSec}s`;
+        if (progEl) progEl.style.width = `${(safeSec / 30) * 100}%`;
+        if (miniText) {
+          const voted = st.keepIds.includes(currentUser.id) || st.closeIds.includes(currentUser.id);
+          miniText.innerText = voted ? `Voted (${safeSec}s left) • Tap to change` : `Close Vote: ${safeSec}s • Tap to Vote`;
+        }
+        if (st.minimized) {
+          modal?.classList.remove("active");
+          document.getElementById("zx-mini-vote-pill")?.classList.add("active");
+        } else {
+          document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+          modal?.classList.add("active");
+          renderVotePopupUI(st);
+        }
+      } else {
+        // Agar user kisi aur room mein hai toh is room ka popup/pill bilkul hide rakhein
+        const curActiveVote = getCurrentRoomVote();
+        if (!curActiveVote) {
+          modal?.classList.remove("active");
+          document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+        }
       }
 
-      // Agar user room chhod kar bahar chala gaya ho toh mini pill chhupa dein
-      if (!window.activeTempRoom || window.activeTempRoom.id !== roomId) {
-        document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
-        modal?.classList.remove("active");
-      }
+      if (st.secLeft <= 0) {
+        clearInterval(st.interval);
+        delete roomVotesMap[roomId];
 
-      if (secLeft <= 0) {
-        clearInterval(voteCountdownInterval);
-        modal?.classList.remove("active");
-        document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
-        const st = activeVoteState;
-        activeVoteState = null;
-        if (!st || st.roomId !== roomId) return;
+        if (isViewingThisRoom) {
+          modal?.classList.remove("active");
+          document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+        }
 
         const keepVotes = st.keepIds.length;
         const closeVotes = st.closeIds.length;
@@ -10181,7 +10251,7 @@ window.previewTempRoomMembers = function(roomId) {
               content: `~ Room deactivated after 30s vote (${closeVotes} Close vs ${keepVotes} Keep) ~`
             }]);
             await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
-            closeTempRoomChat();
+            if (window.activeTempRoom?.id === roomId) closeTempRoomChat();
             syncTempRoomsFromDB();
           } else {
             await supabaseClient.from("temp_room_messages").insert([{
@@ -10197,10 +10267,7 @@ window.previewTempRoomMembers = function(roomId) {
   window.deactivateTempRoomByHost = async function() {
     const room = window.activeTempRoom;
     if (!room || room.host_id !== currentUser.id) return;
-    if (activeVoteState) return reopenTempVotePopup();
-
-    activeVoteState = { roomId: room.id, hostName: currentUser.name, keepIds: [], closeIds: [] };
-    document.getElementById("zx-vote-title").innerText = `${currentUser.name} requested to close "${room.name}"`;
+    if (roomVotesMap[room.id]) return reopenTempVotePopup();
 
     if (presenceChannel?.state === "joined") {
       presenceChannel.send({
@@ -10209,52 +10276,63 @@ window.previewTempRoomMembers = function(roomId) {
         payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name }
       }).catch(() => {});
     }
-    startVoteCountdown(room.id, true);
+    startVoteCountdown(room.id, room.name, currentUser.name, true);
   };
 
   window.castTempRoomCloseVote = function(choice) {
-    if (!activeVoteState) return;
-    activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== currentUser.id);
-    activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== currentUser.id);
+    const st = getCurrentRoomVote();
+    if (!st) return;
 
-    if (choice === "keep") activeVoteState.keepIds.push(currentUser.id);
-    else activeVoteState.closeIds.push(currentUser.id);
+    st.keepIds = st.keepIds.filter(id => id !== currentUser.id);
+    st.closeIds = st.closeIds.filter(id => id !== currentUser.id);
 
-    renderVotePopupUI();
+    if (choice === "keep") st.keepIds.push(currentUser.id);
+    else st.closeIds.push(currentUser.id);
+
+    renderVotePopupUI(st);
     if (presenceChannel?.state === "joined") {
       presenceChannel.send({
         type: "broadcast",
         event: "temp_room_close_vote",
-        payload: { action: "vote", roomId: activeVoteState.roomId, userId: currentUser.id, choice }
+        payload: { action: "vote", roomId: st.roomId, userId: currentUser.id, choice }
       }).catch(() => {});
     }
-    // Vote karte hi 0.5s mein popup minimize ho jayega taaki chat block na ho
-    setTimeout(() => minimizeTempVotePopup(), 500);
+    setTimeout(() => minimizeTempVotePopup(), 450);
   };
 
-  const _origSetupForVote = window.setupPresence;
-  window.setupPresence = function(force) {
-    _origSetupForVote(force);
+  // Room band karne ya switch karne par UI clean rakhein
+  const _origCloseTrVote = window.closeTempRoomChat;
+  window.closeTempRoomChat = function() {
+    document.getElementById("zx-deact-vote-modal")?.classList.remove("active");
+    document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+    if (typeof _origCloseTrVote === "function") _origCloseTrVote();
+  };
+
+  function bindTempVoteListener() {
     if (presenceChannel && !presenceChannel._trVoteBound) {
       presenceChannel._trVoteBound = true;
       presenceChannel.on("broadcast", { event: "temp_room_close_vote" }, ({ payload }) => {
-        if (!payload || !window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+        if (!payload || !payload.roomId) return;
+        // Sirf usi room ke members par run hoga jo us room mein hain
+        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
 
-        if (payload.action === "start" && !activeVoteState) {
-          activeVoteState = { roomId: payload.roomId, hostName: payload.hostName, keepIds: [], closeIds: [] };
-          document.getElementById("zx-vote-title").innerText = `${payload.hostName} requested to close "${payload.roomName}"`;
-          startVoteCountdown(payload.roomId, false);
-        } else if (payload.action === "vote" && activeVoteState) {
-          activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== payload.userId);
-          activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== payload.userId);
-          if (payload.choice === "keep") activeVoteState.keepIds.push(payload.userId);
-          else activeVoteState.closeIds.push(payload.userId);
-          renderVotePopupUI();
+        if (payload.action === "start" && !roomVotesMap[payload.roomId]) {
+          startVoteCountdown(payload.roomId, payload.roomName, payload.hostName, false);
+        } else if (payload.action === "vote" && roomVotesMap[payload.roomId]) {
+          const st = roomVotesMap[payload.roomId];
+          st.keepIds = st.keepIds.filter(id => id !== payload.userId);
+          st.closeIds = st.closeIds.filter(id => id !== payload.userId);
+          if (payload.choice === "keep") st.keepIds.push(payload.userId);
+          else st.closeIds.push(payload.userId);
+          renderVotePopupUI(st);
         }
       });
     }
-  };
+  }
+  bindTempVoteListener();
+  setInterval(bindTempVoteListener, 1500);
 })();
+
 
 // === ZONEX 2.0: PRIVATE SQUAD ROOM INSTANT TYPING INDICATOR (FIXED) ===
 (function() {
