@@ -11598,6 +11598,105 @@ window.previewTempRoomMembers = function(roomId) {
 
 })();
 </script>
+<script>
+// === FIX: MOBILE GALLERY PICKER HANG / FREEZE GLITCH (ZERO-LAG) ===
+(function fixMobileGalleryFreeze() {
+  let isPickerOpen = false;
+  let pickerClosedAt = 0;
+
+  // 1. Jab bhi Gallery / File Input khule toh flag set karein
+  document.addEventListener("click", function (e) {
+    if (e.target && (e.target.id === "dm-gallery-input" || e.target.id === "zx-tr-gallery-input" || e.target.closest('[onclick*="gallery-input"]'))) {
+      isPickerOpen = true;
+    }
+  }, true);
+
+  // Gallery se wapas aate hi (Select ya Cancel dono par) 3 second tak heavy reconnect rokna
+  window.addEventListener("focus", function () {
+    if (isPickerOpen) {
+      isPickerOpen = false;
+      pickerClosedAt = Date.now();
+    }
+  }, true);
+
+  const _origForceWake = window.forceWakeUpAllChannels;
+  window.forceWakeUpAllChannels = function () {
+    if (isPickerOpen || (Date.now() - pickerClosedAt < 3500)) return;
+    if (typeof _origForceWake === "function") _origForceWake();
+  };
+
+  // 2. Fast & Memory-Safe Preview (Mobile RAM hang nahi hogi, original HD file hi upload hogi)
+  let activePreviewUrl = "";
+  window.showPhotoConfirmModal = function (fileOrBlob) {
+    if (!fileOrBlob) return;
+    pendingPhotoBlob = fileOrBlob;
+
+    if (activePreviewUrl) {
+      try { URL.revokeObjectURL(activePreviewUrl); } catch (e) {}
+      activePreviewUrl = "";
+    }
+
+    const sizeKB = Math.max(1, Math.round(fileOrBlob.size / 1024));
+    const badgeEl = document.getElementById("photo-size-badge");
+    if (badgeEl) badgeEl.innerText = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + " MB" : sizeKB + " KB";
+
+    const dmInp = document.getElementById("dm-message-input");
+    const trInp = document.getElementById("zx-tr-msg-input");
+    const capInp = document.getElementById("confirm-photo-caption");
+    if (capInp) capInp.value = (dmInp?.value || trInp?.value || "").trim();
+
+    const defaultPill = document.querySelector('.vl-pill[data-val="0"]');
+    if (defaultPill && typeof selectPhotoViewLimit === "function") selectPhotoViewLimit(defaultPill);
+
+    // Pehle modal turant kholein taaki UI freeze na lage
+    const modal = document.getElementById("photo-confirm-modal");
+    const imgEl = document.getElementById("confirm-preview-img");
+    if (modal) modal.classList.add("active");
+
+    // Next frame par lightweight thumbnail banakar dikhayein (Original file pendingPhotoBlob mein safe hai)
+    requestAnimationFrame(() => {
+      if (fileOrBlob.size > 600 * 1024) {
+        const tempUrl = URL.createObjectURL(fileOrBlob);
+        const tmpImg = new Image();
+        tmpImg.onload = function () {
+          const c = document.createElement("canvas");
+          const scale = Math.min(1, 480 / Math.max(tmpImg.width, tmpImg.height));
+          c.width = Math.round(tmpImg.width * scale);
+          c.height = Math.round(tmpImg.height * scale);
+          c.getContext("2d").drawImage(tmpImg, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(tempUrl);
+          if (imgEl) imgEl.src = c.toDataURL("image/jpeg", 0.75);
+        };
+        tmpImg.src = tempUrl;
+      } else {
+        activePreviewUrl = URL.createObjectURL(fileOrBlob);
+        if (imgEl) imgEl.src = activePreviewUrl;
+      }
+    });
+  };
+
+  // 3. DM aur Private Squad Room dono ke Gallery Input ko smooth banayein
+  window.handleDmImageSelect = function (e) {
+    isPickerOpen = false;
+    pickerClosedAt = Date.now();
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (file && activeDmPartner) {
+      setTimeout(() => showPhotoConfirmModal(file), 40);
+    }
+  };
+
+  window.handleTempPhotoSelect = function (e) {
+    isPickerOpen = false;
+    pickerClosedAt = Date.now();
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (file && window.activeTempRoom) {
+      setTimeout(() => showPhotoConfirmModal(file), 40);
+    }
+  };
+})();
+</script>
 
   </body>
 </html>
