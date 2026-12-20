@@ -2249,6 +2249,128 @@ body.dark-mode .zx-secret-badge {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* === ZONEX 3.0: UNIVERSAL MEDIA PLAYER CSS (MOBILE + LAPTOP + MINIMIZE) === */
+.zx-wt-bar {
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--border);
+  padding: 8px 12px 10px 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 35;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+.zx-wt-bar.active { display: flex; }
+
+.zx-wt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+/* Mobile Default Sizes (No Clipping) */
+.zx-wt-frame-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #090d16;
+  border: 1px solid var(--border);
+  position: relative;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: 225px;
+  margin: 0 auto;
+}
+
+.zx-wt-frame-wrap.is-reel {
+  aspect-ratio: 9 / 14;
+  width: 100%;
+  max-width: 265px;
+  height: 365px;
+  max-height: 52dvh;
+}
+
+.zx-wt-frame-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Sleek Minimized Floating Pill (Mobile + Laptop) */
+.zx-wt-mini-pill {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.16), rgba(56, 189, 248, 0.14));
+  border-bottom: 1.5px solid var(--primary);
+  color: var(--primary);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  z-index: 35;
+}
+.zx-wt-mini-pill.active { display: flex; }
+
+/* Laptop & Desktop Balanced Theater View (768px+) */
+@media (min-width: 768px) {
+  .zx-wt-bar {
+    padding: 10px 18% 12px 18%;
+  }
+  .zx-wt-mini-pill {
+    padding: 8px 18%;
+  }
+  .zx-wt-frame-wrap {
+    max-width: 560px;
+    max-height: 315px;
+  }
+  .zx-wt-frame-wrap.is-reel {
+    max-width: 310px;
+    height: 430px;
+    max-height: 56dvh;
+  }
+}
+/* === ZONEX 3.0: WATCH-TOGETHER HIGH-CONTRAST HEADER & CLEAN REEL CROP === */
+.zx-wt-bar {
+  background: var(--surface, #0f172a) !important;
+  border-bottom: 1.5px solid var(--border, #334155) !important;
+}
+.zx-wt-head {
+  color: var(--text-main, #f8fafc) !important;
+  font-size: 12px !important;
+}
+.zx-wt-head span {
+  color: var(--text-main, #f8fafc) !important;
+}
+.zx-wt-head .btn-sm {
+  border: 1px solid var(--border, #334155) !important;
+  font-weight: 800 !important;
+}
+
+/* Instagram Reel ko Clean Theater Frame mein dikhane ke liye */
+.zx-wt-frame-wrap.is-reel {
+  width: 255px !important;
+  height: 335px !important;
+  max-height: 48dvh !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 768px) {
+  .zx-wt-frame-wrap.is-reel {
+    width: 295px !important;
+    height: 395px !important;
+    max-height: 54dvh !important;
+  }
+}
 
     </style>
   </head>
@@ -8284,39 +8406,56 @@ window.applyZonexCombo = function(comboId) {
   }
 
 
-// === ZONEX 2.0: ANTI-SCREENSHOT SHIELD, ROOM UNSEND & SWIPE-TO-REPLY ===
+
+// === ZONEX 3.0: CLEAN PRIVACY SHIELD (NO EMOJI • NO VOLUME/REEL GLITCH) ===
 (function() {
-  // 1. Fast Anti-Screenshot & Print Blocker
-  const ssCss = document.createElement("style");
-  ssCss.innerHTML = `
+  const cleanShieldCss = document.createElement("style");
+  cleanShieldCss.innerHTML = `
     body.ss-privacy-blur::after {
-      content: "🛡️ Screen Protected • ZonexChat Privacy";
-      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      background: rgba(15, 17, 21, 0.85); color: #e2c799; font-size: 16px; font-weight: 800; z-index: 9999999; pointer-events: none;
+      content: "SCREEN PROTECTED • ZONEXCHAT PRIVACY";
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      z-index: 9999999;
+      pointer-events: none;
     }
     @media print { body * { display: none !important; } }
     .msg-row { transition: transform 0.15s ease-out; touch-action: pan-y; }
   `;
-  document.head.appendChild(ssCss);
+  document.head.appendChild(cleanShieldCss);
 
   let blurT = null;
-  function triggerShield(ms = 2200) {
+  function triggerCleanShield(ms = 1400) {
     document.body.classList.add("ss-privacy-blur");
     clearTimeout(blurT);
-    blurT = setTimeout(() => { if (!document.hidden) document.body.classList.remove("ss-privacy-blur"); }, ms);
+    blurT = setTimeout(() => {
+      document.body.classList.remove("ss-privacy-blur");
+    }, ms);
   }
 
+  // Sirf asli PrintScreen / Save / Print shortcut par chalega (Volume buttons par nahi atke-ga!)
   window.addEventListener("keydown", (e) => {
     const k = (e.key || "").toLowerCase();
-    if (["printscreen", "volumedown", "volumeup", "power", "meta", "os"].includes(k) || ((e.ctrlKey || e.metaKey) && ["p", "s", "u"].includes(k))) {
+    if (k === "printscreen" || ((e.ctrlKey || e.metaKey) && ["p", "s", "u"].includes(k))) {
       if (["p", "s", "u"].includes(k)) e.preventDefault();
-      triggerShield(2500);
+      triggerCleanShield(1500);
     }
   }, true);
-  window.addEventListener("touchstart", (e) => { if (e.touches && e.touches.length >= 3) triggerShield(2500); }, { passive: true });
-  window.addEventListener("pagehide", () => document.body.classList.add("ss-privacy-blur"));
-  window.addEventListener("pageshow", () => document.body.classList.remove("ss-privacy-blur"));
 
+  window.addEventListener("pageshow", () => document.body.classList.remove("ss-privacy-blur"));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) document.body.classList.remove("ss-privacy-blur");
+  });
+})();
 
 
   // 3. Mobile Swipe-to-Reply Gesture (Room & DM dono ke liye)
@@ -8347,7 +8486,7 @@ window.applyZonexCombo = function(comboId) {
     }
     activeSwipeRow = null;
   });
-})();
+
 // === ZONEX 2.0 PHASE 2: VANISH SCREENSHOT ALERT & UNKNOWN DM REQUEST FILTER ===
 (function() {
   // 1. Vanish Mode mein Screenshot Alert bhejna
@@ -10999,6 +11138,124 @@ window.previewTempRoomMembers = function(roomId) {
   }
   bindTickerChannel();
   setInterval(bindTickerChannel, 1500);
+})();
+// === ZONEX 3.0: UNIVERSAL INSTAGRAM REEL & YOUTUBE AUTO-SHARE FIX (TEMP ROOMS) ===
+(function() {
+  // 1. Har tarah ke Instagram Reel & YouTube URL ko parse karne wala Upgraded Function
+  window.parseUniversalSquadMedia = function(rawUrl) {
+    const url = String(rawUrl || "").trim();
+
+    // YouTube (watch, shorts, youtu.be, live, embed)
+    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+    if (ytMatch && ytMatch[1]) {
+      return {
+        type: "youtube",
+        label: "YouTube Video",
+                       embed: ["https://", "www.youtube", ".com/embed/", ytMatch[1], "?autoplay=1&playsinline=1&rel=0"].join(""),
+       
+  
+
+        raw: url
+      };
+    }
+
+    // Instagram (reel, reels, username/reel, p, tv)
+    const igCodeMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
+    if (igCodeMatch && igCodeMatch[1]) {
+      return {
+        type: "instagram",
+        label: "Instagram Reel",
+                             embed: ["https://", "www.instagram", ".com/reel/", igCodeMatch[1], "/embed/captioned/"].join(""),
+   
+
+
+        raw: url
+      };
+    }
+
+    // Instagram /share/ links
+    if (/instagram\.com\/share\//i.test(url)) {
+      return {
+        type: "instagram",
+        label: "Instagram Shared Reel",
+        embed: url.split("?")[0].replace(/\/$/, "") + "/embed/",
+        raw: url
+      };
+    }
+
+    return null;
+  };
+
+  // 2. Watch-Together Modal ko Upgraded Parser se jodein
+  window.broadcastSquadMedia = async function() {
+    if (!window.activeTempRoom) return;
+    const raw = document.getElementById("zx-wt-url-inp")?.value.trim() || "";
+    const parsed = window.parseUniversalSquadMedia(raw);
+    if (!parsed) return alert("Please paste a valid YouTube or Instagram Reel link!");
+
+    closeModal("zx-wt-link-modal");
+    window.launchSquadMediaBox(parsed, currentUser.name);
+
+    if (presenceChannel) {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "squad_watch_together",
+        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, media: parsed }
+      }).catch(() => {});
+    }
+  };
+
+  window.launchSquadMediaBox = function(mediaObj, senderName) {
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    const title = document.getElementById("zx-wt-now-playing");
+    const miniTitle = document.getElementById("zx-wt-mini-title");
+    if (!box || !wrap) return;
+
+    mini?.classList.remove("active");
+    box.classList.add("active");
+    wrap.classList.toggle("is-reel", mediaObj.type === "instagram");
+    if (title) title.innerText = `${mediaObj.label} • By ${senderName}`;
+    if (miniTitle) miniTitle.innerText = `${mediaObj.label} (${senderName}) • Expand`;
+
+    const safeEmbed = String(mediaObj.embed || "").replace(/"/g, "&quot;");
+    const safeRaw = String(mediaObj.raw || "").replace(/"/g, "&quot;");
+    wrap.innerHTML = `
+      <iframe src="${safeEmbed}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <a href="${safeRaw}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10.5px;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:800;border:1px solid rgba(255,255,255,0.25);">Open Directly ↗</a>
+    `;
+  };
+
+  // 3. Temporary Room ke Chat Box mein Direct Link Paste karne par Clickable + Play Card banana
+  const trArea = document.getElementById("zx-tr-messages-area");
+  if (trArea) {
+    new MutationObserver(() => {
+      trArea.querySelectorAll(".msg-text").forEach(el => {
+        if (el.dataset.linkEnhanced) return;
+        el.dataset.linkEnhanced = "1";
+        const txt = el.innerText.trim();
+        const urlMatch = txt.match(/(https?:\/\/[^\s]+)/i);
+        if (!urlMatch) return;
+
+        const foundUrl = urlMatch[1];
+        const parsed = window.parseUniversalSquadMedia(foundUrl);
+        if (parsed) {
+          const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
+          const safeUrl = escapeHtml(foundUrl);
+          el.innerHTML = `
+            <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:2px;">
+              <div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:3px;">${parsed.label}</div>
+              <a href="${safeUrl}" target="_blank" rel="noopener" style="font-size:11.5px;color:#38bdf8;word-break:break-all;display:block;margin-bottom:7px;">${safeUrl}</a>
+              <button type="button" class="btn-sm" style="background:var(--primary);color:#fff;width:100%;justify-content:center;padding:6px;" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")'>▶ Play in Room Player</button>
+            </div>
+          `;
+        } else {
+          el.innerHTML = escapeHtml(txt).replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;word-break:break-all;">$1</a>');
+        }
+      });
+    }).observe(trArea, { childList: true, subtree: true });
+  }
 })();
 
 </script>
