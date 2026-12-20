@@ -573,27 +573,66 @@
         gap: 2px;
       }
 
-      .emoji-picker-popup {
-        position: absolute;
-        top: auto;
-        bottom: -44px;
-        left: 0;
-        background: white;
-        border-radius: 20px;
-        padding: 5px 9px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-        display: flex;
-        gap: 5px;
-        z-index: 999;
-        border: 1px solid #e2e8f0;
-        max-width: 265px;
-        overflow-x: auto;
-        scrollbar-width: none;
-      }
+   /* === MODERN FLOATING REACTION BAR (ABOVE BUBBLE + EXPANDABLE GRID) === */
+.emoji-picker-popup {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  top: auto;
+  left: 0;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border, #cbd5e1);
+  border-radius: 24px;
+  padding: 5px 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 1050;
+  width: max-content;
+  max-width: 270px;
+  animation: msgPopIn 0.16s ease-out;
+}
+.msg-row.mine .emoji-picker-popup {
+  left: auto;
+  right: 0;
+}
+.emoji-picker-popup.expanded {
+  border-radius: 16px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  max-height: 175px;
+  overflow-y: auto;
+}
+.emoji-choice {
+  font-size: 18px;
+  cursor: pointer;
+  padding: 3px 4px;
+  border-radius: 8px;
+  text-align: center;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.emoji-choice:hover, .emoji-choice:active {
+  transform: scale(1.22);
+  background: rgba(148, 163, 184, 0.18);
+}
+.zx-react-plus-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--surface-alt, #f1f5f9);
+  color: var(--text-main, #0f172a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: 0.15s;
+}
+.zx-react-plus-btn:active { transform: scale(0.9); }
 
-      .emoji-picker-popup::-webkit-scrollbar { display: none; }
-      .msg-row.mine .emoji-picker-popup { left: auto; right: 0; }
-      .emoji-choice { font-size: 16px; cursor: pointer; padding: 1px 2px; }
 
       /* QUICK EMOJI TRAY ABOVE INPUT */
       .quick-emoji-tray {
@@ -1805,6 +1844,28 @@ body.ui-obsidian .zx-field-wrap input:focus { border-color: #e2c799 !important; 
 body.ui-obsidian .zx-trust-tile { border-radius: 6px; }
 .zx-trust-tile svg { color: var(--primary); }
 body.ui-obsidian .zx-trust-tile svg { color: #e2c799; }
+/* === MINIMIZABLE VOTE FLOATING PILL === */
+.zx-mini-vote-pill {
+  display: none;
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ef4444;
+  color: #ffffff;
+  border: 1.5px solid #fca5a5;
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.45);
+  z-index: 1340;
+  cursor: pointer;
+  align-items: center;
+  gap: 7px;
+  animation: msgPopIn 0.2s ease-out;
+}
+.zx-mini-vote-pill.active { display: inline-flex; }
 
     </style>
   </head>
@@ -8486,7 +8547,8 @@ window.toggleCustomVoicePlay = function(vId, url) {
           <div>
             <div class="zx-temp-card-top">
               <div class="zx-temp-name">${escapeHtml(r.name)}</div>
-              ${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, `${members.length}/${r.max_members}`) : ""}
+                            <span onclick="event.stopPropagation(); previewTempRoomMembers('${r.id}')" title="Tap to see who is inside" style="cursor:pointer;">${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, `${members.length}/${r.max_members}`) : `${members.length}/${r.max_members}`}</span>
+
             </div>
             <div class="zx-temp-meta">${SVG_USERS} <span>Host: <b>${escapeHtml(r.host_name)}</b> • ${escapeHtml(r.topic || "Hangout")}</span></div>
           </div>
@@ -8827,32 +8889,108 @@ window.toggleCustomVoicePlay = function(vId, url) {
     await _origLogoutForTr();
   };
 
+  // === ZONEX 2.0: PRIVATE ROOM LIVE MEMBERS LIST & HOST CONTROLS ===
+(function() {
+  // Header ke title/subtitle par tap karne se bhi Live Members list khulegi
+  const titleBox = document.getElementById("zx-tr-chat-title")?.parentElement?.parentElement;
+  if (titleBox) {
+    titleBox.style.cursor = "pointer";
+    titleBox.title = "Tap to view all members";
+    titleBox.onclick = () => openTempRoomMembersModal();
+  }
+
+  window.kickMemberFromTempRoom = async function(roomId, targetId, targetName) {
+    if (!await royalConfirm(`Remove "${targetName}" from this private room?`)) return;
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (!room || room.host_id !== currentUser.id) return;
+    const updatedMembers = (Array.isArray(room.members) ? room.members : []).filter(m => m.id !== targetId);
+    await supabaseClient.from("temp_rooms").update({ members: updatedMembers }).eq("id", roomId);
+    await supabaseClient.from("temp_room_messages").insert([{
+      room_id: roomId, sender_id: "system", sender_name: "System",
+      content: `~ ${targetName} was removed by Host ~`
+    }]);
+    await syncTempRoomsFromDB();
+    openTempRoomMembersModal();
+  };
+
   window.openTempRoomMembersModal = async function() {
-    if (!window.activeTempRoom) return;
+    if (!window.activeTempRoom || !supabaseClient) return;
+    const bodyEl = document.getElementById("zx-tr-members-body");
+    if (bodyEl) bodyEl.innerHTML = `<div style="text-align:center; padding:16px; font-size:12px; color:var(--text-sub);">Loading live members...</div>`;
+    document.getElementById("zx-tr-members-modal").classList.add("active");
+
     const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", window.activeTempRoom.id).maybeSingle();
     if (!room) return;
     window.activeTempRoom = room;
+
     const isHost = room.host_id === currentUser.id;
     const members = Array.isArray(room.members) ? room.members : [];
     const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+    const liveIds = new Set((allOnlineUsers || []).map(u => u.id));
+    liveIds.add(currentUser.id);
 
     let html = "";
+
+    // 1. Pending Join Requests (Only visible to Host)
     if (isHost && reqs.length > 0) {
       html += `<div class="section-label">Pending Join Requests (${reqs.length})</div>`;
       reqs.forEach(rq => {
-        html += `<div class="user-list-item"><span>${rq.avatar || "😎"} <b>${escapeHtml(rq.name)}</b></span><div style="display:flex; gap:5px;"><button type="button" class="dm-btn" style="background:#10b981; color:#fff;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button><button type="button" class="dm-btn" style="background:#ef4444; color:#fff;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">Reject</button></div></div>`;
+        html += `
+          <div class="user-list-item">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <span style="font-size:21px;">${rq.avatar || "😎"}</span>
+              <div>
+                <div style="font-weight:800; font-size:13.5px;">${escapeHtml(rq.name)}</div>
+                <div style="font-size:11px; color:var(--text-sub);">Wants to join squad</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="dm-btn" style="background:#10b981; color:#fff; padding:5px 9px;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button>
+              <button type="button" class="dm-btn" style="background:#ef4444; color:#fff; padding:5px 9px;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">Reject</button>
+            </div>
+          </div>`;
       });
     }
-    html += `<div class="section-label">Squad Members (${members.length}/${room.max_members})</div>`;
+
+    // 2. Active Squad Members List with Live Radar Status
+    html += `<div class="section-label" style="margin-top:4px;">Squad Members (${members.length}/${room.max_members})</div>`;
     members.forEach(m => {
-      html += `<div class="user-list-item"><span>${m.avatar || "😎"} <b>${escapeHtml(m.name)}</b> ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</span>${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, "In Squad") : ""}</div>`;
+      const isMe = m.id === currentUser.id;
+      const isMemberHost = m.id === room.host_id;
+      const isOnline = liveIds.has(m.id);
+      const safeName = escapeHtml(m.name).replace(/'/g, "&#39;");
+      const statusPill = typeof getModernStatusHtml === "function"
+        ? getModernStatusHtml(isOnline, isOnline ? "Live Now" : "Offline")
+        : (isOnline ? "Live" : "Offline");
+
+      html += `
+        <div class="user-list-item">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+            <span style="font-size:22px; flex-shrink:0;">${m.avatar || "😎"}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:13.5px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                <span>${escapeHtml(m.name)}</span>
+                ${isMemberHost ? '<span class="admin-tag" style="margin-left:0;">HOST</span>' : ''}
+                ${isMe ? '<span style="font-size:10.5px; color:var(--primary); font-weight:700;">(You)</span>' : ''}
+              </div>
+              <div style="margin-top:3px;">${statusPill}</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+            ${!isMe ? `<button type="button" class="dm-btn" style="padding:5px 9px; font-size:11px;" onclick="closeModal('zx-tr-members-modal'); closeTempRoomChat(); startPrivateChat('${m.id}','${safeName}','${m.avatar || "😎"}');">DM</button>` : ''}
+            ${isHost && !isMe ? `<button type="button" class="btn-sm" style="background:#fee2e2; color:#dc2626; padding:5px 8px; font-weight:800;" onclick="kickMemberFromTempRoom('${room.id}','${m.id}','${safeName}')" title="Remove member">✕</button>` : ''}
+          </div>
+        </div>`;
     });
+
     if (isHost) {
-      html += `<button type="button" class="btn-primary" style="background:#dc2626; margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); deactivateTempRoomByHost();">Deactivate Room for Everyone</button>`;
+      html += `<button type="button" class="btn-primary" style="background:#dc2626; margin-top:10px;" onclick="closeModal('zx-tr-members-modal'); deactivateTempRoomByHost();">Start 30s Deactivate Vote</button>`;
     }
-    document.getElementById("zx-tr-members-body").innerHTML = html;
-    document.getElementById("zx-tr-members-modal").classList.add("active");
+
+    if (bodyEl) bodyEl.innerHTML = html;
   };
+})();
+
 
   // 7. Send Text, Gallery Photo (with 1x/2x modal), Voice & Shared Wallpaper
   window.sendTempRoomMessage = async function(e) {
@@ -9017,167 +9155,7 @@ window.toggleCustomVoicePlay = function(vId, url) {
   }, 2000);
 })();
 
-// === ZONEX 2.0: 30-SECOND LIVE VOTING POPUP FOR ROOM DEACTIVATION ===
-(function() {
-  const SVG_WARN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
-  const SVG_CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
 
-  if (!document.getElementById("zx-deact-vote-modal")) {
-    const vDiv = document.createElement("div");
-    vDiv.id = "zx-deact-vote-modal";
-    vDiv.className = "zx-vote-overlay";
-    vDiv.innerHTML = `
-      <div class="zx-vote-card">
-        <div class="zx-vote-alert-bar">
-          <span style="display:inline-flex; align-items:center; gap:5px;">${SVG_WARN} DEACTIVATION ALERT</span>
-          <span style="display:inline-flex; align-items:center; gap:4px;" id="zx-vote-timer-text">${SVG_CLOCK} 30s</span>
-        </div>
-        <div style="font-size:15.5px; font-weight:800; margin-bottom:4px;" id="zx-vote-title">Host requested to close this room</div>
-        <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-bottom:14px;">
-          Vote within <b>30 seconds</b>. If "Keep Open" gets more votes, the room stays active. If nobody votes, it auto-closes.
-        </div>
-
-        <button type="button" class="zx-vote-opt-btn keep" id="zx-btn-vote-keep" onclick="castTempRoomCloseVote('keep')">
-          <span>Keep Room Open</span>
-          <span id="zx-count-keep">0 Votes</span>
-        </button>
-
-        <button type="button" class="zx-vote-opt-btn close" id="zx-btn-vote-close" onclick="castTempRoomCloseVote('close')">
-          <span>Deactivate Now</span>
-          <span id="zx-count-close">0 Votes</span>
-        </button>
-
-        <div style="height:4px; background:rgba(239,68,68,0.2); border-radius:4px; overflow:hidden; margin-top:8px;">
-          <div id="zx-vote-progress" style="width:100%; height:100%; background:#ef4444; transition:width 1s linear;"></div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(vDiv);
-  }
-
-  let activeVoteState = null;
-  let voteCountdownInterval = null;
-
-  function renderVotePopupUI() {
-    if (!activeVoteState) return;
-    const keepCount = activeVoteState.keepIds.length;
-    const closeCount = activeVoteState.closeIds.length;
-    document.getElementById("zx-count-keep").innerText = `${keepCount} Vote${keepCount === 1 ? "" : "s"}`;
-    document.getElementById("zx-count-close").innerText = `${closeCount} Vote${closeCount === 1 ? "" : "s"}`;
-
-    document.getElementById("zx-btn-vote-keep").classList.toggle("voted", activeVoteState.keepIds.includes(currentUser.id));
-    document.getElementById("zx-btn-vote-close").classList.toggle("voted", activeVoteState.closeIds.includes(currentUser.id));
-  }
-
-  function startVoteCountdown(roomId, isHostInitiator) {
-    clearInterval(voteCountdownInterval);
-    let secLeft = 30;
-    const modal = document.getElementById("zx-deact-vote-modal");
-    const timerEl = document.getElementById("zx-vote-timer-text");
-    const progEl = document.getElementById("zx-vote-progress");
-
-    if (progEl) progEl.style.width = "100%";
-    if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} 30s`;
-    if (modal) modal.classList.add("active");
-    renderVotePopupUI();
-
-    voteCountdownInterval = setInterval(async () => {
-      secLeft -= 1;
-      if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} ${Math.max(0, secLeft)}s`;
-      if (progEl) progEl.style.width = `${Math.max(0, (secLeft / 30) * 100)}%`;
-
-      if (secLeft <= 0) {
-        clearInterval(voteCountdownInterval);
-        if (modal) modal.classList.remove("active");
-        const st = activeVoteState;
-        activeVoteState = null;
-        if (!st || st.roomId !== roomId) return;
-
-        const keepVotes = st.keepIds.length;
-        const closeVotes = st.closeIds.length;
-        const shouldClose = (keepVotes === 0 && closeVotes === 0) || (closeVotes > keepVotes);
-
-        if (isHostInitiator && supabaseClient) {
-          if (shouldClose) {
-            await supabaseClient.from("temp_room_messages").insert([{
-              room_id: roomId, sender_id: "system", sender_name: "System",
-              content: `~ Room deactivated after 30s vote (${closeVotes} Close vs ${keepVotes} Keep) ~`
-            }]);
-            await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
-            closeTempRoomChat();
-            syncTempRoomsFromDB();
-          } else {
-            await supabaseClient.from("temp_room_messages").insert([{
-              room_id: roomId, sender_id: "system", sender_name: "System",
-              content: `~ Vote passed (${keepVotes} Keep vs ${closeVotes} Close): Room stays active! ~`
-            }]);
-          }
-        }
-      }
-    }, 1000);
-  }
-
-  // Host clicks Deactivate -> Starts 30s Vote for all active room members
-  window.deactivateTempRoomByHost = async function() {
-    const room = window.activeTempRoom;
-    if (!room || room.host_id !== currentUser.id) return;
-    if (activeVoteState) return alert("A deactivation vote is already in progress!");
-
-    activeVoteState = { roomId: room.id, hostName: currentUser.name, keepIds: [], closeIds: [] };
-    document.getElementById("zx-vote-title").innerText = `${currentUser.name} requested to close "${room.name}"`;
-
-    if (presenceChannel?.state === "joined") {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "temp_room_close_vote",
-        payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name }
-      }).catch(() => {});
-    }
-    startVoteCountdown(room.id, true);
-  };
-
-  window.castTempRoomCloseVote = function(choice) {
-    if (!activeVoteState) return;
-    activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== currentUser.id);
-    activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== currentUser.id);
-
-    if (choice === "keep") activeVoteState.keepIds.push(currentUser.id);
-    else activeVoteState.closeIds.push(currentUser.id);
-
-    renderVotePopupUI();
-    if (presenceChannel?.state === "joined") {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "temp_room_close_vote",
-        payload: { action: "vote", roomId: activeVoteState.roomId, userId: currentUser.id, choice }
-      }).catch(() => {});
-    }
-  };
-
-  // Realtime Broadcast Listener for All Active Members in Room
-  const _origSetupForVote = window.setupPresence;
-  window.setupPresence = function(force) {
-    _origSetupForVote(force);
-    if (presenceChannel && !presenceChannel._trVoteBound) {
-      presenceChannel._trVoteBound = true;
-      presenceChannel.on("broadcast", { event: "temp_room_close_vote" }, ({ payload }) => {
-        if (!payload || !window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
-
-        if (payload.action === "start" && !activeVoteState) {
-          activeVoteState = { roomId: payload.roomId, hostName: payload.hostName, keepIds: [], closeIds: [] };
-          document.getElementById("zx-vote-title").innerText = `${payload.hostName} requested to close "${payload.roomName}"`;
-          startVoteCountdown(payload.roomId, false);
-        } else if (payload.action === "vote" && activeVoteState) {
-          activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== payload.userId);
-          activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== payload.userId);
-          if (payload.choice === "keep") activeVoteState.keepIds.push(payload.userId);
-          else activeVoteState.closeIds.push(payload.userId);
-          renderVotePopupUI();
-        }
-      });
-    }
-  };
-})();
 // === ZONEX 2.0 SVG PHASE 1: CENTRAL VECTOR LIBRARY & HEADER UPGRADE ===
 window.ZX_ICONS = {
   brand: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
@@ -9439,6 +9417,494 @@ window.toggleLoginPasswordVisibility = function() {
 };
 document.body.classList.remove("ui-obsidian");
 localStorage.removeItem("zonex_ui_skin");
+// === ZONEX 2.0: FLOATING 4-EMOJI + EXPANDABLE 36-EMOJI REACTION PICKER ===
+(function() {
+  const QUICK_4_EMOJIS = ["❤️", "😂", "👍", "🔥"];
+  const ALL_36_EMOJIS = [
+    "❤️", "😂", "👍", "🔥", "😮", "😢", "🙏", "🎉", "😡", "🥰", "😍", "😎",
+    "🥳", "😭", "🤔", "👏", "💯", "✨", "💖", "💔", "🤣", "🥺", "😤", "🤯",
+    "🤗", "🤭", "🤫", "🫡", "🫶", "🤝", "✌️", "👌", "🌹", "👑", "⚡", "🙈"
+  ];
+  const SVG_PLUS_MINI = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+
+  window.expandReactionPicker = function(e, pickerId, msgId, isDm) {
+    e.stopPropagation();
+    const picker = document.getElementById(pickerId);
+    if (!picker) return;
+    picker.classList.add("expanded");
+    const fnName = isDm ? "addDmReaction" : "addReaction";
+    picker.innerHTML = ALL_36_EMOJIS.map(em =>
+      `<span class="emoji-choice" onclick="${fnName}(event, '${msgId}', '${em}')">${em}</span>`
+    ).join("");
+  };
+
+  function buildCompactPicker(picker, msgId, isDm) {
+    if (!picker) return;
+    picker.classList.remove("expanded");
+    const fnName = isDm ? "addDmReaction" : "addReaction";
+    const pickerId = picker.id;
+    picker.innerHTML = QUICK_4_EMOJIS.map(em =>
+      `<span class="emoji-choice" onclick="${fnName}(event, '${msgId}', '${em}')">${em}</span>`
+    ).join("") + `<button type="button" class="zx-react-plus-btn" onclick="expandReactionPicker(event, '${pickerId}', '${msgId}', ${isDm})" title="More emojis">${SVG_PLUS_MINI}</button>`;
+  }
+
+  // Group Chat Picker Hook
+  const _origRoomPicker = window.toggleEmojiPicker;
+  window.toggleEmojiPicker = function(e, msgId) {
+    const picker = document.getElementById("picker-" + msgId);
+    buildCompactPicker(picker, msgId, false);
+    _origRoomPicker(e, msgId);
+  };
+
+  // Private DM Picker Hook
+  const _origDmPicker = window.toggleDmEmojiPicker;
+  window.toggleDmEmojiPicker = function(e, msgId) {
+    const picker = document.getElementById("dm-picker-" + msgId);
+    buildCompactPicker(picker, msgId, true);
+    _origDmPicker(e, msgId);
+  };
+})();
+// === ZONEX 2.0: PUBLIC LOBBY PREVIEW OF PRIVATE ROOM MEMBERS (TAP ON 2/6 BADGE) ===
+window.previewTempRoomMembers = function(roomId) {
+  const room = (window.activeTempRoomsList || []).find(r => r.id === roomId);
+  if (!room) return;
+
+  const members = Array.isArray(room.members) ? room.members : [];
+  const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+  const isMember = members.some(m => m.id === currentUser.id);
+  const isRequested = reqs.some(rq => rq.id === currentUser.id);
+  const liveIds = new Set((allOnlineUsers || []).map(u => u.id));
+  liveIds.add(currentUser.id);
+
+  const bodyEl = document.getElementById("zx-tr-members-body");
+  if (!bodyEl) return;
+
+  let html = `
+    <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:4px;">
+      <div style="font-size:14px; font-weight:800; color:var(--text-main);">${escapeHtml(room.name)}</div>
+      <div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">Topic: <b>${escapeHtml(room.topic || "Squad Hangout")}</b> • Host: <b>${escapeHtml(room.host_name)}</b></div>
+    </div>
+    <div class="section-label">Members Inside (${members.length}/${room.max_members})</div>
+  `;
+
+  members.forEach(m => {
+    const isHost = m.id === room.host_id;
+    const isOnline = liveIds.has(m.id);
+    const statusPill = typeof getModernStatusHtml === "function"
+      ? getModernStatusHtml(isOnline, isOnline ? "Live" : "Offline")
+      : (isOnline ? "Live" : "Offline");
+
+    html += `
+      <div class="user-list-item">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <span style="font-size:21px;">${m.avatar || "😎"}</span>
+          <div>
+            <div style="font-weight:800; font-size:13.5px; display:flex; align-items:center; gap:5px;">
+              <span>${escapeHtml(m.name)}</span>
+              ${isHost ? '<span class="admin-tag" style="margin-left:0;">HOST</span>' : ''}
+            </div>
+          </div>
+        </div>
+        ${statusPill}
+      </div>`;
+  });
+
+  if (isMember) {
+    html += `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); openTempRoomChat('${room.id}');">Enter Private Room →</button>`;
+  } else if (isRequested) {
+    html += `<button type="button" class="btn-primary" disabled style="opacity:0.65; margin-top:8px;">Join Request Pending...</button>`;
+  } else {
+    html += `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); requestJoinTempRoom('${room.id}');">Request to Join Squad</button>`;
+  }
+
+  bodyEl.innerHTML = html;
+  document.getElementById("zx-tr-members-modal").classList.add("active");
+};
+// === ZONEX 2.0: MINIMIZABLE 30-SECOND LIVE VOTING POPUP ===
+(function() {
+  const SVG_WARN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+  const SVG_CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+
+  // Purana modal agar DOM mein ho toh saaf karein
+  document.getElementById("zx-deact-vote-modal")?.remove();
+  document.getElementById("zx-mini-vote-pill")?.remove();
+
+  // 1. Main Voting Modal (with Close / Vote Later button)
+  const vDiv = document.createElement("div");
+  vDiv.id = "zx-deact-vote-modal";
+  vDiv.className = "zx-vote-overlay";
+  vDiv.onclick = (e) => { if (e.target.id === "zx-deact-vote-modal") minimizeTempVotePopup(); };
+  vDiv.innerHTML = `
+    <div class="zx-vote-card">
+      <div class="zx-vote-alert-bar">
+        <span style="display:inline-flex; align-items:center; gap:5px;">${SVG_WARN} DEACTIVATION VOTE</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="display:inline-flex; align-items:center; gap:4px;" id="zx-vote-timer-text">${SVG_CLOCK} 30s</span>
+          <button type="button" onclick="minimizeTempVotePopup()" title="Minimize & Vote Later" style="background:rgba(239,68,68,0.22); border:none; color:#ef4444; width:22px; height:22px; border-radius:50%; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+        </div>
+      </div>
+      <div style="font-size:15.5px; font-weight:800; margin-bottom:4px;" id="zx-vote-title">Host requested to close this room</div>
+      <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-bottom:14px;">
+        Vote within <b>30 seconds</b> or minimize to chat. You can tap the top red timer pill anytime to vote.
+      </div>
+
+      <button type="button" class="zx-vote-opt-btn keep" id="zx-btn-vote-keep" onclick="castTempRoomCloseVote('keep')">
+        <span>Keep Room Open</span>
+        <span id="zx-count-keep">0 Votes</span>
+      </button>
+
+      <button type="button" class="zx-vote-opt-btn close" id="zx-btn-vote-close" onclick="castTempRoomCloseVote('close')">
+        <span>Deactivate Now</span>
+        <span id="zx-count-close">0 Votes</span>
+      </button>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <div style="flex:1; height:4px; background:rgba(239,68,68,0.2); border-radius:4px; overflow:hidden; margin-right:10px;">
+          <div id="zx-vote-progress" style="width:100%; height:100%; background:#ef4444; transition:width 1s linear;"></div>
+        </div>
+        <button type="button" onclick="minimizeTempVotePopup()" style="background:none; border:none; color:var(--text-sub); font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:underline;">Hide / Later</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(vDiv);
+
+  // 2. Floating Mini Pill (Tap to Re-open Vote Popup anytime)
+  const miniPill = document.createElement("div");
+  miniPill.id = "zx-mini-vote-pill";
+  miniPill.className = "zx-mini-vote-pill";
+  miniPill.onclick = () => reopenTempVotePopup();
+  miniPill.innerHTML = `${SVG_CLOCK} <span id="zx-mini-vote-text">Close Vote: 30s • Tap to Vote</span>`;
+  document.body.appendChild(miniPill);
+
+  let activeVoteState = null;
+  let voteCountdownInterval = null;
+  let isVoteMinimized = false;
+
+  window.minimizeTempVotePopup = function() {
+    isVoteMinimized = true;
+    document.getElementById("zx-deact-vote-modal")?.classList.remove("active");
+    if (activeVoteState && window.activeTempRoom?.id === activeVoteState.roomId) {
+      document.getElementById("zx-mini-vote-pill")?.classList.add("active");
+    }
+  };
+
+  window.reopenTempVotePopup = function() {
+    if (!activeVoteState) return;
+    isVoteMinimized = false;
+    document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+    document.getElementById("zx-deact-vote-modal")?.classList.add("active");
+    renderVotePopupUI();
+  };
+
+  function renderVotePopupUI() {
+    if (!activeVoteState) return;
+    const keepCount = activeVoteState.keepIds.length;
+    const closeCount = activeVoteState.closeIds.length;
+    document.getElementById("zx-count-keep").innerText = `${keepCount} Vote${keepCount === 1 ? "" : "s"}`;
+    document.getElementById("zx-count-close").innerText = `${closeCount} Vote${closeCount === 1 ? "" : "s"}`;
+
+    const myKeep = activeVoteState.keepIds.includes(currentUser.id);
+    const myClose = activeVoteState.closeIds.includes(currentUser.id);
+    document.getElementById("zx-btn-vote-keep").classList.toggle("voted", myKeep);
+    document.getElementById("zx-btn-vote-close").classList.toggle("voted", myClose);
+  }
+
+  function startVoteCountdown(roomId, isHostInitiator) {
+    clearInterval(voteCountdownInterval);
+    isVoteMinimized = false;
+    let secLeft = 30;
+    const modal = document.getElementById("zx-deact-vote-modal");
+    const timerEl = document.getElementById("zx-vote-timer-text");
+    const miniText = document.getElementById("zx-mini-vote-text");
+    const progEl = document.getElementById("zx-vote-progress");
+
+    if (progEl) progEl.style.width = "100%";
+    if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} 30s`;
+    if (miniText) miniText.innerText = `Close Vote: 30s • Tap to Vote`;
+    document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+    if (modal) modal.classList.add("active");
+    renderVotePopupUI();
+
+    voteCountdownInterval = setInterval(async () => {
+      secLeft -= 1;
+      const safeSec = Math.max(0, secLeft);
+      if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} ${safeSec}s`;
+      if (progEl) progEl.style.width = `${(safeSec / 30) * 100}%`;
+
+      if (activeVoteState && miniText) {
+        const voted = activeVoteState.keepIds.includes(currentUser.id) || activeVoteState.closeIds.includes(currentUser.id);
+        miniText.innerText = voted ? `Voted (${safeSec}s left) • Tap to change` : `Close Vote: ${safeSec}s • Tap to Vote`;
+      }
+
+      // Agar user room chhod kar bahar chala gaya ho toh mini pill chhupa dein
+      if (!window.activeTempRoom || window.activeTempRoom.id !== roomId) {
+        document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+        modal?.classList.remove("active");
+      }
+
+      if (secLeft <= 0) {
+        clearInterval(voteCountdownInterval);
+        modal?.classList.remove("active");
+        document.getElementById("zx-mini-vote-pill")?.classList.remove("active");
+        const st = activeVoteState;
+        activeVoteState = null;
+        if (!st || st.roomId !== roomId) return;
+
+        const keepVotes = st.keepIds.length;
+        const closeVotes = st.closeIds.length;
+        const shouldClose = (keepVotes === 0 && closeVotes === 0) || (closeVotes > keepVotes);
+
+        if (isHostInitiator && supabaseClient) {
+          if (shouldClose) {
+            await supabaseClient.from("temp_room_messages").insert([{
+              room_id: roomId, sender_id: "system", sender_name: "System",
+              content: `~ Room deactivated after 30s vote (${closeVotes} Close vs ${keepVotes} Keep) ~`
+            }]);
+            await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
+            closeTempRoomChat();
+            syncTempRoomsFromDB();
+          } else {
+            await supabaseClient.from("temp_room_messages").insert([{
+              room_id: roomId, sender_id: "system", sender_name: "System",
+              content: `~ Vote passed (${keepVotes} Keep vs ${closeVotes} Close): Room stays active! ~`
+            }]);
+          }
+        }
+      }
+    }, 1000);
+  }
+
+  window.deactivateTempRoomByHost = async function() {
+    const room = window.activeTempRoom;
+    if (!room || room.host_id !== currentUser.id) return;
+    if (activeVoteState) return reopenTempVotePopup();
+
+    activeVoteState = { roomId: room.id, hostName: currentUser.name, keepIds: [], closeIds: [] };
+    document.getElementById("zx-vote-title").innerText = `${currentUser.name} requested to close "${room.name}"`;
+
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "temp_room_close_vote",
+        payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name }
+      }).catch(() => {});
+    }
+    startVoteCountdown(room.id, true);
+  };
+
+  window.castTempRoomCloseVote = function(choice) {
+    if (!activeVoteState) return;
+    activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== currentUser.id);
+    activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== currentUser.id);
+
+    if (choice === "keep") activeVoteState.keepIds.push(currentUser.id);
+    else activeVoteState.closeIds.push(currentUser.id);
+
+    renderVotePopupUI();
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "temp_room_close_vote",
+        payload: { action: "vote", roomId: activeVoteState.roomId, userId: currentUser.id, choice }
+      }).catch(() => {});
+    }
+    // Vote karte hi 0.5s mein popup minimize ho jayega taaki chat block na ho
+    setTimeout(() => minimizeTempVotePopup(), 500);
+  };
+
+  const _origSetupForVote = window.setupPresence;
+  window.setupPresence = function(force) {
+    _origSetupForVote(force);
+    if (presenceChannel && !presenceChannel._trVoteBound) {
+      presenceChannel._trVoteBound = true;
+      presenceChannel.on("broadcast", { event: "temp_room_close_vote" }, ({ payload }) => {
+        if (!payload || !window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+
+        if (payload.action === "start" && !activeVoteState) {
+          activeVoteState = { roomId: payload.roomId, hostName: payload.hostName, keepIds: [], closeIds: [] };
+          document.getElementById("zx-vote-title").innerText = `${payload.hostName} requested to close "${payload.roomName}"`;
+          startVoteCountdown(payload.roomId, false);
+        } else if (payload.action === "vote" && activeVoteState) {
+          activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== payload.userId);
+          activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== payload.userId);
+          if (payload.choice === "keep") activeVoteState.keepIds.push(payload.userId);
+          else activeVoteState.closeIds.push(payload.userId);
+          renderVotePopupUI();
+        }
+      });
+    }
+  };
+})();
+// === ZONEX 2.0: PRIVATE SQUAD ROOM INSTANT TYPING INDICATOR ===
+(function() {
+  const trArea = document.getElementById("zx-tr-messages-area");
+  const trEmojiTray = document.getElementById("zx-tr-emoji-tray");
+  const trInput = document.getElementById("zx-tr-msg-input");
+  const trForm = document.getElementById("zx-tr-input-form");
+
+  // 1. Typing Indicator Bar Inject Karna
+  if (trArea && trEmojiTray && !document.getElementById("zx-tr-typing-bar")) {
+    const tBar = document.createElement("div");
+    tBar.id = "zx-tr-typing-bar";
+    tBar.className = "typing-bar";
+    tBar.style.cssText = "min-height: 20px; padding: 3px 14px; font-weight: 700;";
+    trArea.parentNode.insertBefore(tBar, trEmojiTray);
+  }
+
+  let trTypingMap = {};
+  let trClearTimers = {};
+  let lastTrTypingSent = 0;
+
+  function renderTrTypingUI() {
+    const bar = document.getElementById("zx-tr-typing-bar");
+    if (!bar) return;
+    const names = Object.values(trTypingMap);
+    bar.innerText = names.length === 1
+      ? `${names[0]} is typing...`
+      : (names.length > 1 ? `${names.join(", ")} are typing...` : "");
+  }
+
+  // 2. Typing Signal Send Karna (Input par)
+  if (trInput) {
+    trInput.addEventListener("input", () => {
+      if (!window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+      const now = Date.now();
+      if (now - lastTrTypingSent > 900) {
+        lastTrTypingSent = now;
+        presenceChannel.send({
+          type: "broadcast",
+          event: "temp_room_typing",
+          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: true }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // 3. Message Bhejte Hi Typing Stop Signal Bhejna
+  if (trForm) {
+    trForm.addEventListener("submit", () => {
+      lastTrTypingSent = 0;
+      if (window.activeTempRoom && presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "temp_room_typing",
+          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // 4. Realtime Broadcast Listener (Auto-Clear in 1.3s)
+  const _origSetupTrTyping = window.setupPresence;
+  window.setupPresence = function(force) {
+    _origSetupTrTyping(force);
+    if (presenceChannel && !presenceChannel._trTypingBound) {
+      presenceChannel._trTypingBound = true;
+      presenceChannel.on("broadcast", { event: "temp_room_typing" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+
+        clearTimeout(trClearTimers[payload.senderId]);
+        if (payload.isTyping) {
+          trTypingMap[payload.senderId] = payload.senderName;
+          trClearTimers[payload.senderId] = setTimeout(() => {
+            delete trTypingMap[payload.senderId];
+            renderTrTypingUI();
+          }, 1300);
+        } else {
+          delete trTypingMap[payload.senderId];
+        }
+        renderTrTypingUI();
+      });
+    }
+  };
+})();
+// === ZONEX 2.0: PRIVATE SQUAD ROOM INSTANT TYPING INDICATOR (FIXED) ===
+(function() {
+  const trArea = document.getElementById("zx-tr-messages-area");
+  const trEmojiTray = document.getElementById("zx-tr-emoji-tray");
+  const trInput = document.getElementById("zx-tr-msg-input");
+  const trForm = document.getElementById("zx-tr-input-form");
+
+  // 1. Typing Indicator Bar Inject Karna
+  if (trArea && trEmojiTray && !document.getElementById("zx-tr-typing-bar")) {
+    const tBar = document.createElement("div");
+    tBar.id = "zx-tr-typing-bar";
+    tBar.className = "typing-bar";
+    tBar.style.cssText = "min-height: 20px; padding: 3px 14px; font-weight: 700; display: block;";
+    trArea.parentNode.insertBefore(tBar, trEmojiTray);
+  }
+
+  let trTypingMap = {};
+  let trClearTimers = {};
+  let lastTrTypingSent = 0;
+
+  function renderTrTypingUI() {
+    const bar = document.getElementById("zx-tr-typing-bar");
+    if (!bar) return;
+    const names = Object.values(trTypingMap);
+    bar.innerText = names.length === 1
+      ? `${names[0]} is typing...`
+      : (names.length > 1 ? `${names.join(", ")} are typing...` : "");
+  }
+
+  // 2. Typing Signal Send Karna
+  if (trInput) {
+    trInput.addEventListener("input", () => {
+      if (!window.activeTempRoom || !presenceChannel) return;
+      const now = Date.now();
+      if (now - lastTrTypingSent > 800) {
+        lastTrTypingSent = now;
+        presenceChannel.send({
+          type: "broadcast",
+          event: "temp_room_typing",
+          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: true }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // 3. Message Bhejte Hi Typing Stop Signal Bhejna
+  if (trForm) {
+    trForm.addEventListener("submit", () => {
+      lastTrTypingSent = 0;
+      if (window.activeTempRoom && presenceChannel) {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "temp_room_typing",
+          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
+        }).catch(() => {});
+      }
+    });
+  }
+
+  // 4. Active Channel par Broadcast Listener Attach Karne Wala Helper
+  function attachTrTypingListener() {
+    if (presenceChannel && !presenceChannel._trTypingBound) {
+      presenceChannel._trTypingBound = true;
+      presenceChannel.on("broadcast", { event: "temp_room_typing" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+
+        clearTimeout(trClearTimers[payload.senderId]);
+        if (payload.isTyping) {
+          trTypingMap[payload.senderId] = payload.senderName;
+          trClearTimers[payload.senderId] = setTimeout(() => {
+            delete trTypingMap[payload.senderId];
+            renderTrTypingUI();
+          }, 1300);
+        } else {
+          delete trTypingMap[payload.senderId];
+        }
+        renderTrTypingUI();
+      });
+    }
+  }
+
+  // Abhi aur har 1.5s mein channel check karke listener ensure karein
+  attachTrTypingListener();
+  setInterval(attachTrTypingListener, 1500);
+})();
 
 </script>
 
