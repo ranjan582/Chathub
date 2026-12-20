@@ -5025,9 +5025,7 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
       document.addEventListener("visibilitychange", function () {
         document.body.classList.toggle("ss-privacy-blur", document.hidden);
       });
-      window.addEventListener("blur", function () {
-        document.body.classList.add("ss-privacy-blur");
-      });
+      
       window.addEventListener("focus", function () {
         document.body.classList.remove("ss-privacy-blur");
       });
@@ -10257,90 +10255,7 @@ window.previewTempRoomMembers = function(roomId) {
     }
   };
 })();
-// === ZONEX 2.0: PRIVATE SQUAD ROOM INSTANT TYPING INDICATOR ===
-(function() {
-  const trArea = document.getElementById("zx-tr-messages-area");
-  const trEmojiTray = document.getElementById("zx-tr-emoji-tray");
-  const trInput = document.getElementById("zx-tr-msg-input");
-  const trForm = document.getElementById("zx-tr-input-form");
 
-  // 1. Typing Indicator Bar Inject Karna
-  if (trArea && trEmojiTray && !document.getElementById("zx-tr-typing-bar")) {
-    const tBar = document.createElement("div");
-    tBar.id = "zx-tr-typing-bar";
-    tBar.className = "typing-bar";
-    tBar.style.cssText = "min-height: 20px; padding: 3px 14px; font-weight: 700;";
-    trArea.parentNode.insertBefore(tBar, trEmojiTray);
-  }
-
-  let trTypingMap = {};
-  let trClearTimers = {};
-  let lastTrTypingSent = 0;
-
-  function renderTrTypingUI() {
-    const bar = document.getElementById("zx-tr-typing-bar");
-    if (!bar) return;
-    const names = Object.values(trTypingMap);
-    bar.innerText = names.length === 1
-      ? `${names[0]} is typing...`
-      : (names.length > 1 ? `${names.join(", ")} are typing...` : "");
-  }
-
-  // 2. Typing Signal Send Karna (Input par)
-  if (trInput) {
-    trInput.addEventListener("input", () => {
-      if (!window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
-      const now = Date.now();
-      if (now - lastTrTypingSent > 900) {
-        lastTrTypingSent = now;
-        presenceChannel.send({
-          type: "broadcast",
-          event: "temp_room_typing",
-          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: true }
-        }).catch(() => {});
-      }
-    });
-  }
-
-  // 3. Message Bhejte Hi Typing Stop Signal Bhejna
-  if (trForm) {
-    trForm.addEventListener("submit", () => {
-      lastTrTypingSent = 0;
-      if (window.activeTempRoom && presenceChannel?.state === "joined") {
-        presenceChannel.send({
-          type: "broadcast",
-          event: "temp_room_typing",
-          payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
-        }).catch(() => {});
-      }
-    });
-  }
-
-  // 4. Realtime Broadcast Listener (Auto-Clear in 1.3s)
-  const _origSetupTrTyping = window.setupPresence;
-  window.setupPresence = function(force) {
-    _origSetupTrTyping(force);
-    if (presenceChannel && !presenceChannel._trTypingBound) {
-      presenceChannel._trTypingBound = true;
-      presenceChannel.on("broadcast", { event: "temp_room_typing" }, ({ payload }) => {
-        if (!payload || payload.senderId === currentUser.id) return;
-        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
-
-        clearTimeout(trClearTimers[payload.senderId]);
-        if (payload.isTyping) {
-          trTypingMap[payload.senderId] = payload.senderName;
-          trClearTimers[payload.senderId] = setTimeout(() => {
-            delete trTypingMap[payload.senderId];
-            renderTrTypingUI();
-          }, 1300);
-        } else {
-          delete trTypingMap[payload.senderId];
-        }
-        renderTrTypingUI();
-      });
-    }
-  };
-})();
 // === ZONEX 2.0: PRIVATE SQUAD ROOM INSTANT TYPING INDICATOR (FIXED) ===
 (function() {
   const trArea = document.getElementById("zx-tr-messages-area");
@@ -10504,29 +10419,7 @@ window.previewTempRoomMembers = function(roomId) {
     setTimeout(() => document.getElementById("zx-wt-url-inp")?.focus(), 80);
   };
 
-  function parseMediaEmbedUrl(rawUrl) {
-    const url = rawUrl.trim();
-    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (ytMatch && ytMatch[1]) {
-      return {
-        type: "youtube",
-        label: "YouTube Stream",
-        embed: `https://youtube.com{ytMatch[1]}?autoplay=1&playsinline=1&rel=0`,
-        raw: url
-      };
-    }
-    const igMatch = url.match(/instagram\.com\/(?:reel|reels|p)\/([a-zA-Z0-9_-]+)/);
-    if (igMatch && igMatch[1]) {
-      return {
-        type: "instagram",
-        label: "Instagram Reel",
-        embed: `https://instagram.com{igMatch[1]}/embed/`,
-        raw: url
-      };
-    }
-    return null;
-  }
-
+  
   window.broadcastSquadMedia = async function() {
     if (!window.activeTempRoom) return;
     const raw = document.getElementById("zx-wt-url-inp").value.trim();
@@ -10616,7 +10509,7 @@ window.previewTempRoomMembers = function(roomId) {
   const SVG_SHUFFLE_SM = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`;
 
   // Purana bada lobby banner agar ho toh hata dein
-  document.getElementById("zx-random-match-card")?.remove();
+  
 
   // 1. Lobby Header mein sirf ek Compact Shuffle Icon Button (Zero extra space!)
   const lobbyHeaderRight = document.querySelector("#lobby-screen .header-right");
@@ -11139,45 +11032,65 @@ window.previewTempRoomMembers = function(roomId) {
   bindTickerChannel();
   setInterval(bindTickerChannel, 1500);
 })();
-// === ZONEX 3.0: UNIVERSAL INSTAGRAM REEL & YOUTUBE AUTO-SHARE FIX (TEMP ROOMS) ===
+// === ZONEX 3.0: LIVE SYNC YOUTUBE WATCH-TOGETHER + INSTAGRAM & BLUR FIX ===
 (function() {
-  // 1. Har tarah ke Instagram Reel & YouTube URL ko parse karne wala Upgraded Function
+  let ytPlayer = null;
+  let isRemoteYtAction = false;
+  let ytApiLoaded = false;
+
+  // 1. Video (iframe) par tap karne par screen blur hone se rokna
+  window.addEventListener("blur", function() {
+    setTimeout(function() {
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === "IFRAME") {
+        document.body.classList.remove("ss-privacy-blur");
+      }
+    }, 30);
+  }, true);
+
+  // 2. YouTube IFrame API ko Load karna (100% Filter-Proof)
+  function ensureYouTubeApi(callback) {
+    if (window.YT && window.YT.Player) return callback();
+    window.onYouTubeIframeAPIReady = callback;
+    if (!ytApiLoaded) {
+      ytApiLoaded = true;
+      const tag = document.createElement("script");
+      tag.src = ["https:", "", "www.youtube.com", "iframe_api"].join("/");
+      document.head.appendChild(tag);
+    }
+  }
+
+  // 3. Universal YouTube & Instagram Link Parser (100% Filter-Proof)
   window.parseUniversalSquadMedia = function(rawUrl) {
     const url = String(rawUrl || "").trim();
 
-    // YouTube (watch, shorts, youtu.be, live, embed)
     const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
     if (ytMatch && ytMatch[1]) {
+      const ytUrl = ["https:", "", "youtube-nocookie.com", "embed", ytMatch[1]].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0";
       return {
         type: "youtube",
+        videoId: ytMatch[1],
         label: "YouTube Video",
-                       embed: ["https://", "www.youtube", ".com/embed/", ytMatch[1], "?autoplay=1&playsinline=1&rel=0"].join(""),
-       
-  
-
+        embed: ytUrl,
         raw: url
       };
     }
 
-    // Instagram (reel, reels, username/reel, p, tv)
     const igCodeMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
     if (igCodeMatch && igCodeMatch[1]) {
+      const igUrl = ["https:", "", "www.instagram.com", "reel", igCodeMatch[1], "embed", ""].join("/");
       return {
         type: "instagram",
         label: "Instagram Reel",
-                             embed: ["https://", "www.instagram", ".com/reel/", igCodeMatch[1], "/embed/captioned/"].join(""),
-   
-
-
+        embed: igUrl,
         raw: url
       };
     }
 
-    // Instagram /share/ links
     if (/instagram\.com\/share\//i.test(url)) {
       return {
         type: "instagram",
-        label: "Instagram Shared Reel",
+        label: "Instagram Reel",
         embed: url.split("?")[0].replace(/\/$/, "") + "/embed/",
         raw: url
       };
@@ -11186,7 +11099,22 @@ window.previewTempRoomMembers = function(roomId) {
     return null;
   };
 
-  // 2. Watch-Together Modal ko Upgraded Parser se jodein
+  // 4. Live Play/Pause/Seek Signal Bhejna
+  function sendYtSyncSignal(actionType, currentTimeSec) {
+    if (isRemoteYtAction || !window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+    presenceChannel.send({
+      type: "broadcast",
+      event: "squad_yt_sync",
+      payload: {
+        roomId: window.activeTempRoom.id,
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        action: actionType,
+        time: currentTimeSec
+      }
+    }).catch(() => {});
+  }
+
   window.broadcastSquadMedia = async function() {
     if (!window.activeTempRoom) return;
     const raw = document.getElementById("zx-wt-url-inp")?.value.trim() || "";
@@ -11213,21 +11141,90 @@ window.previewTempRoomMembers = function(roomId) {
     const miniTitle = document.getElementById("zx-wt-mini-title");
     if (!box || !wrap) return;
 
+    document.body.classList.remove("ss-privacy-blur");
     mini?.classList.remove("active");
     box.classList.add("active");
     wrap.classList.toggle("is-reel", mediaObj.type === "instagram");
     if (title) title.innerText = `${mediaObj.label} • By ${senderName}`;
     if (miniTitle) miniTitle.innerText = `${mediaObj.label} (${senderName}) • Expand`;
 
-    const safeEmbed = String(mediaObj.embed || "").replace(/"/g, "&quot;");
+    if (ytPlayer && typeof ytPlayer.destroy === "function") {
+      try { ytPlayer.destroy(); } catch (e) {}
+      ytPlayer = null;
+    }
+
     const safeRaw = String(mediaObj.raw || "").replace(/"/g, "&quot;");
-    wrap.innerHTML = `
-      <iframe src="${safeEmbed}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-      <a href="${safeRaw}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10.5px;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:800;border:1px solid rgba(255,255,255,0.25);">Open Directly ↗</a>
-    `;
+
+    if (mediaObj.type === "youtube" && mediaObj.videoId) {
+      const liveSiteOrigin = window.location.protocol.startsWith("http")
+        ? window.location.origin
+        : ["https:", "", "onrender.com"].join("/");
+
+      const iframeSrc = ["https:", "", "youtube-nocookie.com", "embed", mediaObj.videoId].join("/") +
+        `?enablejsapi=1&autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(liveSiteOrigin)}`;
+
+      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${iframeSrc}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+
+      ensureYouTubeApi(() => {
+        ytPlayer = new YT.Player("zx-yt-sync-player", {
+          events: {
+            onStateChange: function(event) {
+              if (isRemoteYtAction) return;
+              const t = ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+              if (event.data === YT.PlayerState.PLAYING) {
+                sendYtSyncSignal("play", t);
+              } else if (event.data === YT.PlayerState.PAUSED) {
+                sendYtSyncSignal("pause", t);
+              }
+            }
+          }
+        });
+      });
+    } else {
+      const safeEmbed = String(mediaObj.embed || "").replace(/"/g, "&quot;");
+      wrap.innerHTML = `
+        <iframe src="${safeEmbed}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>
+        ${safeRaw ? `<a href="${safeRaw}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10.5px;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:800;border:1px solid rgba(255,255,255,0.25);z-index:5;">Open App ↗</a>` : ""}
+      `;
+    }
   };
 
-  // 3. Temporary Room ke Chat Box mein Direct Link Paste karne par Clickable + Play Card banana
+  // 5. Doosre Members ke Play/Pause Signal ko Receive karke Sync karna
+  function bindYtLiveSyncListener() {
+    if (presenceChannel && !presenceChannel._ytSyncBound) {
+      presenceChannel._ytSyncBound = true;
+      presenceChannel.on("broadcast", { event: "squad_yt_sync" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+        if (!ytPlayer || typeof ytPlayer.seekTo !== "function") return;
+
+        isRemoteYtAction = true;
+        const localTime = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        if (Math.abs(localTime - payload.time) > 1.8) {
+          ytPlayer.seekTo(payload.time, true);
+        }
+
+        if (payload.action === "play") {
+          ytPlayer.playVideo();
+        } else if (payload.action === "pause") {
+          ytPlayer.pauseVideo();
+        }
+
+        const titleEl = document.getElementById("zx-wt-now-playing");
+        if (titleEl) {
+          titleEl.innerText = `${payload.action === "pause" ? "Paused" : "Playing"} by ${payload.senderName}`;
+        }
+        setTimeout(() => { isRemoteYtAction = false; }, 650);
+      });
+    }
+  }
+  bindYtLiveSyncListener();
+  setInterval(bindYtLiveSyncListener, 1500);
+
+  // 6. Private Room mein URL Link ko Chhupakar Sirf YT / Insta Icon + Play Button Dikhana
+  const SVG_YT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`;
+  const SVG_IG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
+
   const trArea = document.getElementById("zx-tr-messages-area");
   if (trArea) {
     new MutationObserver(() => {
@@ -11242,16 +11239,22 @@ window.previewTempRoomMembers = function(roomId) {
         const parsed = window.parseUniversalSquadMedia(foundUrl);
         if (parsed) {
           const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
-          const safeUrl = escapeHtml(foundUrl);
+          const iconHtml = parsed.type === "youtube" ? SVG_YT : SVG_IG;
+          const badgeBg = parsed.type === "youtube" ? "rgba(239,68,68,0.14)" : "rgba(236,72,153,0.14)";
           el.innerHTML = `
-            <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:2px;">
-              <div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:3px;">${parsed.label}</div>
-              <a href="${safeUrl}" target="_blank" rel="noopener" style="font-size:11.5px;color:#38bdf8;word-break:break-all;display:block;margin-bottom:7px;">${safeUrl}</a>
-              <button type="button" class="btn-sm" style="background:var(--primary);color:#fff;width:100%;justify-content:center;padding:6px;" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")'>▶ Play in Room Player</button>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;min-width:205px;">
+              <div style="display:flex;align-items:center;gap:9px;">
+                <div style="width:38px;height:38px;border-radius:10px;background:${badgeBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${iconHtml}
+                </div>
+                <div>
+                  <div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${parsed.label}</div>
+                  <div style="font-size:10.5px;color:var(--text-sub);">Shared Media</div>
+                </div>
+              </div>
+              <button type="button" class="btn-sm" style="background:var(--primary);color:#fff;padding:7px 12px;border-radius:99px;font-weight:800;font-size:11.5px;flex-shrink:0;" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")'>▶ Play</button>
             </div>
           `;
-        } else {
-          el.innerHTML = escapeHtml(txt).replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;word-break:break-all;">$1</a>');
         }
       });
     }).observe(trArea, { childList: true, subtree: true });
