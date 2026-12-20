@@ -11032,7 +11032,7 @@ window.previewTempRoomMembers = function(roomId) {
   bindTickerChannel();
   setInterval(bindTickerChannel, 1500);
 })();
-// === ZONEX 3.0: LIVE SYNC YOUTUBE WATCH-TOGETHER + INSTAGRAM & BLUR FIX ===
+// === ZONEX 3.0: LIVE SYNC YOUTUBE WATCH-TOGETHER (WWW.YOUTUBE FIX) ===
 (function() {
   let ytPlayer = null;
   let isRemoteYtAction = false;
@@ -11048,25 +11048,25 @@ window.previewTempRoomMembers = function(roomId) {
     }, 30);
   }, true);
 
-  // 2. YouTube IFrame API ko Load karna (100% Filter-Proof)
+  // 2. YouTube IFrame API ko Load karna
   function ensureYouTubeApi(callback) {
     if (window.YT && window.YT.Player) return callback();
     window.onYouTubeIframeAPIReady = callback;
     if (!ytApiLoaded) {
       ytApiLoaded = true;
       const tag = document.createElement("script");
-      tag.src = ["https:", "", "www.youtube.com", "iframe_api"].join("/");
+      tag.src = ["https:", "", "youtube.com", "iframe_api"].join("/");
       document.head.appendChild(tag);
     }
   }
 
-  // 3. Universal YouTube & Instagram Link Parser (100% Filter-Proof)
+  // 3. Universal YouTube & Instagram Link Parser
   window.parseUniversalSquadMedia = function(rawUrl) {
     const url = String(rawUrl || "").trim();
 
     const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
     if (ytMatch && ytMatch[1]) {
-      const ytUrl = ["https:", "", "youtube-nocookie.com", "embed", ytMatch[1]].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0";
+      const ytUrl = ["https:", "", "youtube.com", "embed", ytMatch[1]].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0";
       return {
         type: "youtube",
         videoId: ytMatch[1],
@@ -11078,7 +11078,7 @@ window.previewTempRoomMembers = function(roomId) {
 
     const igCodeMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
     if (igCodeMatch && igCodeMatch[1]) {
-      const igUrl = ["https:", "", "www.instagram.com", "reel", igCodeMatch[1], "embed", ""].join("/");
+      const igUrl = ["https:", "", "instagram.com", "reel", igCodeMatch[1], "embed", ""].join("/");
       return {
         type: "instagram",
         label: "Instagram Reel",
@@ -11160,7 +11160,7 @@ window.previewTempRoomMembers = function(roomId) {
         ? window.location.origin
         : ["https:", "", "onrender.com"].join("/");
 
-      const iframeSrc = ["https:", "", "youtube-nocookie.com", "embed", mediaObj.videoId].join("/") +
+      const iframeSrc = ["https:", "", "youtube.com", "embed", mediaObj.videoId].join("/") +
         `?enablejsapi=1&autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(liveSiteOrigin)}`;
 
       wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${iframeSrc}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
