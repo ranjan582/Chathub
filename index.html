@@ -1866,6 +1866,389 @@ body.ui-obsidian .zx-trust-tile svg { color: #e2c799; }
   animation: msgPopIn 0.2s ease-out;
 }
 .zx-mini-vote-pill.active { display: inline-flex; }
+/* === ZONEX 3.0: DESKTOP & MOBILE UNIVERSAL RESPONSIVE + WATCH-TOGETHER CSS === */
+.zx-wt-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  display: none;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+  z-index: 30;
+}
+.zx-wt-bar.active { display: flex; }
+.zx-wt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.zx-wt-frame-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 210px;
+}
+.zx-wt-frame-wrap.is-reel {
+  aspect-ratio: 9 / 12;
+  max-height: 270px;
+  max-width: 240px;
+  margin: 0 auto;
+}
+.zx-wt-frame-wrap iframe { width: 100%; height: 100%; border: none; }
+
+.zx-wt-mini-pill {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(15, 118, 110, 0.14);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.zx-wt-mini-pill.active { display: flex; }
+
+/* === DESKTOP & LAPTOP OPTIMIZATION (768px+) === */
+@media (min-width: 768px) {
+  .room-cat-tabs, .zx-temp-hub-section {
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+  .zx-temp-rooms-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    overflow-x: visible;
+  }
+  .zx-temp-card { max-width: none; min-width: 0; }
+
+  /* Temporary Squad Room & Full-Screen DM Desktop Centered Layout */
+  #zx-temp-chat-modal .messages-area,
+  #private-chat-modal .dm-chat-sheet.fullscreen .messages-area {
+    padding: 18px 18% !important;
+  }
+  #zx-temp-chat-modal .chat-input-area,
+  #zx-temp-chat-modal .reply-preview-bar,
+  #zx-temp-chat-modal .typing-bar,
+  #zx-temp-chat-modal .quick-emoji-tray,
+  #zx-temp-chat-modal .gif-tray,
+  #zx-temp-chat-modal #zx-tr-voice-bar,
+  #private-chat-modal .dm-chat-sheet.fullscreen .chat-input-area {
+    padding-left: 18% !important;
+    padding-right: 18% !important;
+  }
+
+  /* Watch-Together Desktop Theater Size */
+  .zx-wt-bar { padding: 10px 18%; }
+  .zx-wt-frame-wrap { max-width: 540px; max-height: 300px; margin: 0 auto; }
+  .zx-wt-frame-wrap.is-reel { max-width: 290px; max-height: 360px; }
+
+  /* Desktop Mouse Hover Reply Button Polish */
+  .msg-row .mini-reply-btn { opacity: 0.55; transition: opacity 0.15s ease, transform 0.15s ease; }
+  .msg-row:hover .mini-reply-btn { opacity: 1; transform: scale(1.08); }
+
+  /* Login & Modals Desktop Balance */
+  .zx-login-wrap { max-width: 440px; padding-top: 28px; }
+  .zx-vote-card { max-width: 410px; }
+}
+/* === ZONEX 3.0: INSTANT RANDOM MATCH (MOBILE & DESKTOP MODERN VECTOR UI) === */
+.zx-match-banner {
+  margin: 8px 12px 2px 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(249, 115, 22, 0.14));
+  border: 1.5px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+.zx-match-banner:hover { box-shadow: 0 6px 18px rgba(15, 118, 110, 0.18); }
+.zx-match-banner:active { transform: scale(0.985); }
+
+.zx-match-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.zx-radar-ring-wrap {
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 14px auto;
+  border-radius: 50%;
+  background: rgba(15, 118, 110, 0.14);
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.zx-radar-ring-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: zxRadarPulse 1.3s infinite ease-out;
+}
+
+.zx-next-match-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .zx-match-banner {
+    max-width: 1100px;
+    margin: 10px auto 4px auto;
+    width: calc(100% - 24px);
+  }
+}
+/* === SLEEK 2D VECTOR RANDOM MATCH CARD (HOME PAGE) === */
+.zx-home-vector-match {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: 0 8px 24px rgba(15, 118, 110, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.zx-home-vector-match:hover {
+  border-color: var(--primary);
+  box-shadow: 0 10px 28px rgba(15, 118, 110, 0.16);
+  transform: translateY(-1px);
+}
+.zx-home-vector-match:active { transform: scale(0.985); }
+
+.zx-2d-duo-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.14), rgba(56, 189, 248, 0.16));
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+body.dark-mode .zx-2d-duo-badge {
+  color: #2dd4bf;
+  border-color: rgba(45, 212, 191, 0.3);
+}
+.zx-2d-arrow-pill {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.zx-home-vector-match:hover .zx-2d-arrow-pill {
+  background: var(--primary);
+  color: #ffffff;
+}
+/* === ZONEX 3.0: DEDICATED HANDSHAKE ARENA CSS === */
+.zx-hs-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1400;
+  justify-content: center;
+  align-items: center;
+  padding: 14px;
+}
+.zx-hs-overlay.active { display: flex; }
+
+.zx-hs-box {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  animation: msgPopIn 0.22s ease-out;
+}
+.zx-hs-box.in-chat {
+  max-width: 540px;
+  height: 82dvh;
+  max-height: 700px;
+}
+@media (max-width: 600px) {
+  .zx-hs-overlay { padding: 0; }
+  .zx-hs-box.in-chat {
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.zx-gender-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 8px 0 18px 0;
+}
+.zx-g-pill {
+  padding: 11px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: 0.16s;
+}
+.zx-g-pill.active {
+  border-color: var(--primary);
+  background: rgba(15, 118, 110, 0.15);
+  color: var(--primary);
+}
+body.dark-mode .zx-g-pill.active {
+  border-color: #2dd4bf;
+  color: #2dd4bf;
+}
+
+.zx-hs-duo-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 10px 0 16px 0;
+}
+.zx-hs-avatar-node {
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  background: var(--surface-alt);
+  border: 2px solid var(--primary);
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zx-hs-pulse-line {
+  width: 46px;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  animation: zxLineGlow 1.1s infinite alternate;
+}
+@keyframes zxLineGlow { from { opacity: 0.35; transform: scaleX(0.85); } to { opacity: 1; transform: scaleX(1.1); } }
+/* === ZONEX 3.0: ANONYMOUS SECRET CONFESSION CARD === */
+.zx-secret-card {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(236, 72, 153, 0.14));
+  border: 1.5px solid rgba(139, 92, 246, 0.45);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-top: 2px;
+  min-width: 210px;
+}
+.zx-secret-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.16);
+  padding: 2px 8px;
+  border-radius: 99px;
+  margin-bottom: 6px;
+}
+body.dark-mode .zx-secret-badge {
+  color: #c4b5fd;
+}
+/* === ZONEX 3.0: ADMIN LIVE ANNOUNCEMENT TICKER === */
+.zx-live-ticker {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(249, 115, 22, 0.16));
+  border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+  color: var(--text-main);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 35;
+}
+.zx-live-ticker.active { display: flex; }
+.zx-ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f59e0b;
+  color: #0f172a;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.zx-ticker-scroll {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
     </style>
   </head>
@@ -9904,6 +10287,718 @@ window.previewTempRoomMembers = function(roomId) {
   // Abhi aur har 1.5s mein channel check karke listener ensure karein
   attachTrTypingListener();
   setInterval(attachTrTypingListener, 1500);
+})();
+// === ZONEX 3.0: SQUAD WATCH-TOGETHER (YOUTUBE + INSTAGRAM REELS — MOBILE & DESKTOP) ===
+(function() {
+  const SVG_PLAY_MEDIA = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+
+  // 1. Temporary Room ke '+' menu mein 'Watch YT / Reel' option jodna
+  const trPlusMenu = document.getElementById("zx-tr-plus-menu");
+  if (trPlusMenu && !document.getElementById("zx-wt-menu-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "zx-wt-menu-btn";
+    btn.type = "button";
+    btn.className = "plus-menu-item";
+    btn.innerHTML = `${SVG_PLAY_MEDIA}<span>Watch YT / Reel</span>`;
+    btn.onclick = () => {
+      closePlusMenus();
+      openWatchTogetherModal();
+    };
+    trPlusMenu.insertBefore(btn, trPlusMenu.firstChild);
+  }
+
+  // 2. Temporary Room ke andar Player Container Inject Karna
+  const trMsgArea = document.getElementById("zx-tr-messages-area");
+  if (trMsgArea && !document.getElementById("zx-wt-player-box")) {
+    const playerHtml = document.createElement("div");
+    playerHtml.innerHTML = `
+      <div class="zx-wt-mini-pill" id="zx-wt-mini-pill" onclick="expandWatchTogetherPlayer()">
+        <span style="display:flex;align-items:center;gap:6px;">${SVG_PLAY_MEDIA} <span id="zx-wt-mini-title">Playing Media • Click to Expand</span></span>
+        <button type="button" onclick="event.stopPropagation(); closeWatchTogetherForMe()" style="background:none;border:none;color:#ef4444;font-weight:900;cursor:pointer;">✕</button>
+      </div>
+      <div class="zx-wt-bar" id="zx-wt-player-box">
+        <div class="zx-wt-head">
+          <span style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${SVG_PLAY_MEDIA} <span id="zx-wt-now-playing">Shared by User</span>
+          </span>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="btn-sm" style="background:var(--surface-alt);color:var(--text-main);padding:3px 8px;" onclick="openWatchTogetherModal()">Change</button>
+            <button type="button" class="btn-sm" style="background:var(--surface-alt);color:var(--text-main);padding:3px 8px;" onclick="minimizeWatchTogetherPlayer()">Minimize</button>
+            <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.18);color:#ef4444;padding:3px 8px;font-weight:800;" onclick="closeWatchTogetherForMe()" title="Close on my screen">✕</button>
+          </div>
+        </div>
+        <div class="zx-wt-frame-wrap" id="zx-wt-frame-wrap"></div>
+      </div>
+    `;
+    trMsgArea.parentNode.insertBefore(playerHtml, trMsgArea);
+  }
+
+  // 3. Link Paste Popup Modal
+  if (!document.getElementById("zx-wt-link-modal")) {
+    const m = document.createElement("div");
+    m.id = "zx-wt-link-modal";
+    m.className = "modal-overlay center-modal";
+    m.style.zIndex = "1320";
+    m.onclick = (e) => { if (e.target.id === "zx-wt-link-modal") closeModal("zx-wt-link-modal"); };
+    m.innerHTML = `
+      <div class="warning-card" style="max-width:390px; padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:15.5px; color:var(--primary); display:flex; align-items:center; gap:6px;">${SVG_PLAY_MEDIA} Watch Together (YT / Reel)</h3>
+          <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-wt-link-modal')">✕</button>
+        </div>
+        <p style="font-size:12px; color:var(--text-sub); margin-bottom:10px; line-height:1.45;">
+          Paste any <b>YouTube</b> video/song link or <b>Instagram Reel</b> link. Anyone in the squad can minimize or close it on their own screen.
+        </p>
+        <input type="url" id="zx-wt-url-inp" placeholder="https://youtu.be... or https://instagram.com..." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); font-size:13px; margin-bottom:12px;" />
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:36%; margin-top:0;" onclick="closeModal('zx-wt-link-modal')">Cancel</button>
+          <button type="button" class="btn-primary" style="width:64%; margin-top:0;" onclick="broadcastSquadMedia()">Play for Squad</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+
+  window.openWatchTogetherModal = function() {
+    document.getElementById("zx-wt-url-inp").value = "";
+    document.getElementById("zx-wt-link-modal").classList.add("active");
+    setTimeout(() => document.getElementById("zx-wt-url-inp")?.focus(), 80);
+  };
+
+  function parseMediaEmbedUrl(rawUrl) {
+    const url = rawUrl.trim();
+    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (ytMatch && ytMatch[1]) {
+      return {
+        type: "youtube",
+        label: "YouTube Stream",
+        embed: `https://youtube.com{ytMatch[1]}?autoplay=1&playsinline=1&rel=0`,
+        raw: url
+      };
+    }
+    const igMatch = url.match(/instagram\.com\/(?:reel|reels|p)\/([a-zA-Z0-9_-]+)/);
+    if (igMatch && igMatch[1]) {
+      return {
+        type: "instagram",
+        label: "Instagram Reel",
+        embed: `https://instagram.com{igMatch[1]}/embed/`,
+        raw: url
+      };
+    }
+    return null;
+  }
+
+  window.broadcastSquadMedia = async function() {
+    if (!window.activeTempRoom) return;
+    const raw = document.getElementById("zx-wt-url-inp").value.trim();
+    const parsed = parseMediaEmbedUrl(raw);
+    if (!parsed) return alert("Please paste a valid YouTube or Instagram Reel link!");
+
+    closeModal("zx-wt-link-modal");
+    startLocalMediaPlayer(parsed, currentUser.name);
+
+    if (presenceChannel) {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "squad_watch_together",
+        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, media: parsed }
+      }).catch(() => {});
+    }
+
+    if (supabaseClient) {
+      await supabaseClient.from("temp_room_messages").insert([{
+        room_id: window.activeTempRoom.id, sender_id: "system", sender_name: "System",
+        content: `~ ${currentUser.name} started playing a ${parsed.label} ~`
+      }]);
+    }
+  };
+
+  function startLocalMediaPlayer(mediaObj, senderName) {
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    const title = document.getElementById("zx-wt-now-playing");
+    const miniTitle = document.getElementById("zx-wt-mini-title");
+    if (!box || !wrap) return;
+
+    mini?.classList.remove("active");
+    box.classList.add("active");
+    wrap.classList.toggle("is-reel", mediaObj.type === "instagram");
+    if (title) title.innerText = `${mediaObj.label} • By ${senderName}`;
+    if (miniTitle) miniTitle.innerText = `${mediaObj.label} (${senderName}) • Click to Expand`;
+
+    const safeEmbed = String(mediaObj.embed || "").replace(/"/g, "&quot;");
+    const safeRaw = String(mediaObj.raw || "").replace(/"/g, "&quot;");
+    wrap.innerHTML = `
+      <iframe src="${safeEmbed}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      ${mediaObj.type === "instagram" ? `<a href="${safeRaw}" target="_blank" rel="noopener" style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.75);color:#fff;font-size:10px;padding:3px 8px;border-radius:6px;text-decoration:none;font-weight:700;">Open App ↗</a>` : ""}
+    `;
+  }
+
+  window.minimizeWatchTogetherPlayer = function() {
+    document.getElementById("zx-wt-player-box")?.classList.remove("active");
+    document.getElementById("zx-wt-mini-pill")?.classList.add("active");
+  };
+
+  window.expandWatchTogetherPlayer = function() {
+    document.getElementById("zx-wt-mini-pill")?.classList.remove("active");
+    document.getElementById("zx-wt-player-box")?.classList.add("active");
+  };
+
+  window.closeWatchTogetherForMe = function() {
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    if (wrap) wrap.innerHTML = "";
+    document.getElementById("zx-wt-player-box")?.classList.remove("active");
+    document.getElementById("zx-wt-mini-pill")?.classList.remove("active");
+  };
+
+  const _origCloseTr = window.closeTempRoomChat;
+  window.closeTempRoomChat = function() {
+    closeWatchTogetherForMe();
+    if (typeof _origCloseTr === "function") _origCloseTr();
+  };
+
+  function bindWatchTogetherListener() {
+    if (presenceChannel && !presenceChannel._wtBound) {
+      presenceChannel._wtBound = true;
+      presenceChannel.on("broadcast", { event: "squad_watch_together" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+        startLocalMediaPlayer(payload.media, payload.senderName);
+      });
+    }
+  }
+  bindWatchTogetherListener();
+  setInterval(bindWatchTogetherListener, 1500);
+})();
+
+// === ZONEX 3.0: CLEAN RANDOM MATCH PLACEMENT (HOME PAGE + COMPACT LOBBY HEADER) ===
+(function() {
+  const SVG_SHUFFLE_SM = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`;
+
+  // Purana bada lobby banner agar ho toh hata dein
+  document.getElementById("zx-random-match-card")?.remove();
+
+  // 1. Lobby Header mein sirf ek Compact Shuffle Icon Button (Zero extra space!)
+  const lobbyHeaderRight = document.querySelector("#lobby-screen .header-right");
+  if (lobbyHeaderRight && !document.getElementById("zx-lobby-header-match-btn")) {
+    const hBtn = document.createElement("button");
+    hBtn.id = "zx-lobby-header-match-btn";
+    hBtn.type = "button";
+    hBtn.className = "icon-btn";
+    hBtn.title = "Instant Random Match";
+    hBtn.innerHTML = SVG_SHUFFLE_SM;
+    hBtn.onclick = () => startRandomUserMatch();
+    lobbyHeaderRight.insertBefore(hBtn, lobbyHeaderRight.firstChild);
+  }
+
+ 
+
+  // Agar user Home Page ke Random Match button se aaya hai toh login hote hi auto-match chalayein
+  const _origShowScreenMatch = window.showScreen;
+  window.showScreen = function(id) {
+    _origShowScreenMatch(id);
+    if (id === "lobby-screen" && window._autoStartRandomMatchAfterLogin) {
+      window._autoStartRandomMatchAfterLogin = false;
+      setTimeout(() => startRandomUserMatch(), 900);
+    }
+  };
+})();
+// === HOME PAGE SLEEK 2D VECTOR RANDOM MATCH CARD ===
+(function() {
+  document.getElementById("zx-home-random-match-btn")?.remove();
+  const homeHero = document.querySelector("#home-screen .clean-hero");
+  if (!homeHero || document.getElementById("zx-home-vector-match")) return;
+
+  const SVG_2D_CONNECT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><line x1="8.7" y1="10.7" x2="15.3" y2="7.3"/><line x1="8.7" y1="13.3" x2="15.3" y2="16.7"/></svg>`;
+  const SVG_ARROW_RIGHT = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+
+  const card = document.createElement("div");
+  card.id = "zx-home-vector-match";
+  card.className = "zx-home-vector-match";
+  card.onclick = () => {
+    window._autoStartRandomMatchAfterLogin = true;
+    showScreen("login-screen");
+  };
+  card.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+      <div class="zx-2d-duo-badge">${SVG_2D_CONNECT}</div>
+      <div style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:13.5px;font-weight:800;color:var(--text-main);">1-on-1 Random Match</span>
+          <span style="font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,0.14);color:#10b981;">INSTANT</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pair privately with an active member in 1 tap</div>
+      </div>
+    </div>
+    <div class="zx-2d-arrow-pill">${SVG_ARROW_RIGHT}</div>
+  `;
+
+  const enterBtn = homeHero.querySelector(".clean-enter-btn");
+  if (enterBtn && enterBtn.nextSibling) {
+    homeHero.insertBefore(card, enterBtn.nextSibling);
+  } else {
+    homeHero.appendChild(card);
+  }
+})();
+// === ZONEX 3.0: DEDICATED HANDSHAKE ARENA (GENDER DISPLAY ONLY • NO FILTER) ===
+(function() {
+  const SVG_MALE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="10" cy="14" r="5"/><line x1="19" y1="5" x2="13.6" y2="10.4"/><polyline points="15 5 19 5 19 9"/></svg>`;
+  const SVG_FEMALE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="9" r="5"/><line x1="12" y1="14" x2="12" y2="21"/><line x1="9" y1="18" x2="15" y2="18"/></svg>`;
+  const SVG_SPARK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+  const SVG_NEXT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`;
+
+  let myHsGender = localStorage.getItem("zx_hs_gender") || "male";
+  let hsSessionId = "", hsPartner = null, hsScanTimer = null, hsTypingTimer = null;
+  let hsSeekers = {}, recentHsIds = new Set();
+
+  if (!document.getElementById("zx-handshake-modal")) {
+    const m = document.createElement("div");
+    m.id = "zx-handshake-modal";
+    m.className = "zx-hs-overlay";
+    m.innerHTML = `<div class="zx-hs-box" id="zx-hs-box"></div>`;
+    document.body.appendChild(m);
+  }
+
+  window.startRandomUserMatch = function() {
+    if (!currentUser || !currentUser.name) return;
+    endHandshakeSession(false);
+    renderHandshakeSetupStep();
+    document.getElementById("zx-handshake-modal").classList.add("active");
+  };
+
+  window.selectHsGender = function(g) {
+    myHsGender = g;
+    localStorage.setItem("zx_hs_gender", g);
+    renderHandshakeSetupStep();
+  };
+
+  // Step A: Quick Gender Tag Selection (No Filtering)
+  function renderHandshakeSetupStep() {
+    const box = document.getElementById("zx-hs-box");
+    if (!box) return;
+    box.classList.remove("in-chat");
+    box.innerHTML = `
+      <div style="padding:22px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:16px;color:var(--primary);">
+            ${SVG_SPARK} <span>Live Handshake</span>
+          </div>
+          <button type="button" class="btn-sm" style="background:var(--surface-alt);color:var(--text-main);" onclick="closeHandshakeModal()">✕</button>
+        </div>
+
+        <label style="font-size:11.5px;font-weight:800;color:var(--text-sub);text-transform:uppercase;">Select Your Gender Badge</label>
+        <div class="zx-gender-grid">
+          <button type="button" class="zx-g-pill ${myHsGender === 'male' ? 'active' : ''}" onclick="selectHsGender('male')">${SVG_MALE} <span>Male</span></button>
+          <button type="button" class="zx-g-pill ${myHsGender === 'female' ? 'active' : ''}" onclick="selectHsGender('female')">${SVG_FEMALE} <span>Female</span></button>
+        </div>
+
+        <button type="button" class="btn-primary" style="margin-top:2px;padding:13px;" onclick="beginHandshakeRadar()">Start Live Handshake →</button>
+      </div>
+    `;
+  }
+
+  // Step B: Live Radar Searching Screen (Matches with ANY active seeker)
+  window.beginHandshakeRadar = function() {
+    clearInterval(hsScanTimer);
+    hsPartner = null;
+    hsSessionId = "hs_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    let secLeft = 20;
+
+    const box = document.getElementById("zx-hs-box");
+    box.classList.remove("in-chat");
+    box.innerHTML = `
+      <div style="padding:24px 20px;text-align:center;">
+        <div class="zx-hs-duo-stage">
+          <div class="zx-hs-avatar-node">${currentUser.avatar || "😎"}</div>
+          <div class="zx-hs-pulse-line"></div>
+          <div class="zx-hs-avatar-node" style="border-style:dashed;color:var(--primary);">${SVG_SPARK}</div>
+        </div>
+        <h3 style="font-size:16.5px;color:var(--text-main);margin-bottom:4px;" id="zx-hs-radar-title">Finding Live Handshake (${secLeft}s)...</h3>
+        <p style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">Connecting you with an active seeker in a separate arena</p>
+        <button type="button" class="btn-primary" style="background:var(--surface-alt);color:var(--text-main);border:1px solid var(--border);margin-top:0;" onclick="closeHandshakeModal()">Cancel</button>
+      </div>
+    `;
+
+    sendHsSeekSignal(true);
+
+    hsScanTimer = setInterval(() => {
+      secLeft -= 1;
+      const tEl = document.getElementById("zx-hs-radar-title");
+      if (tEl) tEl.innerText = `Finding Live Handshake (${Math.max(0, secLeft)}s)...`;
+      sendHsSeekSignal(true);
+
+      if (secLeft <= 18 && tryMatchWithSeeker()) return;
+
+      if (secLeft <= 0) {
+        clearInterval(hsScanTimer);
+        sendHsSeekSignal(false);
+        box.innerHTML = `
+          <div style="padding:24px 20px;text-align:center;">
+            <h3 style="font-size:16px;margin-bottom:6px;">No Seeker Found Right Now</h3>
+            <p style="font-size:12px;color:var(--text-sub);margin-bottom:16px;">Nobody else is searching at this moment. Try again in a few seconds!</p>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-primary" style="background:var(--surface-alt);color:var(--text-main);border:1px solid var(--border);width:40%;margin-top:0;" onclick="closeHandshakeModal()">Close</button>
+              <button type="button" class="btn-primary" style="width:60%;margin-top:0;" onclick="beginHandshakeRadar()">Try Again</button>
+            </div>
+          </div>
+        `;
+      }
+    }, 1000);
+  };
+
+  function sendHsSeekSignal(isSeeking) {
+    if (presenceChannel?.state === "joined" && currentUser?.id) {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "zx_hs_seek",
+        payload: {
+          userId: currentUser.id, userName: currentUser.name, avatar: currentUser.avatar || "😎",
+          gender: myHsGender, sessionId: hsSessionId, isSeeking, t: Date.now()
+        }
+      }).catch(() => {});
+    }
+  }
+
+  function tryMatchWithSeeker() {
+    const now = Date.now();
+    const blocked = new Set(blockedDmUserIds || []);
+    const candidates = Object.values(hsSeekers).filter(s =>
+      s.userId && s.userId !== currentUser.id && !blocked.has(s.userId) && (now - s.t < 21000)
+    );
+    if (candidates.length === 0) return false;
+
+    let pool = candidates.filter(c => !recentHsIds.has(c.userId));
+    if (pool.length === 0) { recentHsIds.clear(); pool = candidates; }
+
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    recentHsIds.add(picked.userId);
+    clearInterval(hsScanTimer);
+    sendHsSeekSignal(false);
+
+    const sharedRoomKey = [currentUser.id, picked.userId].sort().join("_hs_");
+    hsPartner = { id: picked.userId, name: picked.userName, avatar: picked.avatar, gender: picked.gender, roomKey: sharedRoomKey };
+
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "zx_hs_connect",
+        payload: {
+          targetId: picked.userId, senderId: currentUser.id, senderName: currentUser.name,
+          senderAvatar: currentUser.avatar || "😎", senderGender: myHsGender, roomKey: sharedRoomKey
+        }
+      }).catch(() => {});
+    }
+
+    openDedicatedHandshakeChat();
+    return true;
+  }
+
+  // Step C: Dedicated Handshake Live Chat Room (Separate from DMs)
+  function openDedicatedHandshakeChat() {
+    if (!hsPartner) return;
+    const box = document.getElementById("zx-hs-box");
+    box.classList.add("in-chat");
+    const gLabel = hsPartner.gender === "female" ? "Female" : "Male";
+
+    box.innerHTML = `
+      <div class="header" style="padding:10px 12px;">
+        <div class="header-left" style="gap:9px;min-width:0;flex:1;">
+          <span style="font-size:24px;">${hsPartner.avatar}</span>
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:6px;">
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(hsPartner.name)}</span>
+              <span style="font-size:10px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,0.22);">${gLabel}</span>
+            </div>
+            <div style="font-size:11px;opacity:0.9;" id="zx-hs-typing-lbl">Handshake Connected • Live</div>
+          </div>
+        </div>
+        <div class="header-right" style="gap:6px;">
+          <button type="button" class="btn-sm" style="background:rgba(255,255,255,0.2);font-weight:700;" onclick="moveHandshakeToDm()" title="Save to DM">DM</button>
+          <button type="button" class="btn-sm" style="background:var(--accent);color:#fff;font-weight:800;display:inline-flex;align-items:center;gap:4px;" onclick="nextHandshakeMatch()"><span>Next</span> ${SVG_NEXT}</button>
+          <button type="button" class="btn-sm" style="background:rgba(239,68,68,0.25);" onclick="closeHandshakeModal()">✕</button>
+        </div>
+      </div>
+
+      <div class="messages-area" id="zx-hs-messages" style="flex:1;">
+        <div class="room-system-line">~ Handshake connected! Say Hello to ${escapeHtml(hsPartner.name)} ~</div>
+      </div>
+
+      <form class="chat-input-area" onsubmit="sendHandshakeMsg(event)">
+        <input type="text" id="zx-hs-input" placeholder="Say something nice..." autocomplete="off" oninput="sendHandshakeTyping()" />
+        <button type="submit" class="btn-send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </form>
+    `;
+    setTimeout(() => document.getElementById("zx-hs-input")?.focus(), 80);
+  }
+
+  window.sendHandshakeMsg = function(e) {
+    if (e) e.preventDefault();
+    if (!hsPartner) return;
+    const inp = document.getElementById("zx-hs-input");
+    const txt = inp?.value.trim();
+    if (!txt) return;
+    inp.value = "";
+
+    appendHandshakeBubble(currentUser.name, currentUser.avatar || "😎", txt, true);
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "zx_hs_msg",
+        payload: { roomKey: hsPartner.roomKey, senderId: currentUser.id, senderName: currentUser.name, senderAvatar: currentUser.avatar || "😎", text: txt }
+      }).catch(() => {});
+    }
+  };
+
+  function appendHandshakeBubble(sender, avatar, text, isMine) {
+    const area = document.getElementById("zx-hs-messages");
+    if (!area) return;
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const row = document.createElement("div");
+    row.className = "msg-row" + (isMine ? " mine" : "");
+    row.innerHTML = `<div class="msg-avatar">${avatar}</div><div class="msg-content-wrap"><div class="msg-bubble"><div class="msg-text">${escapeHtml(text)}</div><div class="msg-time">${time}</div></div></div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  let lastHsTypeSent = 0;
+  window.sendHandshakeTyping = function() {
+    if (!hsPartner || !presenceChannel || presenceChannel.state !== "joined") return;
+    if (Date.now() - lastHsTypeSent > 900) {
+      lastHsTypeSent = Date.now();
+      presenceChannel.send({
+        type: "broadcast",
+        event: "zx_hs_typing",
+        payload: { roomKey: hsPartner.roomKey, senderId: currentUser.id, senderName: currentUser.name }
+      }).catch(() => {});
+    }
+  };
+
+  window.nextHandshakeMatch = function() {
+    endHandshakeSession(true);
+    beginHandshakeRadar();
+  };
+
+  window.moveHandshakeToDm = function() {
+    if (!hsPartner) return;
+    const p = { ...hsPartner };
+    endHandshakeSession(true);
+    document.getElementById("zx-handshake-modal")?.classList.remove("active");
+    startPrivateChat(p.id, p.name, p.avatar);
+  };
+
+  function endHandshakeSession(notifyPartner) {
+    clearInterval(hsScanTimer);
+    sendHsSeekSignal(false);
+    if (notifyPartner && hsPartner && presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "zx_hs_left",
+        payload: { roomKey: hsPartner.roomKey, senderId: currentUser.id, senderName: currentUser.name }
+      }).catch(() => {});
+    }
+    hsPartner = null;
+  }
+
+  window.closeHandshakeModal = function() {
+    endHandshakeSession(true);
+    document.getElementById("zx-handshake-modal")?.classList.remove("active");
+  };
+
+  function bindHandshakeListeners() {
+    if (!presenceChannel || presenceChannel._hsAllBound) return;
+    presenceChannel._hsAllBound = true;
+
+    presenceChannel.on("broadcast", { event: "zx_hs_seek" }, ({ payload }) => {
+      if (!payload || payload.userId === currentUser.id) return;
+      if (payload.isSeeking) hsSeekers[payload.userId] = payload;
+      else delete hsSeekers[payload.userId];
+    });
+
+    presenceChannel.on("broadcast", { event: "zx_hs_connect" }, ({ payload }) => {
+      if (!payload || payload.targetId !== currentUser.id) return;
+      clearInterval(hsScanTimer);
+      sendHsSeekSignal(false);
+      hsPartner = { id: payload.senderId, name: payload.senderName, avatar: payload.senderAvatar, gender: payload.senderGender, roomKey: payload.roomKey };
+      openDedicatedHandshakeChat();
+    });
+
+    presenceChannel.on("broadcast", { event: "zx_hs_msg" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!hsPartner || hsPartner.roomKey !== payload.roomKey) return;
+      const lbl = document.getElementById("zx-hs-typing-lbl");
+      if (lbl) lbl.innerText = "Handshake Connected • Live";
+      appendHandshakeBubble(payload.senderName, payload.senderAvatar, payload.text, false);
+    });
+
+    presenceChannel.on("broadcast", { event: "zx_hs_typing" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!hsPartner || hsPartner.roomKey !== payload.roomKey) return;
+      const lbl = document.getElementById("zx-hs-typing-lbl");
+      if (lbl) {
+        lbl.innerText = `${payload.senderName} is typing...`;
+        clearTimeout(hsTypingTimer);
+        hsTypingTimer = setTimeout(() => { if (lbl) lbl.innerText = "Handshake Connected • Live"; }, 1300);
+      }
+    });
+
+    presenceChannel.on("broadcast", { event: "zx_hs_left" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!hsPartner || hsPartner.roomKey !== payload.roomKey) return;
+      const area = document.getElementById("zx-hs-messages");
+      if (area) {
+        const line = document.createElement("div");
+        line.className = "room-system-line exit-line";
+        line.innerText = `~ ${payload.senderName} left the handshake. Tap Next for a new match! ~`;
+        area.appendChild(line);
+        area.scrollTop = area.scrollHeight;
+      }
+      hsPartner = null;
+    });
+  }
+
+  bindHandshakeListeners();
+  setInterval(bindHandshakeListeners, 1500);
+})();
+// === ZONEX 3.0: ANONYMOUS ROOM SECRET / CONFESSION BOX ===
+(function() {
+  const SVG_MASK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>`;
+
+  // 1. Public Room ke '+' menu mein 'Post Secret' option jodna
+  const roomPlusMenu = document.getElementById("room-plus-menu");
+  if (roomPlusMenu && !document.getElementById("zx-secret-menu-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "zx-secret-menu-btn";
+    btn.type = "button";
+    btn.className = "plus-menu-item";
+    btn.innerHTML = `<span class="zx-menu-tile">${SVG_MASK}</span><span>Post Secret</span>`;
+    btn.onclick = () => {
+      closePlusMenus();
+      openSecretConfessionModal();
+    };
+    roomPlusMenu.appendChild(btn);
+  }
+
+  // 2. Secret Post Popup Modal Inject Karna
+  if (!document.getElementById("zx-secret-modal")) {
+    const m = document.createElement("div");
+    m.id = "zx-secret-modal";
+    m.className = "modal-overlay center-modal";
+    m.style.zIndex = "1310";
+    m.onclick = (e) => { if (e.target.id === "zx-secret-modal") closeModal("zx-secret-modal"); };
+    m.innerHTML = `
+      <div class="warning-card" style="max-width:380px; padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:15.5px; color:var(--primary); display:flex; align-items:center; gap:7px;">${SVG_MASK} Anonymous Secret</h3>
+          <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-secret-modal')">✕</button>
+        </div>
+        <p style="font-size:12px; color:var(--text-sub); margin-bottom:10px; line-height:1.45;">
+          Your name and avatar will be hidden from room members. (Moderated by Safety Shield).
+        </p>
+        <textarea id="zx-secret-inp" rows="4" maxlength="240" placeholder="Write your secret, crush confession, or shayari..." style="width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13.5px; resize:none; outline:none; margin-bottom:12px;"></textarea>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:36%; margin-top:0;" onclick="closeModal('zx-secret-modal')">Cancel</button>
+          <button type="button" class="btn-primary" style="width:64%; margin-top:0;" onclick="submitAnonymousSecret()">Post Anonymously</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+
+  window.openSecretConfessionModal = function() {
+    if (!currentRoom) return;
+    document.getElementById("zx-secret-inp").value = "";
+    document.getElementById("zx-secret-modal").classList.add("active");
+    setTimeout(() => document.getElementById("zx-secret-inp")?.focus(), 80);
+  };
+
+  window.submitAnonymousSecret = function() {
+    const raw = document.getElementById("zx-secret-inp").value.trim();
+    if (!raw) return alert("Please write your secret first!");
+    closeModal("zx-secret-modal");
+
+    const inp = document.getElementById("message-input");
+    if (inp) {
+      inp.value = `[SECRET]${raw}`;
+      sendMessage(new Event("submit"));
+    }
+  };
+
+  // 3. Room Bubble Renderer mein [SECRET] ko Masked Card mein badalna
+  const _origRenderSecret = window.renderOrUpdateRoomMessage;
+  window.renderOrUpdateRoomMessage = function(msg) {
+    _origRenderSecret(msg);
+    if (!msg || !msg.content || !msg.content.startsWith("[SECRET]")) return;
+
+    const row = document.getElementById("msg-row-" + msg.id);
+    if (!row) return;
+
+    const secretText = escapeHtml(msg.content.replace("[SECRET]", "").trim());
+    const avatarEl = row.querySelector(".msg-avatar");
+    if (avatarEl) {
+      avatarEl.innerHTML = SVG_MASK;
+      avatarEl.onclick = null;
+      avatarEl.title = "Anonymous Member";
+    }
+    const senderEl = row.querySelector(".msg-sender");
+    if (senderEl) {
+      senderEl.innerHTML = `<span style="color:#8b5cf6;">Anonymous Whisper</span>`;
+      senderEl.onclick = null;
+    }
+    const textEl = row.querySelector(".msg-text");
+    if (textEl) {
+      textEl.innerHTML = `
+        <div class="zx-secret-card">
+          <div class="zx-secret-badge">${SVG_MASK} <span>Secret Confession</span></div>
+          <div style="font-size:13.5px; line-height:1.45; font-style:italic;">"${secretText}"</div>
+        </div>
+      `;
+    }
+  };
+})();
+// === ZONEX 3.0: LIVE ANNOUNCEMENT TICKER (MAIN SITE RECEIVER) ===
+(function() {
+  const SVG_MEGA = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`;
+
+  ["lobby-screen", "chat-screen"].forEach(screenId => {
+    const scr = document.getElementById(screenId);
+    const hdr = scr?.querySelector(".header");
+    if (scr && hdr && !scr.querySelector(".zx-live-ticker")) {
+      const bar = document.createElement("div");
+      bar.className = "zx-live-ticker";
+      bar.innerHTML = `
+        <span class="zx-ticker-badge">${SVG_MEGA} LIVE</span>
+        <div class="zx-ticker-scroll" id="zx-ticker-txt-${screenId}"></div>
+        <button type="button" onclick="this.parentElement.classList.remove('active')" style="background:none;border:none;color:var(--text-sub);font-weight:900;cursor:pointer;padding:0 4px;">✕</button>
+      `;
+      hdr.insertAdjacentElement("afterend", bar);
+    }
+  });
+
+  window.showZonexLiveTicker = function(text) {
+    ["lobby-screen", "chat-screen"].forEach(screenId => {
+      const bar = document.getElementById(screenId)?.querySelector(".zx-live-ticker");
+      const txt = document.getElementById("zx-ticker-txt-" + screenId);
+      if (!bar || !txt) return;
+      if (!text || !text.trim()) {
+        bar.classList.remove("active");
+      } else {
+        txt.innerText = text.trim();
+        bar.classList.add("active");
+      }
+    });
+  };
+
+  function bindTickerChannel() {
+    if (presenceChannel && !presenceChannel._tickerBound) {
+      presenceChannel._tickerBound = true;
+      presenceChannel.on("broadcast", { event: "admin_live_ticker" }, ({ payload }) => {
+        if (payload) showZonexLiveTicker(payload.text || "");
+      });
+    }
+  }
+  bindTickerChannel();
+  setInterval(bindTickerChannel, 1500);
 })();
 
 </script>
