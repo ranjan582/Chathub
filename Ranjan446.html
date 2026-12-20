@@ -859,12 +859,53 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
         </div>`;
     }
 
-    async function deleteMirrorMsg(tbl, id, isSquad = false) {
-      const { error } = await sb.from(tbl).delete().eq('id', id);
+        async function deleteMirrorMsg(tbl, id, isSquad = false) {
+      if (tbl === 'messages') {
+        const targetMsg = groupRows.find(x => String(x.id) === String(id));
+        const { data: res, error } = await sb.rpc('admin_delete_group_msgs', {
+          p_admin_user: admCreds.user,
+          p_admin_hash: admCreds.hash,
+          p_ids: [String(id)]
+        });
+        if (error || (res && !res.success)) {
+          return toast('Delete Error: ' + (error?.message || res?.error), 'err');
+        }
+        // Live room mein baithe users ki screen se bhi turant hatayein
+        if (presenceCh && targetMsg?.room) {
+          await presenceCh.send({
+            type: 'broadcast',
+            event: 'unsend_room_msg',
+            payload: { room: targetMsg.room, msgId: String(id) }
+          }).catch(() => {});
+        }
+        groupRows = groupRows.filter(x => String(x.id) !== String(id));
+        renderChatsView();
+        return toast('Group message permanently deleted!');
+      }
+
+      if (tbl === 'private_messages') {
+        const { data: res, error } = await sb.rpc('admin_delete_media_permanent', {
+          p_admin_user: admCreds.user,
+          p_admin_hash: admCreds.hash,
+          p_tbl: 'private_messages',
+          p_id: String(id),
+          p_file_path: ''
+        });
+        if (error || (res && !res.success)) {
+          return toast('Delete Error: ' + (error?.message || res?.error), 'err');
+        }
+        dmRows = dmRows.filter(x => String(x.id) !== String(id));
+        renderChatsView();
+        return toast('DM message permanently deleted!');
+      }
+
+      // Squad Room Message (temp_room_messages)
+      const { error } = await sb.from('temp_room_messages').delete().eq('id', id);
       if (error) return toast('Delete Error: ' + error.message, 'err');
-      toast('Message deleted');
-      if (isSquad && window._admActiveSquadId) openSquadMirrorModal(window._admActiveSquadId);
-      else loadChats(true);
+      const rowEl = document.getElementById('adm-sq-msg-' + id);
+      if (rowEl) rowEl.remove();
+      toast('Squad message deleted!');
+      if (window._admActiveSquadId) openSquadMirrorModal(window._admActiveSquadId);
     }
 
     function renderChatsView() {
@@ -1194,12 +1235,13 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       let finalContent = it.txt || '';
 
       // Photo ko permanent 'saved-evidence' bucket mein copy karein
-      if (finalImgUrl && finalImgUrl.includes('/chat-images/')) {
+            if (finalImgUrl && finalImgUrl.includes('/chat-images/')) {
         try {
-          const resp = await fetch(finalImgUrl);
+          const cleanFetchUrl = finalImgUrl.split('#')[0];
+          const resp = await fetch(cleanFetchUrl);
           if (resp.ok) {
             const blob = await resp.blob();
-            const ext = (finalImgUrl.split('.').pop() || 'jpg').split('?')[0].split('#')[0];
+            const ext = (cleanFetchUrl.split('.').pop() || 'jpg').split('?')[0];
             const permName = `perm_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
             const { error: upErr } = await sb.storage.from('saved-evidence').upload(permName, blob, { contentType: blob.type || 'image/jpeg' });
             if (!upErr) {
@@ -1374,17 +1416,27 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         }).join(''));
     }
 
-         async function autoClean5HourWallpapers() {
+             async function autoClean5HourWallpapers() {
       if (!sb) return;
-      const { data: files } = await sb.storage.from('chat-images').list('', { limit: 500 });
+      const { data: files } = await sb.storage.from('chat-images').list('', { limit: 1000 });
       if (!files || !files.length) return;
-      const fiveHoursAgo = Date.now() - (5 * 60 * 60 * 1000);
-      const oldWpPaths = files
-        .filter(f => f.name && f.name.startsWith('wp_') && new Date(f.created_at || f.updated_at).getTime() < fiveHoursAgo)
-        .map(f => f.name);
-      if (oldWpPaths.length > 0) {
-        await sb.storage.from('chat-images').remove(oldWpPaths);
-        toast(`🧹 ${oldWpPaths.length} old wallpapers (5h+) auto-deleted!`);
+
+      const now = Date.now();
+      const fiveHoursAgo = now - (5 * 60 * 60 * 1000);
+      const twentyFourHoursAgo = now - (24 * 60 * 60 * 1000);
+
+      const expiredPaths = files.filter(f => {
+        if (!f.name || f.name.startsWith('.')) return false;
+        const createdMs = new Date(f.created_at || f.updated_at || 0).getTime();
+        if (!createdMs) return false;
+        // Wallpapers (wp_) 5 ghante baad aur baaki sabhi chat photos/audio 24 ghante baad auto-delete
+        if (f.name.startsWith('wp_')) return createdMs < fiveHoursAgo;
+        return createdMs < twentyFourHoursAgo;
+      }).map(f => f.name);
+
+      if (expiredPaths.length > 0) {
+        await sb.storage.from('chat-images').remove(expiredPaths);
+        toast(`Auto-cleaned ${expiredPaths.length} expired (24h+) media files!`);
       }
     }
 
@@ -1738,6 +1790,44 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       toast('🗑️ Voice note permanently delete ho gaya!');
       loadAudioMonitor();
     }
+// === ADMIN PRO: LIVE TOP ANNOUNCEMENT TICKER BROADCASTER ===
+(function() {
+  window.sendAdminLiveTicker = async function(clear = false) {
+    const inp = document.getElementById("adm-ticker-inp");
+    const txt = clear ? "" : (inp?.value.trim() || "");
+    if (!clear && !txt) return toast("Pehle announcement likhein!", "err");
+    if (presenceCh) {
+      await presenceCh.send({
+        type: "broadcast",
+        event: "admin_live_ticker",
+        payload: { text: txt }
+      });
+    }
+    if (clear && inp) inp.value = "";
+    toast(clear ? "Live Ticker band kar diya gaya!" : "Live Ticker sabhi rooms mein bhej diya gaya!");
+  };
+
+  const _origLoadInbox = window.loadInboxTab;
+  window.loadInboxTab = async function() {
+    await _origLoadInbox();
+    const inboxView = document.getElementById("v-inbox");
+    if (inboxView && !document.getElementById("adm-ticker-card")) {
+      const card = document.createElement("div");
+      card.id = "adm-ticker-card";
+      card.className = "card";
+      card.style.borderLeft = "3px solid #f59e0b";
+      card.innerHTML = `
+        <h3 style="margin-bottom:8px;color:#fbbf24">Live Room Top Ticker (Instant Broadcast)</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="adm-ticker-inp" class="inp" style="margin:0;flex:1" placeholder="e.g., Tonight 11 PM Shayari Battle in Hindi Room!" />
+          <button class="pill" style="background:var(--amb);color:#000" onclick="sendAdminLiveTicker(false)">Broadcast</button>
+          <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sendAdminLiveTicker(true)">Stop</button>
+        </div>
+      `;
+      inboxView.insertBefore(card, inboxView.firstChild);
+    }
+  };
+})();
 
                 
   </script>
