@@ -1043,275 +1043,768 @@
         filter: blur(18px) !important;
         pointer-events: none !important;
       }
-/* === SHARP STUDIO INTERFACE - PART 1 (BASE, HEADER & LOGIN) === */
-html body.ui-obsidian {
-  --primary: #181a20 !important;
-  --accent: #e2c799 !important;
-  --bg: #0f1115 !important;
-  --chat-bg: #13151a !important;
-  --white: #181a20 !important;
-  color: #ffffff !important;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+/* === ZONEX 2.0: UNIFIED ZERO-LAG DESIGN TOKENS === */
+:root {
+  --primary: #0f766e;
+  --accent: #f97316;
+  --bg: #f0fdfa;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --chat-bg: #e5ddd5;
+  --text-main: #0f172a;
+  --text-sub: #475569;
+  --border: #cbd5e1;
+  --bubble-other: #ffffff;
+  --bubble-mine: #dcf8c6;
+  --bubble-mine-text: #0f172a;
+  --radius-card: 14px;
+  --radius-btn: 10px;
 }
 
-html body.ui-obsidian .app-container,
-html body.ui-obsidian .clean-landing {
-  background: #0f1115 !important;
-  color: #ffffff !important;
+body.dark-mode {
+  --primary: #115e59;
+  --accent: #f97316;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-alt: #162032;
+  --chat-bg: #0b1120;
+  --text-main: #f8fafc;
+  --text-sub: #94a3b8;
+  --border: #334155;
+  --bubble-other: #1e293b;
+  --bubble-mine: #115e59;
+  --bubble-mine-text: #ffffff;
 }
 
-/* Studio UI चालू होने पर पुराना चाँद/सूरज (Dark Mode) बटन छिपा दें */
-html body.ui-obsidian button[title="Theme"],
-html body.ui-obsidian #dark-mode-btn {
+
+/* Global Clean Application */
+.app-container, .clean-landing { background: var(--bg); color: var(--text-main); }
+.room-card, .lobby-feature-card, .warning-card, .modal-sheet, .user-list-item, .clean-feature-card {
+  background: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.room-name, .feature-card-title, .clean-block-title, .clean-hero h1, .clean-feature-info h3, .clean-faq-box h4, .input-group label {
+  color: var(--text-main);
+}
+.room-desc, .feature-card-preview, .clean-block-sub, .clean-hero p, .clean-feature-info p, .clean-faq-box p, .subtitle, .helper-text {
+  color: var(--text-sub);
+}
+.messages-area { background: var(--chat-bg); }
+.msg-bubble:not(.jumbo-bubble) {
+  background: var(--bubble-other);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+.msg-row.mine .msg-bubble:not(.jumbo-bubble) {
+  background: var(--bubble-mine);
+  color: var(--bubble-mine-text);
+}
+.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-text,
+.msg-row.mine .msg-bubble:not(.jumbo-bubble) .msg-time {
+  color: var(--bubble-mine-text);
+}
+.btn-primary, .clean-enter-btn, .dm-btn {
+  background: var(--accent);
+  border-radius: var(--radius-btn);
+}
+body.ui-obsidian .btn-primary, body.ui-obsidian .clean-enter-btn, body.ui-obsidian .dm-btn {
+  color: #0f1115;
+}
+body.ui-obsidian #private-chat-modal { padding: 0; align-items: stretch; }
+body.ui-obsidian #private-chat-modal .dm-chat-sheet { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+
+/* === ZONEX 2.0 PHASE 3: GLASS UI, GROUPED MESSAGES & SPRING ANIMATIONS === */
+.header {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  position: relative;
+  z-index: 40;
+}
+
+/* Smooth Message Pop-In Animation */
+@keyframes msgPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.msg-row {
+  animation: msgPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Consecutive Grouped Messages (Same Sender) */
+.msg-row.grouped-msg {
+  margin-top: -4px;
+}
+.msg-row.grouped-msg .msg-avatar {
+  visibility: hidden;
+  height: 0;
+  padding: 0;
+  border: none;
+}
+.msg-row.grouped-msg .msg-sender {
   display: none !important;
 }
-
-/* Sleek Custom Scrollbar */
-html body.ui-obsidian *::-webkit-scrollbar { width: 5px; height: 5px; }
-html body.ui-obsidian *::-webkit-scrollbar-track { background: #0f1115; }
-html body.ui-obsidian *::-webkit-scrollbar-thumb { background: #2f3442; border-radius: 3px; }
-
-/* 1. SHARP RECTANGULAR HEADER */
-html body.ui-obsidian .header {
-  background: #16181e !important;
-  border-bottom: 1px solid #262a35 !important;
-  padding: 10px 12px !important;
-  box-shadow: none !important;
+.msg-row:not(.mine).grouped-msg .msg-bubble:not(.jumbo-bubble) {
+  border-top-left-radius: 6px;
 }
-html body.ui-obsidian .header .btn-sm,
-html body.ui-obsidian .header .icon-btn,
-html body.ui-obsidian .zx-modern-ui-btn {
-  background: #20232c !important;
-  border: 1px solid #2f3442 !important;
-  border-radius: 4px !important;
-  color: #f3f4f6 !important;
+.msg-row.mine.grouped-msg .msg-bubble:not(.jumbo-bubble) {
+  border-top-right-radius: 6px;
 }
 
-/* 2. SMOOTH SCROLLABLE & BALANCED LOGIN SCREEN */
-html body.ui-obsidian #login-screen {
-  overflow-y: auto !important;
+/* Lobby Category Filter Pills */
+.room-cat-tabs {
+  display: flex;
+  gap: 7px;
+  padding: 8px 12px 2px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
 }
-html body.ui-obsidian #login-screen .login-box {
-  display: block !important;
-  overflow-y: auto !important;
-  padding: 14px 16px 40px 16px !important;
-  height: 100% !important;
+.room-cat-tabs::-webkit-scrollbar { display: none; }
+.room-cat-pill {
+  background: var(--surface);
+  color: var(--text-sub);
+  border: 1px solid var(--border);
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
 }
-html body.ui-obsidian #login-screen .login-hero-section {
-  background: #16181e !important;
-  border: 1px solid #2b303c !important;
-  border-radius: 6px !important;
-  padding: 20px 16px !important;
-  margin-top: 8px !important;
-  min-height: auto !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
-}
-html body.ui-obsidian .brand-title { color: #ffffff !important; font-size: 25px !important; }
-html body.ui-obsidian .subtitle { color: #9ca3af !important; font-size: 12.5px !important; margin-bottom: 14px !important; }
-html body.ui-obsidian .avatar-circle-btn {
-  width: 64px !important; height: 64px !important; border-radius: 6px !important;
-  background: #20232c !important; border: 1.5px solid #e2c799 !important; box-shadow: none !important;
-}
-html body.ui-obsidian .avatar-edit-badge {
-  border-radius: 4px !important; background: #e2c799 !important; color: #0f1115 !important; border: 2px solid #16181e !important;
-}
-html body.ui-obsidian .auth-tabs {
-  background: #0f1115 !important; border: 1px solid #262a35 !important; border-radius: 4px !important; padding: 3px !important;
-}
-html body.ui-obsidian .auth-tab-btn { color: #9ca3af !important; border-radius: 3px !important; font-size: 11.5px !important; }
-html body.ui-obsidian .auth-tab-btn.active { background: #e2c799 !important; color: #0f1115 !important; font-weight: 800 !important; }
-html body.ui-obsidian .input-group label { color: #e5e7eb !important; font-size: 11.5px !important; }
-html body.ui-obsidian .helper-text { color: #9ca3af !important; }
-html body.ui-obsidian input[type="text"],
-html body.ui-obsidian input[type="password"],
-html body.ui-obsidian input[type="email"],
-html body.ui-obsidian select,
-html body.ui-obsidian textarea {
-  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-radius: 4px !important;
-  color: #ffffff !important; padding: 11px 13px !important; box-shadow: none !important;
-}
-html body.ui-obsidian input:focus { border-color: #e2c799 !important; }
-html body.ui-obsidian .btn-primary,
-html body.ui-obsidian .clean-enter-btn,
-html body.ui-obsidian .dm-btn {
-  background: #e2c799 !important; color: #0f1115 !important; border-radius: 4px !important; font-weight: 800 !important; box-shadow: none !important;
-}
-/* === SHARP STUDIO INTERFACE - PART 2 (LOBBY, CHATBAR & MODALS) === */
-html body.ui-obsidian .clean-hero { background: #14161c !important; border-bottom: 1px solid #262a35 !important; }
-html body.ui-obsidian .clean-pill { background: #20232c !important; color: #e2c799 !important; border: 1px solid #2f3442 !important; border-radius: 4px !important; }
-html body.ui-obsidian .lobby-feature-card,
-html body.ui-obsidian .room-card,
-html body.ui-obsidian .clean-feature-card,
-html body.ui-obsidian .warning-card,
-html body.ui-obsidian .modal-sheet,
-html body.ui-obsidian .dm-chat-sheet,
-html body.ui-obsidian #all-in-one-hub-modal .royal-fullscreen-card {
-  background: #16181e !important; border: 1px solid #262a35 !important; border-radius: 6px !important; box-shadow: none !important; color: #ffffff !important;
-}
-html body.ui-obsidian .room-card { border-left: 3px solid #2f3442 !important; }
-html body.ui-obsidian .room-card:hover { border-left-color: #e2c799 !important; }
-html body.ui-obsidian .room-icon, html body.ui-obsidian .big-feature-sign {
-  border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important;
+.room-cat-pill.active {
+  background: var(--primary);
+  color: #ffffff !important;
+  border-color: var(--primary);
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28);
 }
 
-/* सभी हेडिंग और रूम के नामों को 100% चमकदार सफेद रखें */
-html body.ui-obsidian h1,
-html body.ui-obsidian h2,
-html body.ui-obsidian h3,
-html body.ui-obsidian h4,
-html body.ui-obsidian .room-name,
-html body.ui-obsidian .feature-card-title,
-html body.ui-obsidian .clean-block-title,
-html body.ui-obsidian .clean-feature-info h3,
-html body.ui-obsidian .clean-faq-box h4,
-html body.ui-obsidian .user-list-item div:first-child,
-html body.ui-obsidian #all-in-one-hub-modal div {
+/* Smooth Bottom Sheet & Card Hover */
+.room-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.room-card:active {
+  transform: scale(0.985);
+}
+/* === ZONEX 2.0 PHASE 4: VOICE EQUALIZER & PHOTO ZOOM === */
+@keyframes voiceWavePulse {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.voice-eq-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  margin-right: 4px;
+}
+.voice-eq-bars span {
+  width: 2.5px;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transform: scaleY(0.35);
+}
+.voice-eq-bars.playing span {
+  animation: voiceWavePulse 0.6s infinite ease-in-out;
+}
+.voice-eq-bars.playing span:nth-child(2) { animation-delay: 0.15s; }
+.voice-eq-bars.playing span:nth-child(3) { animation-delay: 0.3s; }
+.voice-eq-bars.playing span:nth-child(4) { animation-delay: 0.45s; }
+
+.voice-speed-pill {
+  background: rgba(148, 163, 184, 0.22);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: inherit;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#watermarked-canvas {
+  transition: transform 0.2s ease;
+  touch-action: none;
+}
+/* === MODERN LIVE STATUS BADGES (NO EMOJI DOTS) === */
+.zx-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  letter-spacing: 0.2px;
+}
+.zx-status-badge.live {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.zx-status-badge.offline {
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+.zx-pulse-ring {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  position: relative;
+  display: inline-block;
+}
+.zx-pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid #10b981;
+  animation: zxRadarPulse 1.5s infinite ease-out;
+}
+@keyframes zxRadarPulse {
+  0% { transform: scale(0.7); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+/* === ZONEX 2.0: PRIVATE TEMPORARY ROOMS (ULTRA-MODERN SVG & GLASS UI) === */
+.zx-temp-hub-section {
+  padding: 6px 12px 2px 12px;
+  flex-shrink: 0;
+}
+.zx-temp-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.zx-temp-hub-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: 0.2px;
+}
+.zx-create-room-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #ffffff !important;
+  border: none;
+  padding: 7px 13px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+  transition: transform 0.15s ease;
+}
+body.ui-obsidian .zx-create-room-cta {
+  background: #e2c799 !important;
+  color: #0f1115 !important;
+  border-radius: 4px;
+}
+.zx-create-room-cta:active { transform: scale(0.96); }
+
+.zx-temp-rooms-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.zx-temp-rooms-strip::-webkit-scrollbar { display: none; }
+
+.zx-temp-card {
+  min-width: 225px;
+  max-width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+.zx-temp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.zx-temp-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.zx-temp-meta {
+  font-size: 11px;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+.zx-temp-action-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--primary);
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+body.ui-obsidian .zx-temp-action-btn {
+  border-color: #e2c799;
+  background: rgba(226, 199, 153, 0.12);
+  color: #e2c799;
+  border-radius: 4px;
+}
+.zx-temp-action-btn.joined {
+  background: var(--primary);
   color: #ffffff !important;
 }
-html body.ui-obsidian p,
-html body.ui-obsidian .room-desc,
-html body.ui-obsidian .feature-card-preview,
-html body.ui-obsidian .clean-block-sub,
-html body.ui-obsidian .clean-feature-info p,
-html body.ui-obsidian .clean-faq-box p,
-html body.ui-obsidian .user-list-item div {
-  color: #9ca3af !important;
-}
-html body.ui-obsidian .online-pill {
-  border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important; color: #d1d5db !important;
-}
-html body.ui-obsidian .online-pill.active-users { color: #e2c799 !important; border-color: #e2c799 !important; }
-
-/* CHAT MESSAGES & UNIFIED RECTANGULAR CHATBAR (+ & MIC INSIDE) */
-html body.ui-obsidian .messages-area { background: #111318 !important; }
-html body.ui-obsidian .msg-avatar { border-radius: 4px !important; background: #20232c !important; border: 1px solid #2f3442 !important; }
-html body.ui-obsidian .msg-bubble:not(.jumbo-bubble) {
-  background: #181b22 !important; border: 1px solid #262a35 !important; border-left: 3px solid #4b5563 !important; border-radius: 3px !important; box-shadow: none !important;
-}
-html body.ui-obsidian .msg-row.mine .msg-bubble:not(.jumbo-bubble) {
-  background: #1f1d18 !important; border: 1px solid #3f3829 !important; border-right: 3px solid #e2c799 !important; border-left: 1px solid #3f3829 !important; border-radius: 3px !important;
-}
-html body.ui-obsidian .msg-text { color: #ffffff !important; }
-html body.ui-obsidian .msg-sender { color: #e2c799 !important; }
-html body.ui-obsidian .msg-time { color: #9ca3af !important; }
-html body.ui-obsidian .room-system-line {
-  background: #181b22 !important; border: 1px solid #262a35 !important; border-radius: 4px !important; color: #d1d5db !important;
-  font-family: inherit !important; font-style: normal !important; padding: 4px 12px !important; width: fit-content !important; margin: 4px auto !important; text-shadow: none !important;
+body.ui-obsidian .zx-temp-action-btn.joined {
+  background: #e2c799;
+  color: #0f1115 !important;
 }
 
-html body.ui-obsidian .chat-input-area,
-html body.ui-obsidian .typing-bar,
-html body.ui-obsidian .reply-preview-bar,
-html body.ui-obsidian .quick-emoji-tray,
-html body.ui-obsidian .gif-tray,
-html body.ui-obsidian .fun-tray {
-  background: #16181e !important; border-color: #262a35 !important;
+/* Create Room & Invite User Checklist */
+.zx-invite-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  cursor: pointer;
+  transition: 0.15s;
 }
-html body.ui-obsidian .chat-input-area { padding: 10px 12px !important; gap: 0 !important; }
-html body.ui-obsidian .chat-input-area .plus-attach-wrap {
-  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-right: none !important; border-radius: 4px 0 0 4px !important; height: 42px !important; padding-left: 4px !important;
+.zx-invite-user-row.selected {
+  border-color: var(--accent);
+  background: rgba(249, 115, 22, 0.1);
 }
-html body.ui-obsidian .chat-input-area .btn-plus-toggle,
-html body.ui-obsidian #dm-mic-btn {
-  background: transparent !important; border: none !important; color: #e2c799 !important; border-radius: 4px !important; height: 40px !important; width: 34px !important;
+.zx-svg-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  transition: 0.15s;
 }
-html body.ui-obsidian #dm-mic-btn {
-  background: #0f1115 !important; border-top: 1px solid #2f3442 !important; border-bottom: 1px solid #2f3442 !important; border-radius: 0 !important; height: 42px !important;
+.zx-invite-user-row.selected .zx-svg-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
-html body.ui-obsidian .chat-input-area input {
-  background: #0f1115 !important; border-top: 1px solid #2f3442 !important; border-bottom: 1px solid #2f3442 !important; border-left: none !important; border-right: none !important; border-radius: 0 !important; height: 42px !important; padding: 0 10px !important; color: #ffffff !important;
+body.ui-obsidian .zx-invite-user-row.selected .zx-svg-check {
+  color: #0f1115;
 }
-html body.ui-obsidian .chat-input-area .btn-send {
-  background: #0f1115 !important; border: 1px solid #2f3442 !important; border-left: none !important; border-radius: 0 4px 4px 0 !important; color: #e2c799 !important; height: 42px !important; width: 42px !important;
+/* === ZONEX 2.0: 30S ROOM DEACTIVATE VOTING POPUP (MODERN RED ALERT) === */
+.zx-vote-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1350;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
 }
-html body.ui-obsidian .chat-input-area .btn-send:hover { background: #e2c799 !important; color: #0f1115 !important; }
+.zx-vote-overlay.active { display: flex; }
 
-/* CENTERED MODALS & SETTINGS HUB */
-html body.ui-obsidian .modal-overlay { align-items: center !important; padding: 14px !important; }
-html body.ui-obsidian .modal-header { background: #1c1f26 !important; border-bottom: 1px solid #2f3442 !important; color: #ffffff !important; }
-html body.ui-obsidian .user-list-item,
-html body.ui-obsidian #all-in-one-hub-modal div[style*="border-radius:14px"] {
-  background: #111318 !important; border: 1px solid #262a35 !important; border-radius: 4px !important;
+.zx-vote-card {
+  width: 100%;
+  max-width: 365px;
+  background: var(--surface);
+  border: 1.5px solid #ef4444;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.28), 0 16px 40px rgba(0, 0, 0, 0.55);
+  color: var(--text-main);
+  animation: msgPopIn 0.22s ease-out;
 }
-html body.ui-obsidian #all-in-one-hub-modal button:not([onclick*="logout"]):not(.btn-sm):not(.dm-btn) {
-  background: #20232c !important; border: 1px solid #323746 !important; border-radius: 4px !important; color: #ffffff !important;
-}
-html body.ui-obsidian .floating-corner-rooms-btn {
-  border-radius: 4px !important; background: #1c1f26 !important; border: 1px solid #e2c799 !important; color: #e2c799 !important;
-}
-/* === FULL-SCREEN DM & DESKTOP RESPONSIVE LAYOUT FOR STUDIO UI === */
+body.ui-obsidian .zx-vote-card { border-radius: 6px; }
 
-/* 1. मोबाइल और डेस्कटॉप दोनों पर DM Box हमेशा Full Screen खुले */
-html body.ui-obsidian #private-chat-modal {
+.zx-vote-alert-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #ef4444;
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-bottom: 12px;
+}
+body.ui-obsidian .zx-vote-alert-bar { border-radius: 4px; }
+
+.zx-vote-opt-btn {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  transition: 0.18s;
+}
+body.ui-obsidian .zx-vote-opt-btn { border-radius: 4px; }
+.zx-vote-opt-btn.keep.voted { border-color: #10b981; background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.zx-vote-opt-btn.close.voted { border-color: #ef4444; background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+/* === ZONEX 2.0 SVG PHASE 1: VECTOR ICON ALIGNMENT & GLASS PILLS === */
+.zx-svg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.icon-btn, .btn-sm, .floating-corner-rooms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.icon-btn:active, .btn-sm:active, .floating-corner-rooms-btn:active {
+  transform: scale(0.94);
+}
+.zx-brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+body.ui-obsidian .zx-brand-logo-wrap {
+  border-radius: 5px;
+  color: #e2c799;
+  border-color: rgba(226, 199, 153, 0.35);
+}
+/* === ZONEX 2.0 SVG PHASE 2: LOBBY & ROOM VECTOR BADGES === */
+.room-icon {
+  width: 40px !important;
+  height: 40px !important;
   padding: 0 !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
+  border-radius: 12px !important;
+  background: rgba(15, 118, 110, 0.12) !important;
+  border: 1px solid rgba(15, 118, 110, 0.25) !important;
+  color: var(--primary) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+}
+body.dark-mode .room-icon {
+  background: rgba(45, 212, 191, 0.12) !important;
+  border-color: rgba(45, 212, 191, 0.28) !important;
+  color: #2dd4bf !important;
+}
+body.ui-obsidian .room-icon {
+  border-radius: 6px !important;
+  background: #20232c !important;
+  border-color: #2f3442 !important;
+  color: #e2c799 !important;
+}
+.zx-pin-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.zx-pin-btn.pinned {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+.zx-lobby-card-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 118, 110, 0.12);
+  color: var(--primary);
+}
+body.ui-obsidian .zx-lobby-card-badge {
+  background: #20232c;
+  color: #e2c799;
+}
+/* === ZONEX 2.0 SVG PHASE 3: PLUS MENU TILES & CHAT INPUT VECTORS === */
+.zx-menu-tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+body.ui-obsidian .zx-menu-tile {
+  background: rgba(226, 199, 153, 0.16);
+  color: #e2c799;
+  border-radius: 5px;
+}
+.fun-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mini-reply-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* === ZONEX 2.0 SVG PHASE 4 & 5: LANDING TILES & SYSTEM ALERT VECTORS === */
+.big-feature-sign {
+  width: 48px !important;
+  height: 48px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 14px !important;
+  background: rgba(15, 118, 110, 0.1) !important;
+  border: 1px solid rgba(15, 118, 110, 0.25) !important;
+  color: var(--primary) !important;
+}
+body.dark-mode .big-feature-sign {
+  background: rgba(45, 212, 191, 0.12) !important;
+  border-color: rgba(45, 212, 191, 0.28) !important;
+  color: #2dd4bf !important;
+}
+body.ui-obsidian .big-feature-sign {
+  border-radius: 6px !important;
+  background: #20232c !important;
+  border-color: #2f3442 !important;
+  color: #e2c799 !important;
+}
+.zonex-royal-icon {
+  width: 54px !important;
+  height: 54px !important;
+  margin: 0 auto 12px auto !important;
+  border-radius: 16px !important;
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.zonex-royal-icon.is-err {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+.zonex-royal-icon.is-confirm {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+/* === ZONEX 2.0: ULTRA-MODERN LOGIN INTERFACE === */
+#login-screen {
+  background: radial-gradient(circle at top right, rgba(15, 118, 110, 0.14), transparent 55%),
+              radial-gradient(circle at bottom left, rgba(249, 115, 22, 0.1), transparent 55%),
+              var(--bg) !important;
+  overflow-y: auto !important;
+}
+.zx-login-wrap {
+  width: 100%;
+  max-width: 410px;
+  margin: auto;
+  padding: 14px 18px 28px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.zx-login-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.zx-login-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease;
+}
+body.ui-obsidian .zx-login-pill-btn { border-radius: 5px; }
+.zx-login-pill-btn:active { transform: scale(0.95); }
+
+.zx-login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 24px 20px 20px 20px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+body.ui-obsidian .zx-login-card {
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
-html body.ui-obsidian #private-chat-modal .dm-chat-sheet {
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
-  border-radius: 0 !important;
-  border: none !important;
-  margin: 0 !important;
+.zx-avatar-ring {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 10px auto;
+  border-radius: 24px;
+  background: var(--surface-alt);
+  border: 2px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.18);
+  transition: transform 0.2s ease;
+}
+body.ui-obsidian .zx-avatar-ring {
+  border-radius: 8px;
+  border-color: #e2c799;
+}
+.zx-avatar-ring:hover { transform: scale(1.04); }
+
+.zx-avatar-svg-badge {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #ffffff;
+  border: 2px solid var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.ui-obsidian .zx-avatar-svg-badge {
+  color: #0f1115;
+  border-radius: 5px;
 }
 
-/* 2. Desktop / Laptop (768px से बड़ी स्क्रीन) पर पूरा इंटरफ़ेस एकदम सही सेट हो */
-@media (min-width: 768px) {
-  /* Login Card को डेस्कटॉप पर बीच में संतुलित चौड़ाई दें */
-  html body.ui-obsidian #login-screen .login-box {
-    max-width: 480px !important;
-    margin: 0 auto !important;
-    padding-top: 30px !important;
-  }
+.zx-field-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.zx-field-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.zx-field-wrap input {
+  width: 100%;
+  padding: 12px 38px 12px 38px !important;
+  border-radius: 12px !important;
+  border: 1.5px solid var(--border) !important;
+  background: var(--surface-alt) !important;
+  color: var(--text-main) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+body.ui-obsidian .zx-field-wrap input { border-radius: 5px !important; }
+.zx-field-wrap input:focus {
+  border-color: var(--primary) !important;
+  background: var(--surface) !important;
+}
+body.ui-obsidian .zx-field-wrap input:focus { border-color: #e2c799 !important; }
 
-  /* Home Page और Lobby के रूम्स को 2-कॉलम ग्रिड में व्यवस्थित करें */
-  html body.ui-obsidian .clean-block,
-  html body.ui-obsidian .lobby-top-grid,
-  html body.ui-obsidian .room-list,
-  html body.ui-obsidian #zonex-lobby-ad-slot {
-    max-width: 1050px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    width: 100% !important;
-  }
-
-  /* ग्रुप चैट और Full-Screen DM में मैसेज एरिया व इनपुट बार को आरामदायक चौड़ाई दें */
-  html body.ui-obsidian .messages-area {
-    padding: 18px 18% !important;
-  }
-
-  html body.ui-obsidian .msg-row {
-    max-width: 65% !important;
-  }
-
-  html body.ui-obsidian .chat-input-area,
-  html body.ui-obsidian .typing-bar,
-  html body.ui-obsidian .reply-preview-bar,
-  html body.ui-obsidian .quick-emoji-tray,
-  html body.ui-obsidian .gif-tray,
-  html body.ui-obsidian .fun-tray,
-  html body.ui-obsidian #dm-typing-indicator-bar,
-  html body.ui-obsidian #dm-voice-rec-bar {
-    padding-left: 18% !important;
-    padding-right: 18% !important;
-  }
-
-  /* Active Users और DM Inbox मोडल को डेस्कटॉप पर सुंदर सेंटर विंडो बनाएं */
-  html body.ui-obsidian .modal-sheet {
-    max-width: 560px !important;
-    height: 78vh !important;
-    max-height: 78vh !important;
-  }
+.zx-pass-eye-btn {
+  position: absolute;
+  right: 11px;
+  background: none;
+  border: none;
+  color: var(--text-sub);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
 }
 
-/* === WARM LIGHT CHOCOLATY BACKGROUND FOR GROUP & DM CHAT AREA === */
-html body.ui-obsidian #messages-area,
-html body.ui-obsidian #dm-messages-area {
-  background: #231c18 !important;
+.zx-login-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
+.zx-trust-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+body.ui-obsidian .zx-trust-tile { border-radius: 6px; }
+.zx-trust-tile svg { color: var(--primary); }
+body.ui-obsidian .zx-trust-tile svg { color: #e2c799; }
 
     </style>
   </head>
@@ -1630,67 +2123,87 @@ html body.ui-obsidian #dm-messages-area {
         </div>
       </div>
 
-          <!-- LOGIN SCREEN -->
+            <!-- MODERN LOGIN SCREEN -->
       <div id="login-screen" class="screen">
-        <div class="login-box" style="margin: 0; padding: 16px 20px 30px 20px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <button type="button" onclick="showScreen('home-screen')" style="background: #e2e8f0; color: #334155; border: none; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer;">
-              ← Home
+        <div class="zx-login-wrap">
+          <div class="zx-login-topbar">
+            <button type="button" class="zx-login-pill-btn" onclick="showScreen('home-screen')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>Home</span>
             </button>
-            <button type="button" onclick="toggleDarkMode()" id="dark-mode-btn" style="background: var(--primary); color: white; border: none; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; cursor: pointer;">
-              🌙 Dark Mode
-            </button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              
+              <button type="button" class="zx-login-pill-btn" id="dark-mode-btn" onclick="toggleDarkMode()">
+                <span>Dark Mode</span>
+              </button>
+            </div>
           </div>
 
-          <div class="login-hero-section">
-            <div class="brand-title">ZonexChat</div>
-            <div class="subtitle" style="margin-bottom: 18px;">Join as a Guest or reserve your permanent ID</div>
-
-            <div class="avatar-trigger-wrap">
-              <div class="avatar-circle-btn" onclick="openAvatarPopup()" title="Tap to change avatar">
-                <span id="selected-avatar-display">😎</span>
-                <span class="avatar-edit-badge">✏️</span>
-              </div>
-              <div class="helper-text" style="margin-top: 6px; font-weight: 600;">Tap icon to change avatar</div>
+          <div class="zx-login-card">
+            <div class="zx-avatar-ring" onclick="openAvatarPopup()" title="Tap to choose avatar">
+              <span id="selected-avatar-display">😎</span>
+              <span class="zx-avatar-svg-badge">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </span>
             </div>
 
-            <div class="auth-tabs" style="margin-bottom: 16px;">
-              <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">😎 Guest</button>
-              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">🔑 Login</button>
-              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">✨ Reserve ID</button>
+            <div class="brand-title" style="font-size:26px; letter-spacing:-0.4px;">ZonexChat</div>
+            <div class="subtitle" style="margin-bottom:16px;">Instant live rooms & encrypted private DMs</div>
+
+            <div class="auth-tabs" style="margin-bottom:16px;">
+              <button type="button" class="auth-tab-btn active" onclick="switchAuthMode('guest', this)">Guest</button>
+              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('login', this)">Login</button>
+              <button type="button" class="auth-tab-btn" onclick="switchAuthMode('register', this)">Reserve ID</button>
             </div>
 
-            <div class="input-group" style="margin-bottom: 14px;">
+            <div class="input-group" style="margin-bottom:13px;">
               <label id="username-label">Enter Your Guest Nickname *</label>
-              <input type="text" id="username-input" placeholder="e.g., Alex, StarGirl..." maxlength="20" />
+              <div class="zx-field-wrap">
+                <span class="zx-field-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <input type="text" id="username-input" placeholder="e.g., Alex, StarGirl..." maxlength="20" autocomplete="off" />
+              </div>
             </div>
 
-            <div class="input-group" id="password-group" style="display: none; margin-bottom: 14px;">
+            <div class="input-group" id="password-group" style="display:none; margin-bottom:14px;">
               <label id="password-label">Password *</label>
-              <input type="password" id="password-input" placeholder="Enter your password..." maxlength="25" />
-              <div class="helper-text" id="password-helper">🔒 Enter your account password.</div>
+              <div class="zx-field-wrap">
+                <span class="zx-field-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input type="password" id="password-input" placeholder="Enter your password..." maxlength="25" />
+                <button type="button" class="zx-pass-eye-btn" onclick="toggleLoginPasswordVisibility()" title="Show/Hide Password" id="zx-pass-eye">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="helper-text" id="password-helper" style="margin-top:5px;">Enter your account password.</div>
             </div>
 
-            <button class="btn-primary" id="login-btn" onclick="handlePreEnter()" style="margin-top: 8px;">Enter as Guest</button>
+            <button class="btn-primary" id="login-btn" onclick="handlePreEnter()" style="margin-top:6px; padding:13px; font-size:15px;">Enter as Guest</button>
 
-            <div style="margin-top: 12px">
-              <a href="#" onclick="reopenPolicy(event)" style="font-size: 11px; color: #0f766e; text-decoration: underline">Community Guidelines & Privacy Policy</a>
+            <div style="margin-top:14px;">
+              <a href="#" onclick="reopenPolicy(event)" style="font-size:11.5px; color:var(--primary); font-weight:700; text-decoration:none; border-bottom:1px dashed var(--primary);">Community Guidelines & Privacy Policy</a>
             </div>
           </div>
 
-          <div class="warning-card" style="margin-top: 20px; padding: 14px; border-radius: 14px; border: 1px solid #cbd5e1;">
-            <h3 style="font-size: 15px; color: #0f766e; margin-bottom: 6px;">✨ Welcome to ZonexChat Social Community</h3>
-            <p style="font-size: 12px; color: #64748b; line-height: 1.5; margin-bottom: 10px;">
-              ZonexChat is a fast, secure, and user-friendly real-time social chat platform where you can connect with friendly people from around the world.
-            </p>
-            <div style="font-size: 11px; line-height: 1.7;">
-              <div>⚡ <b>Instant Live Rooms:</b> Join 8+ themed chat rooms without complicated registration.</div>
-              <div>🔒 <b>Private Direct Messaging:</b> Enjoy one-on-one chats with live typing alerts and photo sharing.</div>
-              <div>🛡️ <b>Safe & Moderated:</b> Built-in user reporting, blocking tools, and strict privacy protection.</div>
+          <div class="zx-login-trust-grid">
+            <div class="zx-trust-tile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>8+ Live Rooms</span>
+            </div>
+            <div class="zx-trust-tile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>View-Once DMs</span>
+            </div>
+            <div class="zx-trust-tile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>24/7 Safe Shield</span>
             </div>
           </div>
         </div>
       </div>
+
 
       <!-- AVATAR PICKER POPUP MODAL -->
       <div id="avatar-picker-modal" class="modal-overlay center-modal" style="z-index: 950;" onclick="closeModalOnBg(event, 'avatar-picker-modal')">
@@ -1720,7 +2233,7 @@ html body.ui-obsidian #dm-messages-area {
             </div>
           </div>
           <div class="header-right">
-            <button class="icon-btn" onclick="toggleSoundMute()" id="lobby-sound-btn" title="Mute/Unmute Sound">🔔</button>
+            
             <button class="icon-btn" onclick="toggleDarkMode()" title="Theme">🌙</button>
             <button class="icon-btn" onclick="openDmInbox()">
               📩 <span class="badge-count" id="lobby-dm-badge" style="display: none">0</span>
@@ -1830,9 +2343,10 @@ html body.ui-obsidian #dm-messages-area {
              <form class="chat-input-area" onsubmit="sendMessage(event)">
           <div class="plus-attach-wrap">
             <div class="plus-popup-menu" id="room-plus-menu" onclick="event.stopPropagation()">
-              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('room-emoji-tray')">😊 Emojis</button>
-              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleFunTray()">🎲 Games & Poll</button>
-              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('room')">🎞️ Send GIF</button>
+                            <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('room-emoji-tray')"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span><span>Emojis</span></button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleFunTray()"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/></svg></span><span>Games & Poll</span></button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('room')"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 10v4"/><path d="M12 10v4"/><path d="M16 10h2v4"/></svg></span><span>Send GIF</span></button>
+
             </div>
             <button type="button" class="btn-plus-toggle" id="room-plus-btn" onclick="togglePlusMenu(event, 'room')" title="More Actions">+</button>
           </div>
@@ -1933,10 +2447,11 @@ html body.ui-obsidian #dm-messages-area {
             <input type="file" id="dm-gallery-input" accept="image/*" style="display: none;" onchange="handleDmImageSelect(event)" />
             <div class="plus-attach-wrap">
               <div class="plus-popup-menu" id="dm-plus-menu" onclick="event.stopPropagation()">
-                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('dm-emoji-tray')">😊 Emojis</button>
-                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('dm')">🎞️ Send GIF</button>
-                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); openLiveCamera()">📷 Live Camera</button>
-                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); document.getElementById('dm-gallery-input').click()">🖼️ Gallery Photo</button>
+                                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('dm-emoji-tray')"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span><span>Emojis</span></button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('dm')"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 10v4"/><path d="M12 10v4"/><path d="M16 10h2v4"/></svg></span><span>Send GIF</span></button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); openLiveCamera()"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>Live Camera</span></button>
+                <button type="button" class="plus-menu-item" onclick="closePlusMenus(); document.getElementById('dm-gallery-input').click()"><span class="zx-menu-tile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span><span>Gallery Photo</span></button>
+
               </div>
               <button type="button" class="btn-plus-toggle" id="dm-plus-btn" onclick="togglePlusMenu(event, 'dm')" title="Attach & More">+</button>
             </div>
@@ -2194,11 +2709,13 @@ html body.ui-obsidian #dm-messages-area {
       const MAX_DM_MESSAGES = 15, tabSessionSuffix = "_" + Math.random().toString(36).substr(2, 5);
       let currentPresenceKey = "", isReconnecting = false, isChannelSubscribed = false, lastTrackedState = "";
 
-      function updateConnStatusUI(isLive) {
+          function updateConnStatusUI(isLive) {
         ["lobby-conn-pill", "chat-conn-pill"].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
-          el.innerText = isLive ? "⚡ LIVE" : "🟡 Syncing...";
+          el.innerHTML = isLive
+            ? `<span class="zx-pulse-ring" style="width:6px;height:6px;"></span> LIVE`
+            : `<span class="zx-pulse-ring" style="width:6px;height:6px;background:#fbbf24;"></span> Syncing`;
           el.classList.toggle("reconnecting", !isLive);
         });
       }
@@ -3325,7 +3842,10 @@ html body.ui-obsidian #dm-messages-area {
           const count = counts[r.id] || 0;
           const isCurrent = r.id === currentRoom;
           const isHot = !isCurrent && hotRoomsSet.has(r.id);
-          return `<div class="user-list-item ${isHot ? 'room-hot-activity' : ''}" onclick="switchRoomDirectly('${r.id}')" style="cursor:pointer; padding:10px 12px; ${isCurrent ? 'border:2px solid #38bdf8; background:rgba(56,189,248,0.12);' : ''}"><div style="display:flex; align-items:center; gap:10px;"><span style="font-size:20px; background:#ccfbf1; padding:6px; border-radius:50%;">${r.icon}</span><div><div style="font-weight:700; font-size:14px; color:#1e293b;">${r.name} ${isCurrent ? '<span style="font-size:10px; background:#0284c7; color:white; font-weight:800; padding:2px 6px; border-radius:8px; margin-left:4px;">Active</span>' : ''} ${isHot ? '<span class="room-hot-badge">🔥 New</span>' : ''}</div><div style="font-size:11px; color:#64748b;">${r.desc}</div></div></div><span class="online-pill ${count > 0 ? 'active-users' : ''}">${count} live</span></div>`;
+          return `<div class="user-list-item ${isHot ? 'room-hot-activity' : ''}" onclick="switchRoomDirectly('${r.id}')" style="cursor:pointer; padding:10px 12px; ${isCurrent ? 'border:2px solid #38bdf8; background:rgba(56,189,248,0.12);' : ''}"><div style="display:flex; align-items:center; gap:10px;">
+              <div class="room-icon" style="width:36px!important;height:36px!important;">${window.getRoomSvgIcon ? window.getRoomSvgIcon(r.id) : r.icon}</div>
+
+              <div><div style="font-weight:700; font-size:14px; color:#1e293b;">${r.name} ${isCurrent ? '<span style="font-size:10px; background:#0284c7; color:white; font-weight:800; padding:2px 6px; border-radius:8px; margin-left:4px;">Active</span>' : ''} ${isHot ? '<span class="room-hot-badge">🔥 New</span>' : ''}</div><div style="font-size:11px; color:#64748b;">${r.desc}</div></div></div><span class="online-pill ${count > 0 ? 'active-users' : ''}">${count} live</span></div>`;
         }).join("");
       }
 
@@ -3387,9 +3907,16 @@ html body.ui-obsidian #dm-messages-area {
         updateDmBadges();
         document.getElementById("dm-partner-avatar").innerText = partnerAvatar;
         document.getElementById("dm-partner-name").innerText = partnerName;
-        const statusEl = document.getElementById("dm-typing-status");
-        statusEl.innerText = "Last 15 messages saved";
+                const statusEl = document.getElementById("dm-typing-status");
+        const livePartner = (allOnlineUsers || []).find((u) => u.id === partnerId);
+        if (livePartner) {
+          const roomObj = rooms.find((r) => r.id === livePartner.room);
+          statusEl.innerText = roomObj ? `🟢 Online • In ${roomObj.name}` : "🟢 Online in Lobby";
+        } else {
+          statusEl.innerText = "⚫ Offline • Last 15 messages saved";
+        }
         statusEl.classList.remove("typing-active");
+
         updateDmBlockUI();
                 var savedPartnerTheme = JSON.parse(localStorage.getItem("zonex_dm_theme_" + partnerId) || "null");
         applyThemeStylesToChat(savedPartnerTheme ? savedPartnerTheme.bg : "", savedPartnerTheme ? savedPartnerTheme.mine : "");
@@ -3692,83 +4219,94 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
       }
 
       function appendDmBubble(msg) {
-        const dmArea = document.getElementById("dm-messages-area");
-        const isMine = msg.sender_id === currentUser.id;
-        const isAdminMsg = msg.sender_name && msg.sender_name.includes("[ADMIN]");
-        const msgKey = msg.id || ("temp_" + Math.random().toString(36).substr(2, 9));
-        dmMessagesMap[msgKey] = msg;
+  const dmArea = document.getElementById("dm-messages-area");
+  const isMine = msg.sender_id === currentUser.id;
+  const isAdminMsg = msg.sender_name && msg.sender_name.includes("[ADMIN]");
+  const msgKey = msg.id || ("temp_" + Math.random().toString(36).substr(2, 9));
+  dmMessagesMap[msgKey] = msg;
 
-        const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
-        const quoteHtml = msg.reply_to_text ? `<div class="reply-quote"><div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div><div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div></div>` : "";
+  const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
+  const quoteHtml = msg.reply_to_text ? `<div class="reply-quote"><div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender || "User")}</div><div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div></div>` : "";
 
-                        let imageHtml = "";
-        if (msg.image_url) {
-          const isExpired = msg.created_at && (Date.now() - new Date(msg.created_at).getTime() > 24 * 60 * 60 * 1000);
-          const vlMatch = msg.image_url.match(/#vl=(\d+)/);
-          const maxViews = vlMatch ? Number(vlMatch[1]) : 0;
-          const viewKey = "zx_pv_" + (msg.id || msgKey);
-          const usedViews = Number(localStorage.getItem(viewKey) || 0);
-          const isLimitOver = !isMine && maxViews > 0 && usedViews >= maxViews;
+  let imageHtml = "";
+  if (msg.image_url) {
+    const isExpired = msg.created_at && (Date.now() - new Date(msg.created_at).getTime() > 24 * 60 * 60 * 1000);
+    const vlMatch = msg.image_url.match(/#vl=(\d+)/);
+    const maxViews = vlMatch ? Number(vlMatch[1]) : 0;
+    const viewKey = "zx_pv_" + (msg.id || msgKey);
+    const dbUsedViews = Number(msg.view_count || localStorage.getItem(viewKey) || 0);
+    const isLimitOver = !isMine && maxViews > 0 && dbUsedViews >= maxViews;
 
-          if (isExpired) {
-            imageHtml = `<div class="img-expired-box">⏳ Photo expired (24h limit)</div>`;
-          } else if (isLimitOver) {
-            imageHtml = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
-          } else {
-            const tagText = maxViews === 1 ? "1x View Once" : (maxViews === 2 ? "2x View Twice" : "Protected Photo");
-            imageHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}', '${viewKey}', ${maxViews}, ${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" draggable="false" oncontextmenu="return false;" onerror="this.parentElement.outerHTML='<div class=\\'img-expired-box\\'>⏳ Photo expired</div>'" /><div class="ss-tap-overlay"><span>🔒 ${tagText}</span><span style="font-size:9.5px; color:#fde68a; margin-top:2px;">Double tap to view</span></div></div>`;
-          }
-        }
+    if (isExpired) {
+      imageHtml = `<div class="img-expired-box">⏳ Photo expired (24h limit)</div>`;
+    } else if (isLimitOver) {
+      imageHtml = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+    } else {
+      const tagText = maxViews === 1 ? "1x View Once" : (maxViews === 2 ? "2x View Twice" : "Protected Photo");
+      imageHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}', '${viewKey}', ${maxViews}, ${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" draggable="false" oncontextmenu="return false;" onerror="this.parentElement.outerHTML='<div class=\\'img-expired-box\\'>⏳ Photo expired</div>'" /><div class="ss-tap-overlay"><span>🔒 ${tagText}</span><span style="font-size:9.5px; color:#fde68a; margin-top:2px;">Double tap to view</span></div></div>`;
+    }
+  }
 
-                const isVoiceMsg = !msg.image_url && msg.content && msg.content.startsWith("[VOICE]");
-        const isGifMsg = !msg.image_url && !isVoiceMsg && msg.content && msg.content.startsWith("[GIF]");
-        const isJumbo = !msg.image_url && !isVoiceMsg && !isGifMsg && isOnlyOneToThreeEmojis(msg.content);
-        const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
-                const safeContent = escapeHtml(isVoiceMsg ? "Voice message" : (isGifMsg ? "GIF" : msg.content)).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+  const isVoiceMsg = !msg.image_url && msg.content && msg.content.startsWith("[VOICE]");
+  const isGifMsg = !msg.image_url && !isVoiceMsg && msg.content && msg.content.startsWith("[GIF]");
+  const isJumbo = !msg.image_url && !isVoiceMsg && !isGifMsg && isOnlyOneToThreeEmojis(msg.content);
+  const safeSender = escapeHtml(msg.sender_name).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+  const safeContent = escapeHtml(isVoiceMsg ? "Voice message" : (isGifMsg ? "GIF" : msg.content)).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
 
-        let textHtml = "";
-                 if (isVoiceMsg) {
-          const voiceUrl = escapeHtml(msg.content.replace("[VOICE]", "").trim());
-          const vId = "v_" + msgKey;
-          textHtml = `
-            <div onclick="event.stopPropagation()" style="display:flex; align-items:center; gap:10px; min-width:185px; padding:4px 2px;">
-              <button type="button" id="btn-${vId}" onclick="toggleCustomVoicePlay('${vId}', '${voiceUrl}')" style="width:34px; height:34px; border-radius:50%; border:none; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-              </button>
-              <div style="flex:1; min-width:100px;">
-                <div style="height:4px; background:rgba(148,163,184,0.35); border-radius:4px; overflow:hidden;">
-                  <div id="bar-${vId}" style="width:0%; height:100%; background:var(--accent); transition:width 0.1s linear;"></div>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; opacity:0.85; margin-top:4px; font-weight:600;">
-                  <span style="display:inline-flex; align-items:center; gap:3px;">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-                    Audio
-                  </span>
-                  <span id="dur-${vId}">0:20</span>
-                </div>
-              </div>
-            </div>`;
-        }
+  let textHtml = "";
+  if (isVoiceMsg) {
+    const voiceUrl = escapeHtml(msg.content.replace("[VOICE]", "").trim());
+    const vId = "v_" + msgKey;
+    textHtml = `
+      <div onclick="event.stopPropagation()" style="display:flex; align-items:center; gap:9px; min-width:205px; padding:4px 2px;">
+        <button type="button" id="btn-${vId}" onclick="toggleCustomVoicePlay('${vId}', '${voiceUrl}')" style="width:34px; height:34px; border-radius:50%; border:none; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        </button>
+        <div style="flex:1; min-width:105px;">
+          <div style="height:4px; background:rgba(148,163,184,0.35); border-radius:4px; overflow:hidden;">
+            <div id="bar-${vId}" style="width:0%; height:100%; background:var(--accent); transition:width 0.1s linear;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; opacity:0.9; margin-top:4px; font-weight:700;">
+            <span class="voice-eq-bars" id="eq-${vId}"><span></span><span></span><span></span><span></span></span>
+            <span id="dur-${vId}">0:20</span>
+            <button type="button" id="spd-${vId}" class="voice-speed-pill" onclick="cycleVoiceSpeed('${vId}')">1x</button>
+          </div>
+        </div>
+      </div>`;
+  } else if (isGifMsg) {
+    const cleanGifUrl = escapeHtml(msg.content.replace("[GIF]", "").trim());
+    textHtml = `<img src="${cleanGifUrl}" class="chat-gif-img" loading="lazy" />`;
+  } else if (!msg.image_url && msg.content && msg.content.startsWith("[ROOM_INVITE]")) {
+    const parts = msg.content.replace("[ROOM_INVITE]", "").split("|");
+    const rId = parts[0] || "";
+    const rName = parts[1] || "Private Room";
+    const rTopic = parts[2] || "Squad Hangout";
+    textHtml = `
+      <div onclick="event.stopPropagation()" style="background:var(--surface-alt); border:1.5px solid var(--accent); border-radius:12px; padding:11px; min-width:210px; margin-top:2px;">
+        <div style="display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800; color:var(--accent); text-transform:uppercase; margin-bottom:4px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Private Room Invite</span>
+        </div>
+        <div style="font-size:14px; font-weight:800; color:var(--text-main); margin-bottom:2px;">${escapeHtml(rName)}</div>
+        <div style="font-size:11.5px; color:var(--text-sub); margin-bottom:9px;">${escapeHtml(rTopic)}</div>
+        <button type="button" onclick="acceptTempRoomInvite('${escapeHtml(rId)}')" class="btn-primary" style="width:100%; padding:7px 10px; font-size:12px; margin-top:0;">Accept & Enter Room →</button>
+      </div>`;
+  } else if (!(msg.image_url && msg.content === "📷 Photo")) {
+    textHtml = `<div class="msg-text ${isJumbo ? "jumbo-emoji" : ""}">${escapeHtml(msg.content)}</div>`;
+  }
 
-         else if (isGifMsg) {
-          const cleanGifUrl = escapeHtml(msg.content.replace("[GIF]", "").trim());
-          textHtml = `<img src="${cleanGifUrl}" class="chat-gif-img" loading="lazy" />`;
-        } else if (!(msg.image_url && msg.content === "📷 Photo")) {
-          textHtml = `<div class="msg-text ${isJumbo ? "jumbo-emoji" : ""}">${escapeHtml(msg.content)}</div>`;
-        }
+  const pickerButtons = reactionEmojis.map((em) => `<span class="emoji-choice" onclick="addDmReaction(event, '${msgKey}', '${em}')">${em}</span>`).join("");
+  const seenDotHtml = isMine ? `<span id="dm-seen-${msg.id || msgKey}" class="dm-seen-dot ${msg.is_seen ? "seen" : ""}"></span>` : "";
 
-                
-        const pickerButtons = reactionEmojis.map((em) => `<span class="emoji-choice" onclick="addDmReaction(event, '${msgKey}', '${em}')">${em}</span>`).join("");
-        const seenDotHtml = isMine ? `<span id="dm-seen-${msg.id || msgKey}" class="dm-seen-dot ${msg.is_seen ? "seen" : ""}"></span>` : "";
+  const row = document.createElement("div");
+  row.id = "dm-row-" + msgKey;
+  row.className = "msg-row" + (isMine ? " mine" : "");
+  row.innerHTML = `<div class="msg-avatar">${msg.sender_avatar}</div><div class="msg-content-wrap"><div class="emoji-picker-popup" id="dm-picker-${msgKey}" style="display:none;">${pickerButtons}</div><div class="bubble-and-reply"><div class="msg-bubble ${isAdminMsg ? "admin-bubble" : ""} ${(isJumbo && !msg.reply_to_text) ? "jumbo-bubble" : ""}" onclick="toggleDmEmojiPicker(event, '${msgKey}')">${quoteHtml} ${imageHtml} ${textHtml}<div class="msg-time">${time}${seenDotHtml}</div></div><button type="button" class="mini-reply-btn" onclick="setDmReply('${safeSender}', '${safeContent}')" title="Reply">↩</button></div><div class="reactions-row" id="dm-react-row-${msgKey}"></div></div>`;
+  dmArea.appendChild(row);
+  if (msg.reactions) renderDmReactionPills(msgKey, msg.reactions);
+  dmArea.scrollTop = dmArea.scrollHeight;
+}
 
-        const row = document.createElement("div");
-        row.id = "dm-row-" + msgKey;
-        row.className = "msg-row" + (isMine ? " mine" : "");
-        row.innerHTML = `<div class="msg-avatar">${msg.sender_avatar}</div><div class="msg-content-wrap"><div class="emoji-picker-popup" id="dm-picker-${msgKey}" style="display:none;">${pickerButtons}</div><div class="bubble-and-reply"><div class="msg-bubble ${isAdminMsg ? "admin-bubble" : ""} ${(isJumbo && !msg.reply_to_text) ? "jumbo-bubble" : ""}" onclick="toggleDmEmojiPicker(event, '${msgKey}')">${quoteHtml} ${imageHtml} ${textHtml}<div class="msg-time">${time}${seenDotHtml}</div></div><button type="button" class="mini-reply-btn" onclick="setDmReply('${safeSender}', '${safeContent}')" title="Reply">↩</button></div><div class="reactions-row" id="dm-react-row-${msgKey}"></div></div>`;
-        dmArea.appendChild(row);
-        if (msg.reactions) renderDmReactionPills(msgKey, msg.reactions);
-        dmArea.scrollTop = dmArea.scrollHeight;
-      }
 
       let cameraStream = null, currentFacingMode = "user", pendingPhotoBlob = null;
       async function openLiveCamera() {
@@ -3841,76 +4379,81 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
         closeModal("image-viewer-modal");
       }
 
-      function openFullImage(url, viewKey = "", maxViews = 0, isMine = false) {
-        if (!isMine && maxViews > 0 && viewKey) {
-          const used = Number(localStorage.getItem(viewKey) || 0);
-          if (used >= maxViews) {
-            return alert(`🔒 View limit (${maxViews}x) reached! This photo cannot be opened again.`);
-          }
-          const nextCount = used + 1;
-          localStorage.setItem(viewKey, String(nextCount));
-          if (nextCount >= maxViews) {
-            const wrap = document.getElementById("wrap-" + viewKey);
-            if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
-          }
-        }
+          async function openFullImage(url, viewKey = "", maxViews = 0, isMine = false) {
+  const realMsgId = viewKey.replace("zx_pv_", "");
 
-        const canvas = document.getElementById("watermarked-canvas");
-        const modal = document.getElementById("image-viewer-modal");
-        const badge = document.getElementById("photo-view-timer-badge");
-        if (!canvas || !modal) return;
-        clearInterval(photoTimerInterval);
-        if (badge) badge.style.display = "none";
+  if (!isMine && maxViews > 0 && viewKey) {
+    // Database se fresh view_count check karein taaki browser clear karne par bhi bypass na ho
+    if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
+      const { data: freshRow } = await supabaseClient
+        .from("private_messages")
+        .select("view_count")
+        .eq("id", realMsgId)
+        .maybeSingle();
 
-        const ctx = canvas.getContext("2d");
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = function () {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-
-          const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-          const fontSize = Math.max(12, Math.floor(canvas.width / 32));
-          ctx.save();
-          ctx.font = `600 ${fontSize}px sans-serif`;
-          ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
-          ctx.lineWidth = 1;
-          ctx.textAlign = "center";
-
-          const positions = [
-            [canvas.width * 0.28, canvas.height * 0.20],
-            [canvas.width * 0.50, canvas.height * 0.52],
-            [canvas.width * 0.72, canvas.height * 0.85]
-          ];
-          positions.forEach(([px, py]) => {
-            ctx.strokeText(viewerTag, px, py);
-            ctx.fillText(viewerTag, px, py);
-          });
-          ctx.restore();
-          modal.classList.add("active");
-
-          // 1x ya 2x par 10-second corner circle timer
-          if (!isMine && maxViews > 0 && badge) {
-            let secLeft = 10;
-            badge.innerText = secLeft;
-            badge.style.display = "flex";
-            photoTimerInterval = setInterval(() => {
-              secLeft -= 1;
-              if (secLeft <= 0) {
-                closeProtectedPhotoViewer();
-              } else {
-                badge.innerText = secLeft;
-              }
-            }, 1000);
-          }
-        };
-        img.src = url;
+      const serverCount = Number(freshRow?.view_count || localStorage.getItem(viewKey) || 0);
+      if (serverCount >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+        return alert(`🔒 View limit (${maxViews}x) reached! This photo is permanently locked.`);
       }
 
+      const nextCount = serverCount + 1;
+      localStorage.setItem(viewKey, String(nextCount));
+      await supabaseClient.from("private_messages").update({ view_count: nextCount }).eq("id", realMsgId);
 
-      
+      if (nextCount >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+      }
+    }
+  }
+
+  const canvas = document.getElementById("watermarked-canvas");
+  const modal = document.getElementById("image-viewer-modal");
+  const badge = document.getElementById("photo-view-timer-badge");
+  if (!canvas || !modal) return;
+  clearInterval(photoTimerInterval);
+  if (badge) badge.style.display = "none";
+
+  const ctx = canvas.getContext("2d");
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = function () {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+
+    const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    const fontSize = Math.max(12, Math.floor(canvas.width / 32));
+    ctx.save();
+    ctx.font = `600 ${fontSize}px sans-serif`;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.lineWidth = 1;
+    ctx.textAlign = "center";
+
+    [[canvas.width * 0.28, canvas.height * 0.20], [canvas.width * 0.50, canvas.height * 0.52], [canvas.width * 0.72, canvas.height * 0.85]].forEach(([px, py]) => {
+      ctx.strokeText(viewerTag, px, py);
+      ctx.fillText(viewerTag, px, py);
+    });
+    ctx.restore();
+    modal.classList.add("active");
+
+    if (!isMine && maxViews > 0 && badge) {
+      let secLeft = 10;
+      badge.innerText = secLeft;
+      badge.style.display = "flex";
+      photoTimerInterval = setInterval(() => {
+        secLeft -= 1;
+        if (secLeft <= 0) closeProtectedPhotoViewer();
+        else badge.innerText = secLeft;
+      }, 1000);
+    }
+  };
+  img.src = url;
+}
+
           
       // App switch / PrintScreen par screen blur karna
       document.addEventListener("visibilitychange", function () {
@@ -4121,60 +4664,20 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
       function escapeHtml(text) { if (!text) return ""; const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
 
             async function logout() {
-        if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
+  if (currentRoom) sendRoomPresenceEvent(currentRoom, "exit");
 
-        // Logout करते समय हर DM पार्टनर के सिर्फ़ आखिरी 15 मैसेज सेव रखें, बाकी पुराने डिलीट करें
-        if (currentUser.id && supabaseClient && dmConversations) {
-          for (const partnerId of Object.keys(dmConversations)) {
-            const msgs = dmConversations[partnerId].messages || [];
-            if (msgs.length > MAX_DM_MESSAGES) {
-              const oldMsgsToDelete = msgs.slice(0, msgs.length - MAX_DM_MESSAGES);
-              const idsToDelete = oldMsgsToDelete
-                .map((m) => m.id)
-                .filter((id) => id && !String(id).startsWith("dm_") && !String(id).startsWith("temp_"));
 
-              if (idsToDelete.length > 0) {
-                await supabaseClient.from("private_messages").delete().in("id", idsToDelete);
-              }
-            }
-          }
-        }
 
-        if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
-        if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
-        if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
-        sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
-        currentUser.name = ""; currentRoom = ""; lastTrackedState = ""; roomTypingMap = {}; dmConversations = {}; roomUserHistory = {};
-        updateDmBadges(); showScreen("login-screen"); setupPresence(true);
-      }
+  if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
+  if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
+  if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
+  sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
+  currentUser.name = ""; currentRoom = ""; lastTrackedState = ""; roomTypingMap = {}; dmConversations = {}; roomUserHistory = {};
+  updateDmBadges(); showScreen("login-screen"); setupPresence(true);
+}
 
-      window.alert = function (msg) {
-        const m = String(msg || ""), overlay = document.getElementById("zonex-royal-modal"), card = document.getElementById("zonex-royal-card");
-        const tag = document.getElementById("zonex-royal-tag"), icon = document.getElementById("zonex-royal-icon"), text = document.getElementById("zonex-royal-msg");
-        const cancelBtn = document.getElementById("zonex-royal-cancel"), okBtn = document.getElementById("zonex-royal-ok");
-        cancelBtn.style.display = "none"; okBtn.innerText = "OK, Got It";
-        const isErr = m.includes("❌") || m.includes("🚫") || /error|failed|banned|incorrect|kicked/i.test(m);
-        icon.innerText = isErr ? "🚫" : "✨";
-        tag.innerText = isErr ? "Alert" : "ZonexChat";
-        card.style.borderColor = isErr ? "#ef4444" : "#10b981";
-        text.innerText = m.replace(/^[❌🚫⚠️✅🎉⚡]+\s*/, "");
-        overlay.classList.add("active");
-        okBtn.onclick = () => overlay.classList.remove("active");
-      };
 
-      window.royalConfirm = function (msg) {
-        return new Promise((resolve) => {
-          const overlay = document.getElementById("zonex-royal-modal");
-          document.getElementById("zonex-royal-tag").innerText = "Confirm";
-          document.getElementById("zonex-royal-icon").innerText = "🛡️";
-          document.getElementById("zonex-royal-msg").innerText = msg;
-          const cancelBtn = document.getElementById("zonex-royal-cancel"), okBtn = document.getElementById("zonex-royal-ok");
-          cancelBtn.style.display = "block"; okBtn.innerText = "Yes, Confirm";
-          overlay.classList.add("active");
-          okBtn.onclick = () => { overlay.classList.remove("active"); resolve(true); };
-          cancelBtn.onclick = () => { overlay.classList.remove("active"); resolve(false); };
-        });
-      };
+      
     </script>
     <script>
                     // === ROCKET-SPEED KLIPY GIF ENGINE (PRELOAD + CACHE) ===
@@ -4705,15 +5208,7 @@ function resetChatTheme() {
             if (activeDmPartner && dmConversations[activeDmPartner.id]) {
               dmConversations[activeDmPartner.id].messages = dmConversations[activeDmPartner.id].messages.filter(function(m) { return m.id !== msg.id; });
             }
-            if (msg.sender_id === currentUser.id && typeof supabaseClient !== "undefined" && supabaseClient) {
-              if (msg.image_url && msg.image_url.indexOf("/chat-images/") > -1) {
-                var fName = msg.image_url.split("/chat-images/")[1];
-                if (fName) supabaseClient.storage.from("chat-images").remove([fName]).catch(function(){});
-              }
-              if (msg.id && String(msg.id).indexOf("dm_") !== 0) {
-                supabaseClient.from("private_messages").delete().eq("id", msg.id).catch(function(){});
-              }
-            }
+            
           }, 10000);
         }
       }
@@ -7343,465 +7838,1607 @@ window.applyZonexCombo = function(comboId) {
       input.placeholder = oldPh;
     }
   }
-  // === MODERN 2D SVG VOICE PLAYER (NO DOWNLOAD) ===
-  const SVG_PLAY_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
-  const SVG_PAUSE_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-  let activeVoiceAudio = null, activeVoiceId = null;
 
-  function toggleCustomVoicePlay(vId, url) {
-    const btn = document.getElementById("btn-" + vId);
-    const bar = document.getElementById("bar-" + vId);
-    const dur = document.getElementById("dur-" + vId);
 
-    if (activeVoiceAudio && activeVoiceId === vId) {
-      if (activeVoiceAudio.paused) {
-        activeVoiceAudio.play();
-        if (btn) btn.innerHTML = SVG_PAUSE_2D;
-      } else {
-        activeVoiceAudio.pause();
-        if (btn) btn.innerHTML = SVG_PLAY_2D;
-      }
-      return;
-    }
-
-    if (activeVoiceAudio) {
-      activeVoiceAudio.pause();
-      const oldBtn = document.getElementById("btn-" + activeVoiceId);
-      const oldBar = document.getElementById("bar-" + activeVoiceId);
-      if (oldBtn) oldBtn.innerHTML = SVG_PLAY_2D;
-      if (oldBar) oldBar.style.width = "0%";
-    }
-
-    const audio = new Audio(url);
-    activeVoiceAudio = audio;
-    activeVoiceId = vId;
-    if (btn) btn.innerHTML = SVG_PAUSE_2D;
-
-    audio.ontimeupdate = () => {
-      if (audio.duration && isFinite(audio.duration)) {
-        const pct = (audio.currentTime / audio.duration) * 100;
-        if (bar) bar.style.width = pct + "%";
-        const s = Math.floor(audio.currentTime);
-        if (dur) dur.innerText = "0:" + (s < 10 ? "0" + s : s);
-      }
-    };
-
-    audio.onended = () => {
-      if (btn) btn.innerHTML = SVG_PLAY_2D;
-      if (bar) bar.style.width = "0%";
-      activeVoiceAudio = null;
-      activeVoiceId = null;
-    };
-
-    audio.play().catch(() => {
-      if (btn) btn.innerHTML = SVG_PLAY_2D;
-    });
-  }
-// === COMPLETE MULTI-PLACE UI SWITCHER & DARK-MODE LOCK ===
+// === ZONEX 2.0: ANTI-SCREENSHOT SHIELD, ROOM UNSEND & SWIPE-TO-REPLY ===
 (function() {
-  const ICON_STUDIO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M14 9h4"/><path d="M14 15h4"/></svg>`;
-  const ICON_CLASSIC = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
-
-  function updateAllSwitcherButtons(isObsidian) {
-    document.querySelectorAll(".zx-modern-ui-btn").forEach(function(btn) {
-      if (btn.dataset.compact === "1") {
-        btn.innerHTML = isObsidian ? ICON_CLASSIC : ICON_STUDIO;
-        btn.title = isObsidian ? "Switch to Classic Design" : "Switch to Studio Design";
-        return;
-      }
-      btn.innerHTML = isObsidian
-        ? `${ICON_CLASSIC} <span>Classic Design</span>`
-        : `${ICON_STUDIO} <span>New Studio Design</span>`;
-    });
-
-    const hubSub = document.getElementById("hub-ui-mode-sub");
-    if (hubSub) {
-      hubSub.innerText = isObsidian ? "Active: Sharp Studio" : "Active: Classic Site";
-    }
-  }
-
-    function setObsidianMode(isObsidian) {
-    document.body.classList.toggle("ui-obsidian", isObsidian);
-    localStorage.setItem("zonex_ui_skin", isObsidian ? "obsidian" : "classic");
-
-    if (isObsidian) {
-      document.body.classList.remove("dark-mode");
-      document.body.classList.add("light-mode");
-    } else {
-      // Classic UI पर लौटते ही यूज़र की सेव की हुई थीम या फ़ोन का Auto Dark Mode अपने आप लागू करें
-      const savedTheme = localStorage.getItem("zonex_theme");
-      const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const shouldBeDark = savedTheme ? savedTheme === "dark" : systemDark;
-      if (typeof applyTheme === "function") applyTheme(shouldBeDark);
-    }
-
-    updateAllSwitcherButtons(isObsidian);
-  }
-
-
-  // Studio UI चालू रहते समय Dark Mode को पूरी तरह लॉक रखें
-  const _origToggleDark = window.toggleDarkMode;
-  window.toggleDarkMode = function() {
-    if (document.body.classList.contains("ui-obsidian")) {
-      return alert("✨ Sharp Studio UI already uses an optimized dark theme! Switch to Classic Design first to use Day/Dark mode.");
-    }
-    if (typeof _origToggleDark === "function") _origToggleDark();
-  };
-
-  const _origApplyTheme = window.applyTheme;
-  window.applyTheme = function(isDark) {
-    if (document.body.classList.contains("ui-obsidian")) {
-      document.body.classList.remove("dark-mode");
-      document.body.classList.add("light-mode");
-      return;
-    }
-    if (typeof _origApplyTheme === "function") _origApplyTheme(isDark);
-  };
-
-  window.toggleSiteInterface = function() {
-    const nextIsObsidian = !document.body.classList.contains("ui-obsidian");
-    setObsidianMode(nextIsObsidian);
-  };
-
-  function createSleekButton(extraStyle, isCompact) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "zx-modern-ui-btn";
-    if (isCompact) btn.dataset.compact = "1";
-    btn.onclick = toggleSiteInterface;
-    btn.style.cssText = `
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: ${isCompact ? "6px 9px" : "7px 13px"}; border-radius: 6px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: all 0.2s ease; border: 1px solid rgba(15, 118, 110, 0.35);
-      background: rgba(15, 118, 110, 0.12); color: var(--primary); flex-shrink: 0;
-      ${extraStyle || ""}
-    `;
-    return btn;
-  }
-
-  // 1. HOME PAGE HERO
-  const homeHero = document.querySelector("#home-screen .clean-hero");
-  if (homeHero && !homeHero.querySelector(".zx-modern-ui-btn")) {
-    const homeBtn = createSleekButton("width: 100%; padding: 12px; margin-top: 10px; font-size: 13.5px;", false);
-    homeHero.appendChild(homeBtn);
-  }
-
-  // 2. LOGIN SCREEN TOP BAR
-  const loginTopBar = document.querySelector("#login-screen .login-box > div:first-child");
-  if (loginTopBar && !loginTopBar.querySelector(".zx-modern-ui-btn")) {
-    const loginBtn = createSleekButton("padding: 5px 10px; font-size: 11px;", false);
-    loginTopBar.insertBefore(loginBtn, loginTopBar.children[1]);
-  }
-
-  // 3. LOBBY HEADER (घंटी हटाकर उसकी जगह UI स्विच आइकन)
-  const lobbyBellBtn = document.getElementById("lobby-sound-btn");
-  const lobbyRight = document.querySelector("#lobby-screen .header-right");
-  if (lobbyBellBtn) {
-    const lobbyBtn = createSleekButton("background: rgba(255,255,255,0.2); border: none; color: #fff;", true);
-    lobbyBellBtn.replaceWith(lobbyBtn);
-  } else if (lobbyRight && !lobbyRight.querySelector(".zx-modern-ui-btn")) {
-    const lobbyBtn = createSleekButton("background: rgba(255,255,255,0.2); border: none; color: #fff;", true);
-    lobbyRight.insertBefore(lobbyBtn, lobbyRight.firstChild);
-  }
-
-  // 4. CHATROOM SETTINGS HUB (⚙️)
-  const hubAppearanceGrid = document.querySelector("#all-in-one-hub-modal div[style*='grid-template-columns:1fr 1fr']");
-  if (hubAppearanceGrid && !document.getElementById("hub-ui-switch-card")) {
-    const hubCard = document.createElement("button");
-    hubCard.id = "hub-ui-switch-card";
-    hubCard.type = "button";
-    hubCard.onclick = function() { toggleSiteInterface(); };
-    hubCard.style.cssText = "grid-column: span 2; padding: 11px 12px; border-radius: 8px; border: 1.5px solid var(--accent); background: rgba(226, 199, 153, 0.14); color: var(--primary); font-weight: 800; font-size: 12.5px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;";
-    hubCard.innerHTML = `
-      <span style="display:flex; align-items:center; gap:7px;">${ICON_STUDIO} Switch Full Site Design</span>
-      <span id="hub-ui-mode-sub" style="font-size:10.5px; opacity:0.85;">Active: Classic Site</span>
-    `;
-    hubAppearanceGrid.insertBefore(hubCard, hubAppearanceGrid.firstChild);
-  }
-
-  // पहली विज़िट पर पुरानी साइट ही दिखेगी
-  const savedSkin = localStorage.getItem("zonex_ui_skin");
-  setObsidianMode(savedSkin === "obsidian");
-})();
-// === SMART CONTRAST & COLOR-INVERSION FILTER FOR STUDIO UI ===
-(function() {
-  // 1. पहले एक हाई-पावर CSS फ़िल्टर इंजेक्ट करें जो हर छिपे हुए काले टेक्स्ट और आइकन को उभारे
-  const contrastStyle = document.createElement("style");
-  contrastStyle.id = "zonex-obsidian-auto-contrast";
-  contrastStyle.innerHTML = `
-    html body.ui-obsidian *:not(.btn-primary):not(.clean-enter-btn):not(.dm-btn):not(.btn-send):not(.auth-tab-btn.active):not(.avatar-edit-badge):not(.badge-count):not(.notice-unread-badge):not(.room-hot-badge):not(.admin-tag) {
-      border-color: #2f3442;
-    }
-
-    /* सभी काले और गहरे स्लेट रंग वाले टेक्स्ट को चमकदार बनाएं */
-    html body.ui-obsidian div,
-    html body.ui-obsidian span,
-    html body.ui-obsidian p,
-    html body.ui-obsidian label,
-    html body.ui-obsidian li,
-    html body.ui-obsidian b,
-    html body.ui-obsidian strong,
-    html body.ui-obsidian small,
-    html body.ui-obsidian td,
-    html body.ui-obsidian th {
-      color: #f3f4f6 !important;
-    }
-
-    /* गोल्डन बटन्स के अंदर का टेक्स्ट हमेशा गहरा काला रहे ताकि साफ दिखे */
-    html body.ui-obsidian .btn-primary,
-    html body.ui-obsidian .btn-primary *,
-    html body.ui-obsidian .clean-enter-btn,
-    html body.ui-obsidian .clean-enter-btn *,
-    html body.ui-obsidian .dm-btn,
-    html body.ui-obsidian .dm-btn *,
-    html body.ui-obsidian .btn-send,
-    html body.ui-obsidian .btn-send *,
-    html body.ui-obsidian .auth-tab-btn.active,
-    html body.ui-obsidian .avatar-edit-badge {
-      color: #0f1115 !important;
-    }
-
-    /* लिंक्स और खास टैग्स को गोल्डन चमक दें */
-    html body.ui-obsidian a,
-    html body.ui-obsidian .feature-card-cta,
-    html body.ui-obsidian .msg-sender,
-    html body.ui-obsidian .reply-quote-sender {
-      color: #e2c799 !important;
-    }
-
-    /* काले SVG या आइकन्स को भी विपरीत (सफेद/गोल्डन) करें */
-    html body.ui-obsidian svg {
-      stroke: currentColor;
-    }
-    html body.ui-obsidian .msg-avatar,
-    html body.ui-obsidian .room-icon,
-    html body.ui-obsidian .big-feature-sign {
-      background: #232732 !important;
-      color: #ffffff !important;
-    }
-
-    /* हल्के बैकग्राउंड वाले इनलाइन बॉक्स (जैसे Policy Box, Legal Hub, Report List) को डार्क करें */
-    html body.ui-obsidian .policy-box,
-    html body.ui-obsidian #report-proof-list,
-    html body.ui-obsidian #report-proof-list label,
-    html body.ui-obsidian .legal-tab-btn:not(.active),
-    html body.ui-obsidian #pub-prof-bio {
-      background: #111318 !important;
-      color: #f3f4f6 !important;
-      border-color: #2f3442 !important;
-    }
-  `;
-  document.head.appendChild(contrastStyle);
-
-  // 2. स्मार्ट JS स्कैनर: जो भी इनलाइन काला रंग (style="color:#000 / #1e293b / #334155 / #475569 / #64748b") मिले, उसे तुरंत उलट दे
-  function invertDarkInlineColors() {
-    if (!document.body.classList.contains("ui-obsidian")) return;
-
-    document.querySelectorAll("[style]").forEach(function(el) {
-      if (el.closest(".btn-primary, .clean-enter-btn, .dm-btn, .btn-send, .auth-tab-btn.active")) return;
-
-      const s = el.getAttribute("style") || "";
-      // अगर इनलाइन स्टाइल में कोई काला या गहरा रंग है तो उसे हल्का सफेद/सिल्वर करें
-      if (/color\s*:\s*(#0|#1|#2|#3|#4|#5|#6|black|rgb\(\s*[0-9]{1,2}\s*,)/i.test(s)) {
-        el.style.setProperty("color", "#f3f4f6", "important");
-      }
-      // अगर इनलाइन स्टाइल में सफेद या बहुत हल्का बैकग्राउंड है (जैसे background:#fff या #f8fafc) तो उसे डार्क कार्ड बनाएं
-      if (/background(-color)?\s*:\s*(#fff|#f8fafc|#f1f5f9|#e2e8f0|white|rgb\(\s*2[45][0-9])/i.test(s)) {
-        el.style.setProperty("background", "#1c1f26", "important");
-        el.style.setProperty("color", "#f3f4f6", "important");
-      }
-    });
-  }
-
-  // पेज बदलते ही या नया पॉपअप/मैसेज आते ही अपने आप स्कैन करें
-  const observer = new MutationObserver(function() {
-    if (document.body.classList.contains("ui-obsidian")) {
-      invertDarkInlineColors();
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-
-  setInterval(invertDarkInlineColors, 1200);
-})();
-// === ENHANCED ANTI-SCREENSHOT SHIELD (MOBILE + DESKTOP) ===
-(function() {
-  // 1. धुंधला (Blur) होने के साथ एक सुरक्षा संदेश दिखाने के लिए CSS जोड़ें
-  const ssStyle = document.createElement("style");
-  ssStyle.innerHTML = `
+  // 1. Fast Anti-Screenshot & Print Blocker
+  const ssCss = document.createElement("style");
+  ssCss.innerHTML = `
     body.ss-privacy-blur::after {
       content: "🛡️ Screen Protected • ZonexChat Privacy";
-      position: fixed;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(15, 17, 21, 0.75);
-      color: #e2c799;
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      z-index: 9999999;
-      pointer-events: none;
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(15, 17, 21, 0.85); color: #e2c799; font-size: 16px; font-weight: 800; z-index: 9999999; pointer-events: none;
     }
+    @media print { body * { display: none !important; } }
+    .msg-row { transition: transform 0.15s ease-out; touch-action: pan-y; }
   `;
-  document.head.appendChild(ssStyle);
+  document.head.appendChild(ssCss);
 
-  let blurReleaseTimer = null;
-  function triggerInstantPrivacyShield(durationMs = 2200) {
+  let blurT = null;
+  function triggerShield(ms = 2200) {
     document.body.classList.add("ss-privacy-blur");
-    clearTimeout(blurReleaseTimer);
-    blurReleaseTimer = setTimeout(() => {
-      // अगर अभी भी टैब छिपा नहीं है तो ब्लर हटा दें
-      if (!document.hidden) {
-        document.body.classList.remove("ss-privacy-blur");
-      }
-    }, durationMs);
+    clearTimeout(blurT);
+    blurT = setTimeout(() => { if (!document.hidden) document.body.classList.remove("ss-privacy-blur"); }, ms);
   }
 
-  // 2. मोबाइल हार्डवेयर बटन (Volume Down / Power) और डेस्कटॉप स्क्रीनशॉट शॉर्टकट्स (Win+Shift+S, Cmd+Shift+3/4, PrintScreen) पकड़ें
-  window.addEventListener("keydown", function(e) {
-    const key = (e.key || "").toLowerCase();
-    const isMobileHardwareBtn = key === "volumedown" || key === "volumeup" || key === "power";
-    const isDesktopSnip =
-      key === "printscreen" ||
-      (e.metaKey && e.shiftKey && ["s", "3", "4", "5"].includes(key)) ||
-      (e.ctrlKey && e.shiftKey && key === "s");
-
-    if (isMobileHardwareBtn || isDesktopSnip) {
-      triggerInstantPrivacyShield(2500);
+  window.addEventListener("keydown", (e) => {
+    const k = (e.key || "").toLowerCase();
+    if (["printscreen", "volumedown", "volumeup", "power", "meta", "os"].includes(k) || ((e.ctrlKey || e.metaKey) && ["p", "s", "u"].includes(k))) {
+      if (["p", "s", "u"].includes(k)) e.preventDefault();
+      triggerShield(2500);
     }
   }, true);
-
-  // 3. मोबाइल पर नोटिफ़िकेशन पैनल खींचने या स्क्रीनशॉट जेस्चर (3-Finger Swipe) पर फोकस हटते ही तुरंत ब्लर करें
+  window.addEventListener("touchstart", (e) => { if (e.touches && e.touches.length >= 3) triggerShield(2500); }, { passive: true });
   window.addEventListener("pagehide", () => document.body.classList.add("ss-privacy-blur"));
   window.addEventListener("pageshow", () => document.body.classList.remove("ss-privacy-blur"));
-    // 4. मोबाइल पर 3-Finger Screenshot Swipe को तुरंत पकड़ें
-  window.addEventListener("touchstart", function(e){
-    if (e.touches && e.touches.length >= 3) {
-      triggerInstantPrivacyShield(2500);
-    }
-  }, { passive: true });
-    // 7. नोटिफ़िकेशन बार नीचे खींचने (Top-Edge Swipe) या Focus हटने पर तुरंत ब्लर करें
-  window.addEventListener("touchmove", function(e) {
-    if (e.touches && e.touches.length === 1 && e.touches[0].clientY < 35) {
-      triggerInstantPrivacyShield(2500);
+
+
+
+  // 3. Mobile Swipe-to-Reply Gesture (Room & DM dono ke liye)
+  let startX = 0, activeSwipeRow = null;
+  document.addEventListener("touchstart", (e) => {
+    const row = e.target.closest(".msg-row");
+    if (row && e.touches.length === 1) {
+      startX = e.touches[0].clientX;
+      activeSwipeRow = row;
     }
   }, { passive: true });
 
-  // 5. डेस्कटॉप पर Snipping Tool के लिए माउस बाहर जाते ही या Windows/Cmd की दबाते ही तुरंत ब्लर करें
-  document.addEventListener("mouseleave", function() {
-    document.body.classList.add("ss-privacy-blur");
-  });
-  document.addEventListener("mouseenter", function() {
-    if (!document.hidden) document.body.classList.remove("ss-privacy-blur");
-  });
-
-  window.addEventListener("keydown", function(e) {
-    if (e.key === "Meta" || e.key === "OS" || e.key === "ContextMenu") {
-      triggerInstantPrivacyShield(3000);
+  document.addEventListener("touchmove", (e) => {
+    if (!activeSwipeRow) return;
+    const diff = e.touches[0].clientX - startX;
+    if (diff > 10 && diff < 85) {
+      activeSwipeRow.style.transform = `translateX(${diff}px)`;
     }
-    // Print (Ctrl+P) या Page Save (Ctrl+S) को ब्लॉक करें
-    if ((e.ctrlKey || e.metaKey) && ["p", "s", "u"].includes((e.key || "").toLowerCase())) {
-      e.preventDefault();
-      triggerInstantPrivacyShield(2500);
+  }, { passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    if (!activeSwipeRow) return;
+    const diff = e.changedTouches[0].clientX - startX;
+    activeSwipeRow.style.transform = "translateX(0px)";
+    if (diff > 55) {
+      const replyBtn = activeSwipeRow.querySelector(".mini-reply-btn");
+      if (replyBtn) replyBtn.click();
+    }
+    activeSwipeRow = null;
+  });
+})();
+// === ZONEX 2.0 PHASE 2: VANISH SCREENSHOT ALERT & UNKNOWN DM REQUEST FILTER ===
+(function() {
+  // 1. Vanish Mode mein Screenshot Alert bhejna
+  function notifyPartnerScreenshot() {
+    if (typeof isDmVanishMode !== "undefined" && isDmVanishMode && activeDmPartner && presenceChannel?.state === "joined") {
+      const warnMsg = `⚠️ ${currentUser.name} tried to capture the screen in Vanish Mode!`;
+      presenceChannel.send({
+        type: "broadcast",
+        event: "vanish_ss_alert",
+        payload: { targetId: activeDmPartner.id, senderId: currentUser.id, text: warnMsg }
+      }).catch(() => {});
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const k = (e.key || "").toLowerCase();
+    if (["printscreen", "volumedown", "volumeup", "power"].includes(k) || ((e.metaKey || e.ctrlKey) && e.shiftKey && ["s", "3", "4"].includes(k))) {
+      notifyPartnerScreenshot();
     }
   }, true);
-  // 6. डेस्कटॉप पर Print या PDF Save करने पर पूरी स्क्रीन खाली/छिपा दें
-  const printBlockStyle = document.createElement("style");
-  printBlockStyle.innerHTML = `@media print { body * { display: none !important; visibility: hidden !important; } body::before { content: "🛡️ Printing & Saving Disabled on ZonexChat"; display: block; text-align: center; padding: 50px; font-size: 20px; } }`;
-  document.head.appendChild(printBlockStyle);
+  window.addEventListener("touchstart", (e) => { if (e.touches && e.touches.length >= 3) notifyPartnerScreenshot(); }, { passive: true });
 
+  // Broadcast listener mein screenshot alert receive karna
+  const _origSetupPresence = window.setupPresence;
+  window.setupPresence = function(force) {
+    _origSetupPresence(force);
+    if (presenceChannel && !presenceChannel._ssAlertBound) {
+      presenceChannel._ssAlertBound = true;
+      presenceChannel.on("broadcast", { event: "vanish_ss_alert" }, ({ payload }) => {
+        if (payload && payload.targetId === currentUser.id && activeDmPartner?.id === payload.senderId) {
+          const dmArea = document.getElementById("dm-messages-area");
+          if (dmArea) {
+            const alertLine = document.createElement("div");
+            alertLine.className = "room-system-line exit-line";
+            alertLine.style.cssText = "background:rgba(239,68,68,0.15)!important; color:#ef4444!important; font-weight:800; padding:5px 10px; border-radius:8px; margin:6px auto;";
+            alertLine.innerText = payload.text;
+            dmArea.appendChild(alertLine);
+            dmArea.scrollTop = dmArea.scrollHeight;
+          }
+        }
+      });
+    }
+  };
+
+  // 2. Unknown DM Request Filter (First-time senders ke liye Accept/Block bar)
+  const acceptedDms = JSON.parse(localStorage.getItem("zonex_accepted_dms") || "[]");
+  window.acceptDmRequest = function(partnerId) {
+    if (!acceptedDms.includes(partnerId)) {
+      acceptedDms.push(partnerId);
+      localStorage.setItem("zonex_accepted_dms", JSON.stringify(acceptedDms));
+    }
+    const bar = document.getElementById("dm-request-banner");
+    if (bar) bar.remove();
+  };
+
+  const _origStartDm = window.startPrivateChat;
+  window.startPrivateChat = function(partnerId, partnerName, partnerAvatar) {
+    _origStartDm(partnerId, partnerName, partnerAvatar);
+    const oldBar = document.getElementById("dm-request-banner");
+    if (oldBar) oldBar.remove();
+
+    const conv = dmConversations[partnerId];
+    const iSentFirst = conv && conv.messages.some(m => m.sender_id === currentUser.id);
+    if (!iSentFirst && !acceptedDms.includes(partnerId) && conv && conv.messages.length > 0) {
+      const sheet = document.getElementById("dm-chat-sheet-box");
+      const dmArea = document.getElementById("dm-messages-area");
+      if (sheet && dmArea) {
+        const reqBar = document.createElement("div");
+        reqBar.id = "dm-request-banner";
+        reqBar.style.cssText = "background:rgba(245,158,11,0.16); border-bottom:1px solid #f59e0b; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;";
+        reqBar.innerHTML = `
+          <span>📩 <b>Message Request</b> from ${escapeHtml(partnerName)}</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="acceptDmRequest('${partnerId}')" style="background:#10b981; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-weight:700; cursor:pointer;">Accept</button>
+            <button type="button" onclick="toggleBlockDmPartner(); closePrivateChat();" style="background:#ef4444; color:#fff; border:none; padding:4px 10px; border-radius:6px; font-weight:700; cursor:pointer;">Block</button>
+          </div>
+        `;
+        sheet.insertBefore(reqBar, dmArea);
+      }
+    }
+  };
 })();
-// === AUTO RESET ALL SETTINGS ON TAB CLOSE, RELOAD, NEW VISIT & LOGOUT (EXCEPT DARK MODE) ===
+
+// === ZONEX 2.0 PHASE 3: CONSECUTIVE MESSAGE GROUPING & LOBBY CATEGORY TABS ===
 (function() {
-  function performAutoCleanReset() {
-    // 1. Dark Mode (zonex_theme) को छोड़कर बाकी सारी कस्टम सेटिंग्स साफ़ करें
-    const keysToReset = [
-      "zonex_global_site_theme",
-      "zonex_group_theme_id",
-      "zonex_group_custom_bg",
-      "zonex_group_custom_mine",
-      "zonex_chat_theme_id",
-      "zonex_custom_bg",
-      "zonex_custom_mine",
-      "zonex_cc_fontsize",
-      "zonex_cc_design",
-      "zonex_cc_fontfamily",
-      "zonex_user_mood",
-      "zonex_user_bio",
-      "zonex_allow_dm",
-      "zonex_sound_muted",
-      "zonex_fav_rooms"
-    ];
-
-    // वर्तमान यूज़र और गेस्ट दोनों की सेटिंग्स साफ़ करें
-    keysToReset.forEach(function(k) {
-      localStorage.removeItem(k);
+  // 1. Consecutive Messages ko automatically group karne wala observer
+  function applyMessageGrouping(containerId) {
+    const area = document.getElementById(containerId);
+    if (!area) return;
+    let lastSender = "";
+    area.querySelectorAll(".msg-row").forEach((row) => {
+      const isMine = row.classList.contains("mine");
+      const senderEl = row.querySelector(".msg-sender");
+      const currentSender = isMine ? "__ME__" : (senderEl ? senderEl.innerText.trim() : "");
+      if (currentSender && currentSender === lastSender) {
+        row.classList.add("grouped-msg");
+      } else {
+        row.classList.remove("grouped-msg");
+      }
+      lastSender = currentSender;
     });
+  }
 
-    // बची हुई कोई भी यूज़र-स्पेसिफ़िक सेटिंग कीज़ भी साफ़ करें (सिर्फ़ zonex_theme और DM view limits को छोड़कर)
-    Object.keys(localStorage).forEach(function(fullKey) {
-      if (fullKey.startsWith("u_") && !fullKey.endsWith("zonex_theme")) {
-        localStorage.removeItem(fullKey);
+  ["messages-area", "dm-messages-area"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      new MutationObserver(() => applyMessageGrouping(id)).observe(el, { childList: true });
+    }
+  });
+
+  // 2. Lobby mein Category Filter Tabs lagana
+  const roomCategories = {
+    all: ["masti", "chitchat", "hindi", "english", "haryanvi", "sweet", "nightowls", "lovely"],
+    lang: ["hindi", "english", "haryanvi"],
+    fun: ["masti", "chitchat", "sweet"],
+    night: ["nightowls", "lovely"]
+  };
+  let activeRoomCategory = "all";
+
+  const lobbyScreen = document.getElementById("lobby-screen");
+  const roomListEl = document.getElementById("room-list");
+  if (lobbyScreen && roomListEl && !document.getElementById("room-cat-tabs")) {
+    const tabBar = document.createElement("div");
+    tabBar.id = "room-cat-tabs";
+    tabBar.className = "room-cat-tabs";
+    tabBar.innerHTML = `
+      <button type="button" class="room-cat-pill active" data-cat="all">✨ All Rooms (8)</button>
+      <button type="button" class="room-cat-pill" data-cat="lang">🗣️ Languages</button>
+      <button type="button" class="room-cat-pill" data-cat="fun">🎉 Fun & Masti</button>
+      <button type="button" class="room-cat-pill" data-cat="night">🌙 Night & Chill</button>
+    `;
+    lobbyScreen.insertBefore(tabBar, roomListEl);
+
+    tabBar.querySelectorAll(".room-cat-pill").forEach((btn) => {
+      btn.onclick = () => {
+        tabBar.querySelectorAll(".room-cat-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRoomCategory = btn.dataset.cat;
+        filterLobbyRoomsByCategory();
+      };
+    });
+  }
+
+  function filterLobbyRoomsByCategory() {
+    const allowedIds = roomCategories[activeRoomCategory] || roomCategories.all;
+    document.querySelectorAll("#room-list .room-card").forEach((card) => {
+      const titleText = (card.querySelector(".room-name")?.innerText || "").toLowerCase();
+      const matchedRoom = rooms.find((r) => titleText.includes(r.name.toLowerCase()));
+      if (!matchedRoom || allowedIds.includes(matchedRoom.id)) {
+        card.style.display = "flex";
+      } else {
+        card.style.display = "none";
       }
     });
+  }
 
-    // 2. UI Skin को वापस Classic पर सेट करें (Dark Mode को सुरक्षित रखते हुए)
-    localStorage.setItem("zonex_ui_skin", "classic");
-    document.body.classList.remove("ui-obsidian");
+  // Room list re-render hone par bhi active filter banaye rakhna
+  if (roomListEl) {
+    new MutationObserver(() => {
+      if (activeRoomCategory !== "all") filterLobbyRoomsByCategory();
+    }).observe(roomListEl, { childList: true });
+  }
+})();
+// === ZONEX 2.0 PHASE 4: VOICE 2.0 SPEED, PHOTO ZOOM & SPIN WHEEL ===
+window.SVG_PLAY_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+window.SVG_PAUSE_2D = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+window.activeVoiceAudio = null;
+window.activeVoiceId = null;
+window.currentVoiceRate = 1;
 
-    // 3. सारे कस्टम थीम, वॉलपेपर और फ़ॉन्ट स्टाइल्स तुरंत हटाएं
-    if (typeof applyGlobalSiteTheme === "function") applyGlobalSiteTheme("default");
-    if (typeof applyGroupThemeStyles === "function") applyGroupThemeStyles("", "");
-    if (typeof applyThemeStylesToChat === "function") applyThemeStylesToChat("", "");
-    if (typeof applyUserChatControl === "function") applyUserChatControl();
 
-    // 4. साउंड को वापस ON करें
-    if (typeof isSoundMuted !== "undefined" && isSoundMuted && typeof toggleSoundMute === "function") {
-      toggleSoundMute();
+window.cycleVoiceSpeed = function(vId) {
+  const rates = [1, 1.5, 2];
+  currentVoiceRate = rates[(rates.indexOf(currentVoiceRate) + 1) % rates.length];
+  const spdBtn = document.getElementById("spd-" + vId);
+  if (spdBtn) spdBtn.innerText = currentVoiceRate + "x";
+  if (activeVoiceAudio && activeVoiceId === vId) activeVoiceAudio.playbackRate = currentVoiceRate;
+};
+
+window.toggleCustomVoicePlay = function(vId, url) {
+  const btn = document.getElementById("btn-" + vId);
+  const bar = document.getElementById("bar-" + vId);
+  const dur = document.getElementById("dur-" + vId);
+  const eq = document.getElementById("eq-" + vId);
+
+  if (activeVoiceAudio && activeVoiceId === vId) {
+    if (activeVoiceAudio.paused) {
+      activeVoiceAudio.play();
+      if (btn) btn.innerHTML = SVG_PAUSE_2D;
+      if (eq) eq.classList.add("playing");
+    } else {
+      activeVoiceAudio.pause();
+      if (btn) btn.innerHTML = SVG_PLAY_2D;
+      if (eq) eq.classList.remove("playing");
+    }
+    return;
+  }
+
+  if (activeVoiceAudio) {
+    activeVoiceAudio.pause();
+    document.getElementById("btn-" + activeVoiceId)?.replaceChildren();
+    const oldBtn = document.getElementById("btn-" + activeVoiceId);
+    if (oldBtn) oldBtn.innerHTML = SVG_PLAY_2D;
+    document.getElementById("eq-" + activeVoiceId)?.classList.remove("playing");
+  }
+
+  const audio = new Audio(url);
+  audio.playbackRate = currentVoiceRate;
+  activeVoiceAudio = audio;
+  activeVoiceId = vId;
+  if (btn) btn.innerHTML = SVG_PAUSE_2D;
+  if (eq) eq.classList.add("playing");
+
+  audio.ontimeupdate = () => {
+    if (audio.duration && isFinite(audio.duration)) {
+      if (bar) bar.style.width = ((audio.currentTime / audio.duration) * 100) + "%";
+      const s = Math.floor(audio.currentTime);
+      if (dur) dur.innerText = "0:" + (s < 10 ? "0" + s : s);
+    }
+  };
+
+  audio.onended = () => {
+    if (btn) btn.innerHTML = SVG_PLAY_2D;
+    if (bar) bar.style.width = "0%";
+    if (eq) eq.classList.remove("playing");
+    activeVoiceAudio = null; activeVoiceId = null;
+  };
+  audio.play().catch(() => { if (btn) btn.innerHTML = SVG_PLAY_2D; });
+};
+
+(function() {
+  // 1. Photo Double-Tap & Pinch Zoom
+  const canvas = document.getElementById("watermarked-canvas");
+  let imgScale = 1, lastPinchDist = 0;
+  if (canvas) {
+    canvas.parentElement?.addEventListener("dblclick", () => {
+      imgScale = imgScale === 1 ? 2 : 1;
+      canvas.style.transform = `scale(${imgScale})`;
+    });
+    canvas.parentElement?.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (lastPinchDist > 0) {
+          imgScale = Math.min(3, Math.max(1, imgScale + (dist - lastPinchDist) * 0.008));
+          canvas.style.transform = `scale(${imgScale})`;
+        }
+        lastPinchDist = dist;
+      }
+    }, { passive: true });
+    canvas.parentElement?.addEventListener("touchend", () => { lastPinchDist = 0; });
+  }
+
+  // 2. Spin the Wheel in Fun Tray
+  const funTray = document.getElementById("room-fun-tray");
+  if (funTray && !document.getElementById("spin-wheel-chip")) {
+    const btn = document.createElement("button");
+    btn.id = "spin-wheel-chip";
+    btn.type = "button";
+    btn.className = "fun-chip-btn spicy";
+    btn.innerText = "🎡 Spin Wheel";
+    btn.onclick = () => {
+      toggleFunTray();
+      const liveUsers = (allOnlineUsers || []).filter(u => u.room === currentRoom && u.name);
+      const targetUser = liveUsers.length > 0 ? liveUsers[Math.floor(Math.random() * liveUsers.length)].name : currentUser.name;
+      const tasks = [
+        "ek mast shayari sunayenge! ✍️",
+        "apna sabse favourite gaana likhenge! 🎵",
+        "ek funny joke share karenge! 😂",
+        "room ke sabse sweet member ka naam batayenge! 💖",
+        "apni life ka ek secret talent batayenge! 🌟"
+      ];
+      const task = tasks[Math.floor(Math.random() * tasks.length)];
+      const inp = document.getElementById("message-input");
+      if (inp) {
+        inp.value = `🎡 Spin Wheel stopped on @${targetUser} — Ab woh ${task}`;
+        sendMessage(new Event("submit"));
+      }
+    };
+    funTray.appendChild(btn);
+  }
+})();
+// === ZONEX 2.0 PHASE 5: HAPTIC FEEDBACK & SMART OFFLINE BANNER ===
+(function() {
+  // 1. Subtle Haptic Vibration on Send & Reactions
+  window.triggerZonexHaptic = function(ms = 14) {
+    try {
+      if (navigator.vibrate && !isSoundMuted) navigator.vibrate(ms);
+    } catch (e) {}
+  };
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".btn-send, .emoji-choice, .reaction-pill, .room-cat-pill")) {
+      triggerZonexHaptic(14);
+    }
+  });
+
+  // 2. Smart Offline / Online Floating Banner
+  const netBanner = document.createElement("div");
+  netBanner.id = "zonex-net-banner";
+  netBanner.style.cssText = "display:none; position:fixed; top:12px; left:50%; transform:translateX(-50%); background:#ef4444; color:#ffffff; padding:7px 16px; border-radius:20px; font-size:12px; font-weight:800; box-shadow:0 6px 18px rgba(0,0,0,0.35); z-index:999999; white-space:nowrap;";
+  netBanner.innerText = "📡 Offline — Waiting for internet...";
+  document.body.appendChild(netBanner);
+
+  window.addEventListener("offline", () => {
+    netBanner.style.background = "#ef4444";
+    netBanner.innerText = "📡 Offline — Waiting for internet...";
+    netBanner.style.display = "block";
+  });
+
+  window.addEventListener("online", () => {
+    netBanner.style.background = "#10b981";
+    netBanner.innerText = "⚡ Back Online!";
+    netBanner.style.display = "block";
+    setTimeout(() => { netBanner.style.display = "none"; }, 2200);
+  });
+})();
+// === ZONEX 2.0: INSTANT TYPING FIX & MODERN LIVE STATUS ENGINE ===
+(function() {
+  // 1. Header se extra UI button hatana (sirf Home & Settings Hub mein rahega)
+  document.querySelectorAll(".header .zx-modern-ui-btn").forEach(btn => btn.remove());
+
+  // 2. Instant Typing Indicator (Kabhi atka nahi rahega)
+  let roomTypingClearTimers = {};
+  window.updateRoomTypingUI = function() {
+    const typingBar = document.getElementById("typing-indicator");
+    if (!typingBar || !currentRoom) return;
+    const names = Object.values(roomTypingMap);
+    typingBar.innerText = names.length === 1
+      ? `✍️ ${names[0]} is typing...`
+      : (names.length > 1 ? `✍️ ${names.join(", ")} are typing...` : "");
+  };
+
+  // Har typing signal par 1.3s ka auto-expiry timer taaki network drop par bhi na atke
+  const _origSetupPresenceForTyping = window.setupPresence;
+  window.setupPresence = function(force) {
+    _origSetupPresenceForTyping(force);
+    if (presenceChannel && !presenceChannel._fastTypingBound) {
+      presenceChannel._fastTypingBound = true;
+      presenceChannel.on("broadcast", { event: "typing_signal" }, ({ payload }) => {
+        if (!payload || payload.senderId === currentUser.id) return;
+        if (payload.type === "room" && payload.room === currentRoom) {
+          clearTimeout(roomTypingClearTimers[payload.senderId]);
+          if (payload.isTyping) {
+            roomTypingMap[payload.senderId] = payload.senderName;
+            roomTypingClearTimers[payload.senderId] = setTimeout(() => {
+              delete roomTypingMap[payload.senderId];
+              updateRoomTypingUI();
+            }, 1300);
+          } else {
+            delete roomTypingMap[payload.senderId];
+          }
+          updateRoomTypingUI();
+        }
+      });
+    }
+  };
+
+  // Message aate hi ya bhejte hi typing indicator turant clear karein
+  const _origRenderMsg = window.renderOrUpdateRoomMessage;
+  window.renderOrUpdateRoomMessage = function(msg) {
+    _origRenderMsg(msg);
+    if (msg && msg.username) {
+      const cleanSender = msg.username.replace("👑 [ADMIN]", "").replace("🔒", "").trim();
+      for (const [uid, uname] of Object.entries(roomTypingMap)) {
+        if (uname === cleanSender) {
+          delete roomTypingMap[uid];
+          clearTimeout(roomTypingClearTimers[uid]);
+        }
+      }
+      updateRoomTypingUI();
+    }
+  };
+
+  const _origSendMsg = window.sendMessage;
+  window.sendMessage = function(e) {
+    _origSendMsg(e);
+    if (presenceChannel && presenceChannel.state === "joined" && currentRoom) {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "typing_signal",
+        payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
+      }).catch(() => {});
+    }
+  };
+
+  // 3. Modern Live Status Helper (No 🟢/🔴 emoji dots)
+  window.getModernStatusHtml = function(isLive, labelText) {
+    if (isLive) {
+      return `<span class="zx-status-badge live"><span class="zx-pulse-ring"></span>${labelText || "LIVE"}</span>`;
+    }
+    return `<span class="zx-status-badge offline">${labelText || "OFFLINE"}</span>`;
+  };
+
+  // DM Header mein Modern Live Status dikhana
+  const _origStartDmStatus = window.startPrivateChat;
+  window.startPrivateChat = function(partnerId, partnerName, partnerAvatar) {
+    _origStartDmStatus(partnerId, partnerName, partnerAvatar);
+    const statusEl = document.getElementById("dm-typing-status");
+    if (!statusEl) return;
+    const livePartner = (allOnlineUsers || []).find(u => u.id === partnerId);
+    if (livePartner) {
+      const rObj = rooms.find(r => r.id === livePartner.room);
+      statusEl.innerHTML = getModernStatusHtml(true, rObj ? `Active • ${rObj.name}` : "Active in Lobby");
+    } else {
+      statusEl.innerHTML = getModernStatusHtml(false, "Offline • Last 15 msgs");
+    }
+  };
+
+  // Active Users Modal aur Mention Popup se 🟢/⚫ dots hatakar Modern Badge lagana
+  const _origRenderActive = window.renderActiveUsersList;
+  window.renderActiveUsersList = function() {
+    _origRenderActive();
+    const listEl = document.getElementById("active-users-list");
+    if (!listEl) return;
+    listEl.querySelectorAll(".section-label").forEach(lbl => {
+      lbl.innerHTML = lbl.innerHTML.replace("🟢", "").replace("⚫", "").trim();
+    });
+    listEl.querySelectorAll(".user-list-item").forEach(item => {
+      const sub = item.querySelector("div[style*='font-size:11px']");
+      if (!sub) return;
+      if (sub.innerText.includes("● Online")) {
+        sub.innerHTML = getModernStatusHtml(true, "Active Now");
+      } else if (sub.innerText.includes("● Offline")) {
+        const timePart = sub.innerText.split("•")[1] || "Recently";
+        sub.innerHTML = getModernStatusHtml(false, `Last seen ${timePart.trim()}`);
+      }
+    });
+  };
+})();
+// === ZONEX 2.0: PRIVATE TEMPORARY ROOMS ENGINE (PHASE 1: LOBBY & CREATE MODAL) ===
+(function() {
+  const SVG_LOCK = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const SVG_PLUS = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+  const SVG_USERS = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+  const SVG_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  window.activeTempRoomsList = [];
+  let selectedInviteUserIds = new Set();
+
+  // 1. Lobby mein Private Rooms Section Inject Karna
+  const lobbyScreen = document.getElementById("lobby-screen");
+  const catTabs = document.getElementById("room-cat-tabs") || document.getElementById("room-list");
+  if (lobbyScreen && catTabs && !document.getElementById("zx-temp-hub")) {
+    const hub = document.createElement("div");
+    hub.id = "zx-temp-hub";
+    hub.className = "zx-temp-hub-section";
+    hub.innerHTML = `
+      <div class="zx-temp-hub-header">
+        <div class="zx-temp-hub-title">${SVG_LOCK} <span>Private Squad Rooms</span></div>
+        <button type="button" class="zx-create-room-cta" onclick="openCreateTempRoomModal()">${SVG_PLUS} Create Room</button>
+      </div>
+      <div class="zx-temp-rooms-strip" id="zx-temp-rooms-strip">
+        <div style="font-size:11.5px; color:var(--text-sub); padding:6px 2px;">No active private rooms yet. Create one & invite friends!</div>
+      </div>
+    `;
+    lobbyScreen.insertBefore(hub, catTabs);
+  }
+
+  // 2. Create Temporary Room & User Invite Modal
+  if (!document.getElementById("zx-create-temp-modal")) {
+    const modal = document.createElement("div");
+    modal.id = "zx-create-temp-modal";
+    modal.className = "modal-overlay center-modal";
+    modal.style.zIndex = "1150";
+    modal.onclick = (e) => { if (e.target.id === "zx-create-temp-modal") closeModal("zx-create-temp-modal"); };
+    modal.innerHTML = `
+      <div class="warning-card" style="max-width:400px; padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:16px; color:var(--primary);">
+            ${SVG_LOCK} <span>Create Private Room</span>
+          </div>
+          <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-create-temp-modal')">✕</button>
+        </div>
+
+        <label style="font-size:11.5px; font-weight:700;">Room Name *</label>
+        <input type="text" id="zx-tr-name" maxlength="28" placeholder="e.g., Midnight Squad, Chai & Talks..." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); margin:4px 0 10px 0; font-size:13.5px;" />
+
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <div style="flex:1;">
+            <label style="font-size:11.5px; font-weight:700;">Vibe / Topic</label>
+            <input type="text" id="zx-tr-topic" maxlength="32" placeholder="Friends hangout" style="width:100%; padding:9px 11px; border-radius:10px; border:1.5px solid var(--border); margin-top:4px; font-size:12.5px;" />
+          </div>
+          <div style="width:105px;">
+            <label style="font-size:11.5px; font-weight:700;">Max Limit</label>
+            <select id="zx-tr-max" style="width:100%; padding:9px 8px; border-radius:10px; border:1.5px solid var(--border); margin-top:4px; font-size:12.5px;">
+              <option value="4">4 Users</option>
+              <option value="6" selected>6 Users</option>
+              <option value="10">10 Users</option>
+              <option value="15">15 Users</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-size:11.5px; font-weight:700;">Select Friends to Invite (<span id="zx-tr-sel-count">0</span>)</label>
+          <input type="text" id="zx-tr-search" placeholder="Search user..." oninput="renderTempInviteUsersList(this.value)" style="width:135px; padding:5px 9px; border-radius:8px; border:1px solid var(--border); font-size:11.5px;" />
+        </div>
+
+        <div id="zx-tr-user-list" style="max-height:190px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding:4px 2px; margin-bottom:14px;"></div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:36%; margin-top:0;" onclick="closeModal('zx-create-temp-modal')">Cancel</button>
+          <button type="button" class="btn-primary" id="zx-tr-submit-btn" style="width:64%; margin-top:0;" onclick="submitCreateTempRoom()">Launch & Send Invites</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+
+  window.openCreateTempRoomModal = function() {
+    selectedInviteUserIds.clear();
+    document.getElementById("zx-tr-name").value = "";
+    document.getElementById("zx-tr-topic").value = "";
+    document.getElementById("zx-tr-search").value = "";
+    document.getElementById("zx-tr-sel-count").innerText = "0";
+    renderTempInviteUsersList("");
+    document.getElementById("zx-create-temp-modal").classList.add("active");
+  };
+
+  window.toggleTempInviteSelect = function(uid) {
+    if (selectedInviteUserIds.has(uid)) selectedInviteUserIds.delete(uid);
+    else selectedInviteUserIds.add(uid);
+    document.getElementById("zx-tr-sel-count").innerText = String(selectedInviteUserIds.size);
+    renderTempInviteUsersList(document.getElementById("zx-tr-search").value);
+  };
+
+  window.renderTempInviteUsersList = function(query = "") {
+    const listEl = document.getElementById("zx-tr-user-list");
+    if (!listEl) return;
+    const q = query.toLowerCase().trim();
+    const candidates = (allOnlineUsers || []).filter(u => u.id && u.id !== currentUser.id && u.name && u.name.toLowerCase().includes(q));
+
+    if (candidates.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; font-size:12px; color:var(--text-sub); padding:16px;">No online users found right now.</div>`;
+      return;
     }
 
-    // 5. यूज़र की सेव की हुई Dark Mode या सिस्टम थीम को सुरक्षित लागू रखें
-    const savedTheme = localStorage.getItem("zonex_theme");
-    const systemDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const keepDark = savedTheme ? savedTheme === "dark" : systemDark;
-    if (typeof applyTheme === "function") applyTheme(keepDark);
+    listEl.innerHTML = candidates.map(u => {
+      const isSel = selectedInviteUserIds.has(u.id);
+      return `
+        <div class="zx-invite-user-row ${isSel ? "selected" : ""}" onclick="toggleTempInviteSelect('${u.id}')">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <span style="font-size:20px;">${u.avatar || "😎"}</span>
+            <div>
+              <div style="font-size:13px; font-weight:700; color:var(--text-main);">${escapeHtml(u.name)}</div>
+              <div style="margin-top:2px;">${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, "Active Now") : ""}</div>
+            </div>
+          </div>
+          <div class="zx-svg-check">${SVG_CHECK}</div>
+        </div>
+      `;
+    }).join("");
+  };
 
-    // UI स्विच बटन का टेक्स्ट अपडेट करें
-    document.querySelectorAll(".zx-modern-ui-btn").forEach(function(btn) {
-      if (btn.dataset.compact !== "1") {
-        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M14 9h4"/><path d="M14 15h4"/></svg> <span>New Studio Design</span>`;
+  window.renderTempRoomsLobbyStrip = function() {
+    const strip = document.getElementById("zx-temp-rooms-strip");
+    if (!strip) return;
+    const activeRooms = (window.activeTempRoomsList || []).filter(r => r.status === "active");
+
+    if (activeRooms.length === 0) {
+      strip.innerHTML = `<div style="font-size:11.5px; color:var(--text-sub); padding:6px 2px;">No active private rooms yet. Create one & invite friends!</div>`;
+      return;
+    }
+
+    strip.innerHTML = activeRooms.map(r => {
+      const members = Array.isArray(r.members) ? r.members : [];
+      const reqs = Array.isArray(r.pending_requests) ? r.pending_requests : [];
+      const isMember = members.some(m => m.id === currentUser.id);
+      const isRequested = reqs.some(rq => rq.id === currentUser.id);
+
+      let btnHtml = `<button type="button" class="zx-temp-action-btn" onclick="requestJoinTempRoom('${r.id}')">Request to Join</button>`;
+      if (isMember) {
+        btnHtml = `<button type="button" class="zx-temp-action-btn joined" onclick="openTempRoomChat('${r.id}')">Enter Private Room →</button>`;
+      } else if (isRequested) {
+        btnHtml = `<button type="button" class="zx-temp-action-btn" disabled style="opacity:0.65;">Request Pending...</button>`;
       }
+
+      return `
+        <div class="zx-temp-card">
+          <div>
+            <div class="zx-temp-card-top">
+              <div class="zx-temp-name">${escapeHtml(r.name)}</div>
+              ${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, `${members.length}/${r.max_members}`) : ""}
+            </div>
+            <div class="zx-temp-meta">${SVG_USERS} <span>Host: <b>${escapeHtml(r.host_name)}</b> • ${escapeHtml(r.topic || "Hangout")}</span></div>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    }).join("");
+  };
+})();
+// === ZONEX 2.0: PRIVATE SQUAD ROOMS (COMPLETE: CAMERA, 1x/2x PHOTO, GIF, VOICE & HOST DEACTIVATE) ===
+(function() {
+  window.activeTempRoom = null;
+  let tempRoomMsgSub = null, tempRoomsTableSub = null, activeTempReply = null;
+  let tempMediaRecorder = null, tempAudioChunks = [], tempVoiceTimer = null, tempVoiceSec = 0, tempShouldSendVoice = false;
+
+  // 1. Full-Screen Temporary Group Chat Modal (All DM Tools Included)
+  if (!document.getElementById("zx-temp-chat-modal")) {
+    const m = document.createElement("div");
+    m.id = "zx-temp-chat-modal";
+    m.className = "modal-overlay";
+    m.style.cssText = "z-index: 1180; padding: 0; align-items: stretch;";
+    m.innerHTML = `
+      <div class="dm-chat-sheet fullscreen" id="zx-temp-sheet" style="width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; display:flex; flex-direction:column;">
+        <div class="header" style="padding:10px 12px;">
+          <div class="header-left" style="gap:8px; flex:1; min-width:0;">
+            <button type="button" class="btn-sm" onclick="closeTempRoomChat()" style="padding:6px 9px;">←</button>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; font-size:14.5px; display:flex; align-items:center; gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span id="zx-tr-chat-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Private Room</span>
+              </div>
+              <div id="zx-tr-chat-sub" style="font-size:11px; opacity:0.9;">Host • Members</div>
+            </div>
+          </div>
+          <div class="header-right" style="gap:6px;">
+            <button type="button" class="icon-btn" id="zx-tr-req-btn" onclick="openTempRoomMembersModal()" title="Members & Requests" style="padding:6px 9px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span id="zx-tr-member-count">1</span>
+              <span class="badge-count" id="zx-tr-req-badge" style="display:none;">0</span>
+            </button>
+            <button type="button" class="btn-sm" id="zx-tr-deactivate-btn" onclick="deactivateTempRoomByHost()" style="display:none; background:#dc2626; color:#fff; font-weight:800;">Deactivate</button>
+            <button type="button" class="btn-sm" onclick="leaveOrCloseTempRoom()" style="background:rgba(255,255,255,0.22); color:#fff; font-weight:700;">Leave</button>
+          </div>
+        </div>
+
+        <div class="messages-area" id="zx-tr-messages-area" style="flex:1;"></div>
+
+        <div class="quick-emoji-tray" id="zx-tr-emoji-tray"></div>
+
+        <!-- Temporary Room GIF Tray -->
+        <div class="gif-tray" id="zx-tr-gif-tray">
+          <input type="text" class="gif-search-input" id="zx-tr-gif-search" placeholder="Search GIFs..." oninput="searchGifs(this.value, 'zx-tr')" />
+          <div class="gif-cats-bar">
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('trending', 'zx-tr')">Trending</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('funny indian meme', 'zx-tr')">Funny</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('love heart', 'zx-tr')">Love</button>
+            <button type="button" class="gif-cat-chip" onclick="quickGifCategory('hello namaste', 'zx-tr')">Hi</button>
+          </div>
+          <div class="gif-grid" id="zx-tr-gif-grid"></div>
+        </div>
+
+        <div class="reply-preview-bar" id="zx-tr-reply-preview">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:var(--accent);" id="zx-tr-reply-sender">Replying</div>
+            <div style="font-size:12px; color:var(--text-sub); max-width:270px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="zx-tr-reply-text">Text</div>
+          </div>
+          <button type="button" onclick="cancelTempReply()" style="background:none; border:none; font-size:16px; color:var(--text-sub); cursor:pointer;">✕</button>
+        </div>
+
+        <div id="zx-tr-voice-bar" style="display:none; background:#0f172a; padding:8px 12px; border-top:1px solid #334155; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:8px; color:#f8fafc; font-size:13px; font-weight:700;">
+            <span class="zx-pulse-ring" style="background:#ef4444;"></span>
+            <span id="zx-tr-voice-timer">0:00 / 0:20</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="cancelTempVoice()" style="background:#334155; color:#fff; border:none; border-radius:16px; padding:6px 12px; font-size:12px; font-weight:700;">Cancel</button>
+            <button type="button" onclick="sendTempVoice()" style="background:#10b981; color:#fff; border:none; border-radius:16px; padding:6px 14px; font-size:12px; font-weight:800;">Send</button>
+          </div>
+        </div>
+
+        <form class="chat-input-area" id="zx-tr-input-form" onsubmit="sendTempRoomMessage(event)">
+          <input type="file" id="zx-tr-gallery-input" accept="image/*" style="display:none;" onchange="handleTempPhotoSelect(event)" />
+          <div class="plus-attach-wrap">
+            <div class="plus-popup-menu" id="zx-tr-plus-menu" onclick="event.stopPropagation()">
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleQuickEmojiTray('zx-tr-emoji-tray')">Emojis</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); toggleGifTray('zx-tr')">Send GIF</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); openLiveCamera()">Live Camera</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); document.getElementById('zx-tr-gallery-input').click()">Gallery Photo</button>
+              <button type="button" class="plus-menu-item" onclick="closePlusMenus(); shareTempRoomWallpaper()">Shared Wallpaper</button>
+            </div>
+            <button type="button" class="btn-plus-toggle" id="zx-tr-plus-btn" onclick="togglePlusMenu(event, 'zx-tr')">+</button>
+          </div>
+          <button type="button" onclick="startTempVoiceRecord()" title="20s Voice Note" style="background:rgba(15,118,110,0.14); color:var(--primary); border:1.5px solid var(--primary); border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          </button>
+          <input type="text" id="zx-tr-msg-input" placeholder="Message squad..." autocomplete="off" />
+          <button type="submit" class="btn-send">➤</button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+
+  // 2. Members, Requests & Host Controls Modal
+  if (!document.getElementById("zx-tr-members-modal")) {
+    const mm = document.createElement("div");
+    mm.id = "zx-tr-members-modal";
+    mm.className = "modal-overlay center-modal";
+    mm.style.zIndex = "1220";
+    mm.onclick = (e) => { if (e.target.id === "zx-tr-members-modal") closeModal("zx-tr-members-modal"); };
+    mm.innerHTML = `
+      <div class="warning-card" style="max-width:380px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:15.5px; color:var(--primary);">Room Members & Requests</h3>
+          <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-tr-members-modal')">✕</button>
+        </div>
+        <div id="zx-tr-members-body" style="max-height:55vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    `;
+    document.body.appendChild(mm);
+  }
+
+  // 3. Hook Emoji, GIF & Photo Confirm (Camera/Gallery 1x/2x) to work inside Temporary Room
+  const _origInsertEmoji = window.insertQuickEmoji;
+  window.insertQuickEmoji = function(inputId, emoji) {
+    if (inputId === "zx-tr-emoji-tray") inputId = "zx-tr-msg-input";
+    _origInsertEmoji(inputId, emoji);
+  };
+
+  const _origSendGif = window.sendGifMessage;
+  window.sendGifMessage = function(gifUrl, target) {
+    if (target === "zx-tr") {
+      document.getElementById("zx-tr-gif-tray")?.classList.remove("active");
+      const inp = document.getElementById("zx-tr-msg-input");
+      if (inp) { inp.value = `[GIF]${gifUrl}`; sendTempRoomMessage(); }
+      return;
+    }
+    _origSendGif(gifUrl, target);
+  };
+
+  const _origUploadBlob = window.uploadAndSendDmBlob;
+  window.uploadAndSendDmBlob = async function(compressedBlob, customCaption = "", viewLimit = 0) {
+    if (window.activeTempRoom && document.getElementById("zx-temp-chat-modal")?.classList.contains("active")) {
+      const fName = `tr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+      const { error } = await supabaseClient.storage.from("chat-images").upload(fName, compressedBlob, { contentType: "image/jpeg" });
+      if (error) return alert("Photo upload failed: " + error.message);
+      let imageUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fName).data.publicUrl;
+      if (viewLimit > 0) imageUrl += `#vl=${viewLimit}`;
+      await supabaseClient.from("temp_room_messages").insert([{
+        room_id: window.activeTempRoom.id, sender_id: currentUser.id, sender_name: getFormattedSenderName(),
+        sender_avatar: currentUser.avatar, content: customCaption || "Photo", image_url: imageUrl
+      }]);
+      return;
+    }
+    return _origUploadBlob(compressedBlob, customCaption, viewLimit);
+  };
+
+  // 4. Create Room & Send DM Invites
+  window.submitCreateTempRoom = async function() {
+    if (!supabaseClient || !currentUser.name) return;
+    const name = document.getElementById("zx-tr-name").value.trim();
+    const topic = document.getElementById("zx-tr-topic").value.trim() || "Squad Hangout";
+    const maxM = Number(document.getElementById("zx-tr-max").value || 6);
+    if (!name) return alert("Please enter a room name!");
+
+    const btn = document.getElementById("zx-tr-submit-btn");
+    btn.disabled = true; btn.innerText = "Creating...";
+
+    const roomId = "tr_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    const hostMember = { id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, joinedAt: new Date().toISOString() };
+
+    const { error } = await supabaseClient.from("temp_rooms").insert([{
+      id: roomId, name, topic, host_id: currentUser.id, host_name: currentUser.name,
+      max_members: maxM, members: [hostMember], pending_requests: [], status: "active"
+    }]);
+
+    btn.disabled = false; btn.innerText = "Launch & Send Invites";
+    if (error) return alert("Error creating room: " + error.message);
+
+    const invitedIds = Array.from(document.querySelectorAll(".zx-invite-user-row.selected")).map(el => el.getAttribute("onclick").match(/'([^']+)'/)[1]);
+    for (const targetId of invitedIds) {
+      const targetUser = (allOnlineUsers || []).find(u => u.id === targetId);
+      if (targetUser) {
+        const invitePayload = `[ROOM_INVITE]${roomId}|${name}|${topic}`;
+        const dmObj = {
+          id: "dm_inv_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4),
+          sender_id: currentUser.id, sender_name: getFormattedSenderName(), sender_avatar: currentUser.avatar,
+          receiver_id: targetUser.id, receiver_name: targetUser.name, content: invitePayload, created_at: new Date().toISOString()
+        };
+        if (presenceChannel?.state === "joined") {
+          presenceChannel.send({ type: "broadcast", event: "instant_dm_msg", payload: { targetId: targetUser.id, msg: dmObj } }).catch(() => {});
+        }
+        await supabaseClient.from("private_messages").insert([{
+          sender_id: dmObj.sender_id, sender_name: dmObj.sender_name, sender_avatar: dmObj.sender_avatar,
+          receiver_id: dmObj.receiver_id, receiver_name: dmObj.receiver_name, content: invitePayload
+        }]);
+      }
+    }
+
+    closeModal("zx-create-temp-modal");
+    await syncTempRoomsFromDB();
+    openTempRoomChat(roomId);
+  };
+
+  // 5. Accept Invite / Request Join / Host Approval
+  window.acceptTempRoomInvite = async function(roomId) {
+    if (!supabaseClient || !currentUser.name) return;
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (!room || room.status !== "active") return alert("This temporary room has been deactivated.");
+
+    const members = Array.isArray(room.members) ? room.members : [];
+    if (!members.some(m => m.id === currentUser.id)) {
+      if (members.length >= room.max_members) return alert("Room is full!");
+      members.push({ id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, joinedAt: new Date().toISOString() });
+      await supabaseClient.from("temp_rooms").update({ members }).eq("id", roomId);
+    }
+    closePrivateChat();
+    await syncTempRoomsFromDB();
+    openTempRoomChat(roomId);
+  };
+
+  window.requestJoinTempRoom = async function(roomId) {
+    if (!supabaseClient || !currentUser.name) return;
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (!room || room.status !== "active") return alert("Room is no longer active.");
+
+    const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+    if (!reqs.some(r => r.id === currentUser.id)) {
+      reqs.push({ id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar });
+      await supabaseClient.from("temp_rooms").update({ pending_requests: reqs }).eq("id", roomId);
+    }
+    await syncTempRoomsFromDB();
+    alert("Join request sent to " + room.host_name + "!");
+  };
+
+  window.handleTempJoinDecision = async function(roomId, userId, approve) {
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (!room) return;
+    let reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+    let members = Array.isArray(room.members) ? room.members : [];
+    const reqUser = reqs.find(r => r.id === userId);
+    reqs = reqs.filter(r => r.id !== userId);
+
+    if (approve && reqUser && !members.some(m => m.id === userId)) {
+      members.push({ id: reqUser.id, name: reqUser.name, avatar: reqUser.avatar, joinedAt: new Date().toISOString() });
+    }
+    await supabaseClient.from("temp_rooms").update({ pending_requests: reqs, members }).eq("id", roomId);
+    await syncTempRoomsFromDB();
+    openTempRoomMembersModal();
+  };
+
+  // 6. Open Room, Deactivate Room (Host Only) & Auto-Host Transfer
+  window.openTempRoomChat = async function(roomId) {
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
+    if (!room || room.status !== "active") return alert("This room has been deactivated.");
+
+    window.activeTempRoom = room;
+    updateTempRoomHeaderUI(room);
+    document.getElementById("zx-temp-chat-modal").classList.add("active");
+
+    const area = document.getElementById("zx-tr-messages-area");
+    area.innerHTML = '<div style="text-align:center; color:var(--text-sub); font-size:12px; margin-top:20px;">Loading squad messages...</div>';
+
+    const { data: msgs } = await supabaseClient.from("temp_room_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: true }).limit(100);
+    area.innerHTML = "";
+    (msgs || []).forEach(renderTempRoomBubble);
+
+    if (tempRoomMsgSub) supabaseClient.removeChannel(tempRoomMsgSub);
+    tempRoomMsgSub = supabaseClient.channel("tr-msgs-" + roomId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "temp_room_messages", filter: `room_id=eq.${roomId}` }, ({ new: m }) => {
+        if (!document.getElementById("tr-row-" + m.id)) renderTempRoomBubble(m);
+      })
+      .subscribe();
+  };
+
+  function updateTempRoomHeaderUI(room) {
+    if (!room) return;
+    const isHost = room.host_id === currentUser.id;
+    const members = Array.isArray(room.members) ? room.members : [];
+    const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+    document.getElementById("zx-tr-chat-title").innerText = room.name;
+    document.getElementById("zx-tr-chat-sub").innerText = `Host: ${room.host_name} • ${members.length}/${room.max_members} Members`;
+    document.getElementById("zx-tr-member-count").innerText = String(members.length);
+
+    const deactBtn = document.getElementById("zx-tr-deactivate-btn");
+    if (deactBtn) deactBtn.style.display = isHost ? "inline-block" : "none";
+
+    const badge = document.getElementById("zx-tr-req-badge");
+    if (badge) {
+      const showReq = isHost && reqs.length > 0;
+      badge.style.display = showReq ? "inline-block" : "none";
+      badge.innerText = String(reqs.length);
+    }
+    const area = document.getElementById("zx-tr-messages-area");
+    if (area) {
+      area.style.background = room.wallpaper || "";
+      area.style.backgroundSize = "cover";
+    }
+  }
+
+  
+
+  window.closeTempRoomChat = function() {
+    if (tempRoomMsgSub) { supabaseClient.removeChannel(tempRoomMsgSub); tempRoomMsgSub = null; }
+    window.activeTempRoom = null;
+    closeModal("zx-temp-chat-modal");
+  };
+
+  window.leaveOrCloseTempRoom = async function() {
+    const room = window.activeTempRoom;
+    if (!room || !supabaseClient) return closeTempRoomChat();
+
+    const { data: fresh } = await supabaseClient.from("temp_rooms").select("*").eq("id", room.id).maybeSingle();
+    if (fresh && fresh.status === "active") {
+      let members = (Array.isArray(fresh.members) ? fresh.members : []).filter(m => m.id !== currentUser.id);
+      if (members.length === 0) {
+        await supabaseClient.from("temp_rooms").update({ members: [], status: "closed" }).eq("id", room.id);
+      } else {
+        const updates = { members };
+        if (fresh.host_id === currentUser.id) {
+          updates.host_id = members[0].id;
+          updates.host_name = members[0].name;
+          await supabaseClient.from("temp_room_messages").insert([{
+            room_id: room.id, sender_id: "system", sender_name: "System",
+            content: `~ ${currentUser.name} left • ${members[0].name} is now the Host ~`
+          }]);
+        }
+        await supabaseClient.from("temp_rooms").update(updates).eq("id", room.id);
+      }
+    }
+    closeTempRoomChat();
+    syncTempRoomsFromDB();
+  };
+
+  const _origLogoutForTr = window.logout;
+  window.logout = async function() {
+    if (window.activeTempRoom) await leaveOrCloseTempRoom();
+    await _origLogoutForTr();
+  };
+
+  window.openTempRoomMembersModal = async function() {
+    if (!window.activeTempRoom) return;
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", window.activeTempRoom.id).maybeSingle();
+    if (!room) return;
+    window.activeTempRoom = room;
+    const isHost = room.host_id === currentUser.id;
+    const members = Array.isArray(room.members) ? room.members : [];
+    const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+
+    let html = "";
+    if (isHost && reqs.length > 0) {
+      html += `<div class="section-label">Pending Join Requests (${reqs.length})</div>`;
+      reqs.forEach(rq => {
+        html += `<div class="user-list-item"><span>${rq.avatar || "😎"} <b>${escapeHtml(rq.name)}</b></span><div style="display:flex; gap:5px;"><button type="button" class="dm-btn" style="background:#10b981; color:#fff;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button><button type="button" class="dm-btn" style="background:#ef4444; color:#fff;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">Reject</button></div></div>`;
+      });
+    }
+    html += `<div class="section-label">Squad Members (${members.length}/${room.max_members})</div>`;
+    members.forEach(m => {
+      html += `<div class="user-list-item"><span>${m.avatar || "😎"} <b>${escapeHtml(m.name)}</b> ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</span>${typeof getModernStatusHtml === "function" ? getModernStatusHtml(true, "In Squad") : ""}</div>`;
+    });
+    if (isHost) {
+      html += `<button type="button" class="btn-primary" style="background:#dc2626; margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); deactivateTempRoomByHost();">Deactivate Room for Everyone</button>`;
+    }
+    document.getElementById("zx-tr-members-body").innerHTML = html;
+    document.getElementById("zx-tr-members-modal").classList.add("active");
+  };
+
+  // 7. Send Text, Gallery Photo (with 1x/2x modal), Voice & Shared Wallpaper
+  window.sendTempRoomMessage = async function(e) {
+    if (e) e.preventDefault();
+    if (!window.activeTempRoom || !supabaseClient) return;
+    const inp = document.getElementById("zx-tr-msg-input");
+    const text = inp.value.trim();
+    if (!text) return;
+    const rep = activeTempReply ? { ...activeTempReply } : null;
+    cancelTempReply();
+    inp.value = "";
+
+    await supabaseClient.from("temp_room_messages").insert([{
+      room_id: window.activeTempRoom.id, sender_id: currentUser.id, sender_name: getFormattedSenderName(),
+      sender_avatar: currentUser.avatar, content: text,
+      reply_to_sender: rep ? rep.sender : null, reply_to_text: rep ? rep.text : null
+    }]);
+  };
+
+  window.setTempReply = function(sender, text) {
+    activeTempReply = { sender, text };
+    document.getElementById("zx-tr-reply-sender").innerText = "Replying to " + sender;
+    document.getElementById("zx-tr-reply-text").innerText = text;
+    document.getElementById("zx-tr-reply-preview").classList.add("active");
+    document.getElementById("zx-tr-msg-input").focus();
+  };
+  window.cancelTempReply = function() {
+    activeTempReply = null;
+    document.getElementById("zx-tr-reply-preview").classList.remove("active");
+  };
+
+  window.handleTempPhotoSelect = function(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file && window.activeTempRoom && typeof showPhotoConfirmModal === "function") {
+      showPhotoConfirmModal(file);
+    }
+  };
+
+  window.startTempVoiceRecord = async function() {
+    if (!window.activeTempRoom || !navigator.mediaDevices?.getUserMedia) return alert("Mic not supported");
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    tempAudioChunks = []; tempVoiceSec = 0; tempShouldSendVoice = false;
+    const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+    tempMediaRecorder = new MediaRecorder(stream, { mimeType: mime });
+    tempMediaRecorder.ondataavailable = (ev) => { if (ev.data?.size > 0) tempAudioChunks.push(ev.data); };
+    tempMediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(tempVoiceTimer);
+      document.getElementById("zx-tr-voice-bar").style.display = "none";
+      document.getElementById("zx-tr-input-form").style.display = "flex";
+      if (!tempShouldSendVoice || tempAudioChunks.length === 0) return;
+      const blob = new Blob(tempAudioChunks, { type: mime });
+      const fName = `tr_v_${Date.now()}.webm`;
+      const { error } = await supabaseClient.storage.from("chat-images").upload(fName, blob, { contentType: mime });
+      if (!error) {
+        const url = supabaseClient.storage.from("chat-images").getPublicUrl(fName).data.publicUrl;
+        await supabaseClient.from("temp_room_messages").insert([{
+          room_id: window.activeTempRoom.id, sender_id: currentUser.id, sender_name: getFormattedSenderName(),
+          sender_avatar: currentUser.avatar, content: `[VOICE]${url}`
+        }]);
+      }
+    };
+    tempMediaRecorder.start();
+    document.getElementById("zx-tr-input-form").style.display = "none";
+    document.getElementById("zx-tr-voice-bar").style.display = "flex";
+    tempVoiceTimer = setInterval(() => {
+      tempVoiceSec++;
+      document.getElementById("zx-tr-voice-timer").innerText = `0:${tempVoiceSec < 10 ? "0" + tempVoiceSec : tempVoiceSec} / 0:20`;
+      if (tempVoiceSec >= 20) sendTempVoice();
+    }, 1000);
+  };
+  window.cancelTempVoice = function() { tempShouldSendVoice = false; tempMediaRecorder?.stop(); };
+  window.sendTempVoice = function() { tempShouldSendVoice = true; tempMediaRecorder?.stop(); };
+
+  window.shareTempRoomWallpaper = async function() {
+    if (!window.activeTempRoom) return;
+    const presets = [
+      "linear-gradient(135deg,#0f172a,#1e1b4b)",
+      "linear-gradient(135deg,#064e3b,#0f766e)",
+      "linear-gradient(135deg,#4c0519,#2e1065)",
+      ""
+    ];
+    const nextWp = presets[(presets.indexOf(window.activeTempRoom.wallpaper || "") + 1) % presets.length];
+    await supabaseClient.from("temp_rooms").update({ wallpaper: nextWp }).eq("id", window.activeTempRoom.id);
+  };
+
+  function renderTempRoomBubble(msg) {
+    const area = document.getElementById("zx-tr-messages-area");
+    if (!area) return;
+    if (msg.sender_id === "system") {
+      const sys = document.createElement("div");
+      sys.id = "tr-row-" + msg.id;
+      sys.className = "room-system-line";
+      sys.innerText = msg.content;
+      area.appendChild(sys);
+      area.scrollTop = area.scrollHeight;
+      return;
+    }
+
+    const isMine = msg.sender_id === currentUser.id;
+    const time = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
+    const quoteHtml = msg.reply_to_text ? `<div class="reply-quote"><div class="reply-quote-sender">${escapeHtml(msg.reply_to_sender)}</div><div class="reply-quote-text">${escapeHtml(msg.reply_to_text)}</div></div>` : "";
+    let bodyHtml = "";
+
+    if (msg.image_url) {
+      const vlMatch = msg.image_url.match(/#vl=(\d+)/);
+      const maxViews = vlMatch ? Number(vlMatch[1]) : 0;
+      const viewKey = "zx_tr_pv_" + msg.id;
+      const usedViews = Number(localStorage.getItem(viewKey) || 0);
+      if (!isMine && maxViews > 0 && usedViews >= maxViews) {
+        bodyHtml = `<div class="img-expired-box">Opened (${maxViews}x limit reached)</div>`;
+      } else {
+        const tag = maxViews === 1 ? "1x View Once" : (maxViews === 2 ? "2x View Twice" : "Protected Photo");
+        bodyHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" ondblclick="openFullImage('${escapeHtml(msg.image_url)}','${viewKey}',${maxViews},${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" /><div class="ss-tap-overlay"><span>${tag}</span><span style="font-size:9.5px; color:#fde68a;">Double tap to view</span></div></div>`;
+      }
+    } else if (msg.content && msg.content.startsWith("[VOICE]")) {
+      const vUrl = escapeHtml(msg.content.replace("[VOICE]", "").trim());
+      const vId = "trv_" + msg.id;
+      bodyHtml = `<div style="display:flex; align-items:center; gap:9px; min-width:195px;"><button type="button" id="btn-${vId}" onclick="toggleCustomVoicePlay('${vId}','${vUrl}')" style="width:32px; height:32px; border-radius:50%; border:none; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;">▶</button><div style="flex:1;"><div style="height:4px; background:rgba(148,163,184,0.35); border-radius:4px;"><div id="bar-${vId}" style="width:0%; height:100%; background:var(--accent);"></div></div><div style="display:flex; justify-content:space-between; font-size:10px; margin-top:3px;"><span class="voice-eq-bars" id="eq-${vId}"><span></span><span></span><span></span><span></span></span><span id="dur-${vId}">0:20</span><button type="button" id="spd-${vId}" class="voice-speed-pill" onclick="cycleVoiceSpeed('${vId}')">1x</button></div></div></div>`;
+    } else if (msg.content && msg.content.startsWith("[GIF]")) {
+      bodyHtml = `<img src="${escapeHtml(msg.content.replace("[GIF]", "").trim())}" class="chat-gif-img" loading="lazy" />`;
+    } else {
+      bodyHtml = `<div class="msg-text">${escapeHtml(msg.content)}</div>`;
+    }
+
+    const safeS = escapeHtml(msg.sender_name).replace(/'/g, "&#39;");
+    const safeC = escapeHtml(msg.content || "Photo").replace(/'/g, "&#39;");
+    const row = document.createElement("div");
+    row.id = "tr-row-" + msg.id;
+    row.className = "msg-row" + (isMine ? " mine" : "");
+    row.innerHTML = `<div class="msg-avatar">${msg.sender_avatar || "😎"}</div><div class="msg-content-wrap"><div class="bubble-and-reply"><div class="msg-bubble"><div class="msg-sender">${escapeHtml(msg.sender_name)}</div>${quoteHtml}${bodyHtml}<div class="msg-time">${time}</div></div><button type="button" class="mini-reply-btn" onclick="setTempReply('${safeS}','${safeC}')">↩</button></div></div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  // 8. Sync All Temporary Rooms Realtime
+  window.syncTempRoomsFromDB = async function() {
+    if (!supabaseClient) return;
+    const { data } = await supabaseClient.from("temp_rooms").select("*").eq("status", "active").order("created_at", { ascending: false });
+    window.activeTempRoomsList = data || [];
+    if (typeof renderTempRoomsLobbyStrip === "function") renderTempRoomsLobbyStrip();
+    if (window.activeTempRoom) {
+      const updated = window.activeTempRoomsList.find(r => r.id === window.activeTempRoom.id);
+      if (updated) {
+        window.activeTempRoom = updated;
+        updateTempRoomHeaderUI(updated);
+      } else {
+        closeTempRoomChat();
+        alert("This private room has been deactivated by the Host.");
+      }
+    }
+  };
+
+  setInterval(() => {
+    if (supabaseClient && currentUser.name && !tempRoomsTableSub) {
+      syncTempRoomsFromDB();
+      tempRoomsTableSub = supabaseClient.channel("temp-rooms-global")
+        .on("postgres_changes", { event: "*", schema: "public", table: "temp_rooms" }, () => syncTempRoomsFromDB())
+        .subscribe();
+    }
+  }, 2000);
+})();
+
+// === ZONEX 2.0: 30-SECOND LIVE VOTING POPUP FOR ROOM DEACTIVATION ===
+(function() {
+  const SVG_WARN = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+  const SVG_CLOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+
+  if (!document.getElementById("zx-deact-vote-modal")) {
+    const vDiv = document.createElement("div");
+    vDiv.id = "zx-deact-vote-modal";
+    vDiv.className = "zx-vote-overlay";
+    vDiv.innerHTML = `
+      <div class="zx-vote-card">
+        <div class="zx-vote-alert-bar">
+          <span style="display:inline-flex; align-items:center; gap:5px;">${SVG_WARN} DEACTIVATION ALERT</span>
+          <span style="display:inline-flex; align-items:center; gap:4px;" id="zx-vote-timer-text">${SVG_CLOCK} 30s</span>
+        </div>
+        <div style="font-size:15.5px; font-weight:800; margin-bottom:4px;" id="zx-vote-title">Host requested to close this room</div>
+        <div style="font-size:12px; color:var(--text-sub); line-height:1.45; margin-bottom:14px;">
+          Vote within <b>30 seconds</b>. If "Keep Open" gets more votes, the room stays active. If nobody votes, it auto-closes.
+        </div>
+
+        <button type="button" class="zx-vote-opt-btn keep" id="zx-btn-vote-keep" onclick="castTempRoomCloseVote('keep')">
+          <span>Keep Room Open</span>
+          <span id="zx-count-keep">0 Votes</span>
+        </button>
+
+        <button type="button" class="zx-vote-opt-btn close" id="zx-btn-vote-close" onclick="castTempRoomCloseVote('close')">
+          <span>Deactivate Now</span>
+          <span id="zx-count-close">0 Votes</span>
+        </button>
+
+        <div style="height:4px; background:rgba(239,68,68,0.2); border-radius:4px; overflow:hidden; margin-top:8px;">
+          <div id="zx-vote-progress" style="width:100%; height:100%; background:#ef4444; transition:width 1s linear;"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(vDiv);
+  }
+
+  let activeVoteState = null;
+  let voteCountdownInterval = null;
+
+  function renderVotePopupUI() {
+    if (!activeVoteState) return;
+    const keepCount = activeVoteState.keepIds.length;
+    const closeCount = activeVoteState.closeIds.length;
+    document.getElementById("zx-count-keep").innerText = `${keepCount} Vote${keepCount === 1 ? "" : "s"}`;
+    document.getElementById("zx-count-close").innerText = `${closeCount} Vote${closeCount === 1 ? "" : "s"}`;
+
+    document.getElementById("zx-btn-vote-keep").classList.toggle("voted", activeVoteState.keepIds.includes(currentUser.id));
+    document.getElementById("zx-btn-vote-close").classList.toggle("voted", activeVoteState.closeIds.includes(currentUser.id));
+  }
+
+  function startVoteCountdown(roomId, isHostInitiator) {
+    clearInterval(voteCountdownInterval);
+    let secLeft = 30;
+    const modal = document.getElementById("zx-deact-vote-modal");
+    const timerEl = document.getElementById("zx-vote-timer-text");
+    const progEl = document.getElementById("zx-vote-progress");
+
+    if (progEl) progEl.style.width = "100%";
+    if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} 30s`;
+    if (modal) modal.classList.add("active");
+    renderVotePopupUI();
+
+    voteCountdownInterval = setInterval(async () => {
+      secLeft -= 1;
+      if (timerEl) timerEl.innerHTML = `${SVG_CLOCK} ${Math.max(0, secLeft)}s`;
+      if (progEl) progEl.style.width = `${Math.max(0, (secLeft / 30) * 100)}%`;
+
+      if (secLeft <= 0) {
+        clearInterval(voteCountdownInterval);
+        if (modal) modal.classList.remove("active");
+        const st = activeVoteState;
+        activeVoteState = null;
+        if (!st || st.roomId !== roomId) return;
+
+        const keepVotes = st.keepIds.length;
+        const closeVotes = st.closeIds.length;
+        const shouldClose = (keepVotes === 0 && closeVotes === 0) || (closeVotes > keepVotes);
+
+        if (isHostInitiator && supabaseClient) {
+          if (shouldClose) {
+            await supabaseClient.from("temp_room_messages").insert([{
+              room_id: roomId, sender_id: "system", sender_name: "System",
+              content: `~ Room deactivated after 30s vote (${closeVotes} Close vs ${keepVotes} Keep) ~`
+            }]);
+            await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
+            closeTempRoomChat();
+            syncTempRoomsFromDB();
+          } else {
+            await supabaseClient.from("temp_room_messages").insert([{
+              room_id: roomId, sender_id: "system", sender_name: "System",
+              content: `~ Vote passed (${keepVotes} Keep vs ${closeVotes} Close): Room stays active! ~`
+            }]);
+          }
+        }
+      }
+    }, 1000);
+  }
+
+  // Host clicks Deactivate -> Starts 30s Vote for all active room members
+  window.deactivateTempRoomByHost = async function() {
+    const room = window.activeTempRoom;
+    if (!room || room.host_id !== currentUser.id) return;
+    if (activeVoteState) return alert("A deactivation vote is already in progress!");
+
+    activeVoteState = { roomId: room.id, hostName: currentUser.name, keepIds: [], closeIds: [] };
+    document.getElementById("zx-vote-title").innerText = `${currentUser.name} requested to close "${room.name}"`;
+
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "temp_room_close_vote",
+        payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name }
+      }).catch(() => {});
+    }
+    startVoteCountdown(room.id, true);
+  };
+
+  window.castTempRoomCloseVote = function(choice) {
+    if (!activeVoteState) return;
+    activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== currentUser.id);
+    activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== currentUser.id);
+
+    if (choice === "keep") activeVoteState.keepIds.push(currentUser.id);
+    else activeVoteState.closeIds.push(currentUser.id);
+
+    renderVotePopupUI();
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "temp_room_close_vote",
+        payload: { action: "vote", roomId: activeVoteState.roomId, userId: currentUser.id, choice }
+      }).catch(() => {});
+    }
+  };
+
+  // Realtime Broadcast Listener for All Active Members in Room
+  const _origSetupForVote = window.setupPresence;
+  window.setupPresence = function(force) {
+    _origSetupForVote(force);
+    if (presenceChannel && !presenceChannel._trVoteBound) {
+      presenceChannel._trVoteBound = true;
+      presenceChannel.on("broadcast", { event: "temp_room_close_vote" }, ({ payload }) => {
+        if (!payload || !window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+
+        if (payload.action === "start" && !activeVoteState) {
+          activeVoteState = { roomId: payload.roomId, hostName: payload.hostName, keepIds: [], closeIds: [] };
+          document.getElementById("zx-vote-title").innerText = `${payload.hostName} requested to close "${payload.roomName}"`;
+          startVoteCountdown(payload.roomId, false);
+        } else if (payload.action === "vote" && activeVoteState) {
+          activeVoteState.keepIds = activeVoteState.keepIds.filter(id => id !== payload.userId);
+          activeVoteState.closeIds = activeVoteState.closeIds.filter(id => id !== payload.userId);
+          if (payload.choice === "keep") activeVoteState.keepIds.push(payload.userId);
+          else activeVoteState.closeIds.push(payload.userId);
+          renderVotePopupUI();
+        }
+      });
+    }
+  };
+})();
+// === ZONEX 2.0 SVG PHASE 1: CENTRAL VECTOR LIBRARY & HEADER UPGRADE ===
+window.ZX_ICONS = {
+  brand: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+  moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+  inbox: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+  users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  settings: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  rooms: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  logout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  back: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+  bellOn: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  bellOff: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+};
+
+(function applyPhase1VectorHeaders() {
+  // 1. Home Brand Icon
+  const homeBrandIcon = document.querySelector("#home-screen .header-left span");
+  if (homeBrandIcon) {
+    homeBrandIcon.className = "zx-brand-logo-wrap";
+    homeBrandIcon.innerHTML = ZX_ICONS.brand;
+  }
+
+  // 2. DM Inbox Buttons (Lobby & Chat)
+  ["lobby-dm-badge", "chat-dm-badge"].forEach(badgeId => {
+    const badge = document.getElementById(badgeId);
+    const btn = badge?.parentElement;
+    if (btn) {
+      btn.innerHTML = `${ZX_ICONS.inbox} <span class="badge-count" id="${badgeId}" style="${badge.style.cssText}">${badge.innerText}</span>`;
+    }
+  });
+
+  // 3. Active Users Count Button
+  const roomCountEl = document.getElementById("room-online-count");
+  if (roomCountEl?.parentElement) {
+    roomCountEl.parentElement.innerHTML = `${ZX_ICONS.users} <span id="room-online-count">${roomCountEl.innerText}</span>`;
+  }
+
+  // 4. Settings Gear & Back & Logout & Floating Rooms Buttons
+  const gearBtn = document.querySelector('#chat-screen .header-right button[title*="Settings"], #chat-screen .header-right button[title*="More"]');
+  if (gearBtn) gearBtn.innerHTML = ZX_ICONS.settings;
+
+  const chatBackBtn = document.querySelector("#chat-screen .header-left .btn-sm");
+  if (chatBackBtn) chatBackBtn.innerHTML = ZX_ICONS.back;
+
+  const logoutBtn = document.querySelector('#lobby-screen .header-right button[onclick*="logout"]');
+  if (logoutBtn) logoutBtn.innerHTML = `${ZX_ICONS.logout} <span>Logout</span>`;
+
+  const floatRoomsBtn = document.querySelector(".floating-corner-rooms-btn");
+  if (floatRoomsBtn) floatRoomsBtn.innerHTML = `${ZX_ICONS.rooms} <span>Rooms</span>`;
+
+  // 5. Upgrade Theme & Sound Toggles to Vector SVG
+  const _origApplyThemeSvg = window.applyTheme;
+  window.applyTheme = function(isDark) {
+    if (typeof _origApplyThemeSvg === "function") _origApplyThemeSvg(isDark);
+    const dBtn = document.getElementById("dark-mode-btn");
+    if (dBtn) dBtn.innerHTML = isDark ? `${ZX_ICONS.sun} <span>Day Mode</span>` : `${ZX_ICONS.moon} <span>Dark Mode</span>`;
+    document.querySelectorAll('button[title="Theme"]').forEach(el => {
+      el.innerHTML = isDark ? ZX_ICONS.sun : ZX_ICONS.moon;
+    });
+  };
+  window.applyTheme(document.body.classList.contains("dark-mode"));
+
+  const _origToggleSoundSvg = window.toggleSoundMute;
+  window.toggleSoundMute = function() {
+    if (typeof _origToggleSoundSvg === "function") _origToggleSoundSvg();
+    const lSound = document.getElementById("lobby-sound-btn");
+    if (lSound) lSound.innerHTML = isSoundMuted ? ZX_ICONS.bellOff : ZX_ICONS.bellOn;
+  };
+  const initSoundBtn = document.getElementById("lobby-sound-btn");
+  if (initSoundBtn) initSoundBtn.innerHTML = isSoundMuted ? ZX_ICONS.bellOff : ZX_ICONS.bellOn;
+})();
+// === ZONEX 2.0 SVG PHASE 2: 8 ROOM VECTORS, PIN ICON & LOBBY CARDS ===
+(function() {
+  const ROOM_SVGS = {
+    masti: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
+    chitchat: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>`,
+    hindi: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+    english: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    haryanvi: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    sweet: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>`,
+    nightowls: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    lovely: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+  };
+
+  const SVG_PIN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
+  const SVG_PIN_FILLED = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
+  const SVG_NOTICE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`;
+  const SVG_SUPPORT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+
+  window.getRoomSvgIcon = function(roomId) {
+    return ROOM_SVGS[roomId] || ROOM_SVGS.chitchat;
+  };
+
+  // 1. Lobby Top Cards (Admin Notice & Contact Admin) ko Vector Badge dena
+  const noticeTitle = document.querySelector(".notice-card .feature-card-title");
+  if (noticeTitle) noticeTitle.innerHTML = `<span class="zx-lobby-card-badge" style="color:#f59e0b;background:rgba(245,158,11,0.14);">${SVG_NOTICE}</span> <span>Admin Notice</span>`;
+
+  const contactTitle = document.querySelector(".contact-card .feature-card-title");
+  if (contactTitle) contactTitle.innerHTML = `<span class="zx-lobby-card-badge">${SVG_SUPPORT}</span> <span>Contact Admin</span>`;
+
+  // 2. Favorite / Pin Room + Vector Room Cards Renderer
+  window.toggleFavoriteRoom = function(e, roomId) {
+    if (e) e.stopPropagation();
+    let favs = JSON.parse(localStorage.getItem("zonex_fav_rooms") || "[]");
+    favs = favs.includes(roomId) ? favs.filter(id => id !== roomId) : [...favs, roomId];
+    localStorage.setItem("zonex_fav_rooms", JSON.stringify(favs));
+    if (typeof processPresenceState === "function") processPresenceState();
+    else renderRoomCards({});
+  };
+
+  window.renderRoomCards = function(roomCounts) {
+    const favs = JSON.parse(localStorage.getItem("zonex_fav_rooms") || "[]");
+    const sortedRooms = [...rooms].sort((a, b) => (favs.includes(a.id) ? 0 : 1) - (favs.includes(b.id) ? 0 : 1));
+    const roomList = document.getElementById("room-list");
+    if (!roomList) return;
+    roomList.innerHTML = "";
+
+    sortedRooms.forEach(r => {
+      const count = roomCounts[r.id] || 0;
+      const isHot = hotRoomsSet.has(r.id);
+      const isFav = favs.includes(r.id);
+      const card = document.createElement("div");
+      card.className = "room-card" + (isHot ? " room-hot-activity" : "");
+      if (isFav) card.style.borderLeft = "3.5px solid #f59e0b";
+      card.onclick = () => openRoom(r);
+
+      card.innerHTML = `
+        <div class="room-info">
+          <div class="room-icon">${getRoomSvgIcon(r.id)}</div>
+          <div>
+            <div class="room-name">${r.name} ${isHot ? '<span class="room-hot-badge">NEW</span>' : ''}</div>
+            <div class="room-desc">${r.desc}</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span class="online-pill ${count > 0 ? "active-users" : ""}">${count} live</span>
+          <button type="button" class="zx-pin-btn ${isFav ? 'pinned' : ''}" onclick="toggleFavoriteRoom(event, '${r.id}')" title="Pin Room">${isFav ? SVG_PIN_FILLED : SVG_PIN}</button>
+        </div>
+      `;
+      roomList.appendChild(card);
+    });
+  };
+  renderRoomCards({});
+})();
+// === ZONEX 2.0 SVG PHASE 3: SEND ARROWS, REPLY VECTORS & FUN TRAY ===
+(function() {
+  const SVG_SEND = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+  const SVG_REPLY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`;
+
+  // 1. All Send Buttons -> Crisp Vector Paper-Plane
+  document.querySelectorAll(".btn-send").forEach(btn => { btn.innerHTML = SVG_SEND; });
+
+  // 2. Fun Tray Chips -> Clean Vector Badges
+  const funTray = document.getElementById("room-fun-tray");
+  if (funTray) {
+    funTray.querySelectorAll(".fun-chip-btn").forEach(chip => {
+      chip.innerText = chip.innerText.replace(/^[^\w\s]+\s*/, "").trim();
     });
   }
 
-  // 1. जैसे ही यूज़र दोबारा साइट खोले या पेज रीलोड करे, तुरंत सब रीसेट करें (Dark Mode छोड़कर)
-  performAutoCleanReset();
+  // 3. Auto-upgrade Reply Buttons (↩) to Crisp Vector Arrow
+  ["messages-area", "dm-messages-area", "zx-tr-messages-area"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      new MutationObserver(() => {
+        el.querySelectorAll(".mini-reply-btn").forEach(b => {
+          if (!b.dataset.svgDone) { b.dataset.svgDone = "1"; b.innerHTML = SVG_REPLY; }
+        });
+      }).observe(el, { childList: true, subtree: true });
+    }
+  });
+})();
+// === ZONEX 2.0 SVG PHASE 4 & 5: ALERTS, DM CONTROLS & LANDING PAGE VECTORS ===
+(function() {
+  const SVG_CHECK_CIRCLE = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+  const SVG_ALERT_TRI = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+  const SVG_SHIELD_Q = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
 
-  // 2. जब यूज़र साइट का टैब या ब्राउज़र मैन्युअली बंद करे (beforeunload / pagehide)
-  window.addEventListener("beforeunload", performAutoCleanReset);
-  window.addEventListener("pagehide", performAutoCleanReset);
+  // 1. Modern Vector System Alerts & Confirmations
+  window.alert = function(msg) {
+    const m = String(msg || ""), overlay = document.getElementById("zonex-royal-modal"), card = document.getElementById("zonex-royal-card");
+    const tag = document.getElementById("zonex-royal-tag"), icon = document.getElementById("zonex-royal-icon"), text = document.getElementById("zonex-royal-msg");
+    const cancelBtn = document.getElementById("zonex-royal-cancel"), okBtn = document.getElementById("zonex-royal-ok");
+    cancelBtn.style.display = "none"; okBtn.innerText = "OK, Got It";
+    const isErr = m.includes("❌") || m.includes("🚫") || /error|failed|banned|incorrect|kicked|muted|blocked/i.test(m);
+    icon.className = "zonex-royal-icon" + (isErr ? " is-err" : "");
+    icon.innerHTML = isErr ? SVG_ALERT_TRI : SVG_CHECK_CIRCLE;
+    tag.innerText = isErr ? "System Notice" : "ZonexChat";
+    card.style.borderColor = isErr ? "#ef4444" : "var(--primary)";
+    text.innerText = m.replace(/^[^\w\s]+\s*/g, "").trim();
+    overlay.classList.add("active");
+    okBtn.onclick = () => overlay.classList.remove("active");
+  };
 
-  // 3. जब यूज़र Logout करे या Home Page पर आए
-  if (typeof window.logout === "function") {
-    const _origLogoutForReset = window.logout;
-    window.logout = async function() {
-      await _origLogoutForReset.apply(this, arguments);
-      performAutoCleanReset();
-    };
+  window.royalConfirm = function(msg) {
+    return new Promise((resolve) => {
+      const overlay = document.getElementById("zonex-royal-modal");
+      const icon = document.getElementById("zonex-royal-icon");
+      document.getElementById("zonex-royal-tag").innerText = "Confirmation";
+      icon.className = "zonex-royal-icon is-confirm";
+      icon.innerHTML = SVG_SHIELD_Q;
+      document.getElementById("zonex-royal-msg").innerText = msg;
+      const cancelBtn = document.getElementById("zonex-royal-cancel"), okBtn = document.getElementById("zonex-royal-ok");
+      cancelBtn.style.display = "block"; okBtn.innerText = "Confirm";
+      overlay.classList.add("active");
+      okBtn.onclick = () => { overlay.classList.remove("active"); resolve(true); };
+      cancelBtn.onclick = () => { overlay.classList.remove("active"); resolve(false); };
+    });
+  };
+
+  // 2. DM Dropdown & Fullscreen Icon Upgrade
+  const fsBtn = document.getElementById("dm-fullscreen-btn");
+  if (fsBtn) {
+    fsBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+  }
+  const dmDropdown = document.getElementById("dm-more-dropdown");
+  if (dmDropdown) {
+    dmDropdown.querySelectorAll("button").forEach(btn => {
+      btn.innerText = btn.innerText.replace(/^[^\w\s]+\s*/, "").trim();
+    });
   }
 
-  if (typeof window.showScreen === "function") {
-    const _origShowScreenForReset = window.showScreen;
-    window.showScreen = function(id) {
-      _origShowScreenForReset(id);
-      if (id === "home-screen") {
-        performAutoCleanReset();
-      }
-    };
+  // 3. Landing Page Feature Cards -> Modern Vector SVG Tiles
+  const featureSvgs = [
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 10v4"/><path d="M12 10v4"/><path d="M16 10h2v4"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+  ];
+
+  document.querySelectorAll(".big-feature-sign").forEach((el, idx) => {
+    el.innerHTML = featureSvgs[idx % featureSvgs.length];
+  });
+
+  const heroIcon = document.querySelector(".clean-hero-icon");
+  if (heroIcon) {
+    heroIcon.innerHTML = `<div style="width:64px;height:64px;margin:0 auto;border-radius:18px;background:rgba(15,118,110,0.12);border:1.5px solid rgba(15,118,110,0.3);color:var(--primary);display:flex;align-items:center;justify-content:center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>`;
   }
 })();
-
+// === LOGIN PASSWORD EYE TOGGLE ===
+window.toggleLoginPasswordVisibility = function() {
+  const inp = document.getElementById("password-input");
+  const eye = document.getElementById("zx-pass-eye");
+  if (!inp || !eye) return;
+  const isPass = inp.type === "password";
+  inp.type = isPass ? "text" : "password";
+  eye.innerHTML = isPass
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+};
+document.body.classList.remove("ui-obsidian");
+localStorage.removeItem("zonex_ui_skin");
 
 </script>
 
