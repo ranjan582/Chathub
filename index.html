@@ -5075,26 +5075,7 @@ if (msg.id) dmMessagesMap[msg.id] = msg;
       });
 
 
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.readAsDataURL(file);
-          reader.onload = (ev) => {
-            const img = new Image();
-            img.src = ev.target.result;
-            img.onload = () => {
-              const canvas = document.createElement("canvas");
-              let w = img.width, h = img.height;
-              if (w > 720) { h = Math.round((h * 720) / w); w = 720; }
-              canvas.width = w; canvas.height = h;
-              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-              canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Compression failed")), "image/jpeg", 0.65);
-            };
-            img.onerror = reject;
-          };
-          reader.onerror = reject;
-        });
-      }
+      
 
                   async function handleDmImageSelect(e) {
         const file = e.target.files[0];
@@ -11707,6 +11688,1519 @@ window.previewTempRoomMembers = function(roomId) {
   }, 1500);
 })();
 </script>
+<!-- === ZONEXCHAT ALL-IN-ONE UPGRADE (18+ SVG GATE, SMOOTH ANIMATIONS & RESPONSIVE) === -->
+<style>
+  /* 1. GPU-ACCELERATED ZERO-FLICKER POPUP ANIMATIONS */
+  @keyframes zxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes zxFadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+  @keyframes zxSheetUp {
+    from { transform: translate3d(0, 100%, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes zxSheetDown {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(0, 100%, 0); }
+  }
+
+  @keyframes zxGlassIn {
+    from { opacity: 0; transform: scale3d(0.92, 0.92, 1); }
+    to { opacity: 1; transform: scale3d(1, 1, 1); }
+  }
+  @keyframes zxGlassOut {
+    from { opacity: 1; transform: scale3d(1, 1, 1); }
+    to { opacity: 0; transform: scale3d(0.92, 0.92, 1); }
+  }
+
+  @keyframes zxSideIn {
+    from { transform: translate3d(100%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes zxSideOut {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(100%, 0, 0); }
+  }
+
+  /* Stop Old Height Transition Flicker on DM */
+  #dm-chat-sheet-box {
+    transition: none !important;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* Backdrop */
+  .modal-overlay.active, .zonex-royal-overlay.active, .zx-hs-overlay.active, .zx-vote-overlay.active {
+    animation: zxFadeIn 0.25s ease-out forwards !important;
+  }
+  .modal-overlay.zx-closing, .zonex-royal-overlay.zx-closing, .zx-hs-overlay.zx-closing, .zx-vote-overlay.zx-closing {
+    animation: zxFadeOut 0.24s ease-in forwards !important;
+    pointer-events: none !important;
+  }
+
+  /* Bottom Sheets (DM Chat, Active Users, Inbox, Rooms) */
+  .modal-overlay.active .modal-sheet,
+  .modal-overlay.active .dm-chat-sheet {
+    animation: zxSheetUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+    backface-visibility: hidden;
+  }
+  .modal-overlay.zx-closing .modal-sheet,
+  .modal-overlay.zx-closing .dm-chat-sheet {
+    animation: zxSheetDown 0.25s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  }
+
+  /* Center Glass Fade Modals (Alerts, Profile, Themes, Polls, Handshake) */
+  .modal-overlay.center-modal.active:not(#age-policy-modal) .warning-card,
+  .zonex-royal-overlay.active .zonex-royal-box,
+  .zx-vote-overlay.active .zx-vote-card,
+  .zx-hs-overlay.active .zx-hs-box {
+    animation: zxGlassIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  }
+  .modal-overlay.center-modal.zx-closing:not(#age-policy-modal) .warning-card,
+  .zonex-royal-overlay.zx-closing .zonex-royal-box,
+  .zx-vote-overlay.zx-closing .zx-vote-card,
+  .zx-hs-overlay.zx-closing .zx-hs-box {
+    animation: zxGlassOut 0.24s ease-in forwards !important;
+  }
+
+  /* Side Slide Full-Screen Modals (Settings Hub, Legal Hub, Squad Room) */
+  .modal-overlay.royal-fullscreen-overlay.active .royal-fullscreen-card,
+  #zx-temp-chat-modal.active .dm-chat-sheet {
+    animation: zxSideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  }
+  .modal-overlay.royal-fullscreen-overlay.zx-closing .royal-fullscreen-card,
+  #zx-temp-chat-modal.zx-closing .dm-chat-sheet {
+    animation: zxSideOut 0.25s ease-in forwards !important;
+  }
+
+  /* 2. FULL-SCREEN 2D SVG 18+ ENTRY GATE */
+  #age-policy-modal {
+    padding: 0 !important;
+    align-items: stretch !important;
+    background: var(--bg) !important;
+    z-index: 9999 !important;
+  }
+  .zx-gate-screen {
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  #age-policy-modal.active .zx-gate-screen {
+    animation: zxSheetUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #age-policy-modal.zx-closing .zx-gate-screen {
+    animation: zxSheetDown 0.26s ease-in forwards;
+  }
+  .zx-gate-inner {
+    width: 100%;
+    max-width: 540px;
+    margin: auto;
+    padding: 20px 18px 36px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .zx-gate-hero {
+    background: linear-gradient(135deg, rgba(15, 118, 110, 0.12), rgba(249, 115, 22, 0.1));
+    border: 1.5px solid var(--border);
+    border-radius: 22px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .zx-gate-18-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #ef4444;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+  }
+  .zx-gate-rule-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 14px;
+    text-align: left;
+  }
+  .zx-gate-rule-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(15, 118, 110, 0.12);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-gate-rule-icon { color: #2dd4bf; }
+  .zx-gate-agree-box {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--surface);
+    border: 2px solid var(--primary);
+    border-radius: 15px;
+    padding: 13px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .zx-gate-enter-btn {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(15, 118, 110, 0.32);
+  }
+
+  /* 3. DESKTOP & MOBILE RESPONSIVE POLISH */
+  @media (max-width: 767px) {
+    .dm-chat-sheet { height: 92dvh !important; border-radius: 20px 20px 0 0 !important; }
+    .dm-chat-sheet.fullscreen { height: 100dvh !important; border-radius: 0 !important; }
+    .modal-sheet { max-height: 82dvh !important; border-radius: 20px 20px 0 0 !important; }
+  }
+  @media (min-width: 768px) {
+    .clean-hero { max-width: 820px !important; margin: 18px auto !important; border-radius: 22px !important; border: 1.5px solid var(--border) !important; padding: 36px 32px !important; }
+    .clean-enter-btn, .zx-home-vector-match { max-width: 420px !important; margin-left: auto !important; margin-right: auto !important; }
+    .lobby-top-grid, .room-cat-tabs, .zx-temp-hub-section, .room-list, #zonex-lobby-ad-slot { max-width: 1040px !important; margin-left: auto !important; margin-right: auto !important; width: calc(100% - 32px) !important; }
+    .room-list { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+    #chat-screen .messages-area { padding: 18px 16% !important; }
+    #chat-screen .chat-input-area, #chat-screen .reply-preview-bar, #chat-screen .typing-bar, #chat-screen .quick-emoji-tray, #chat-screen .fun-tray, #chat-screen .gif-tray { padding-left: 16% !important; padding-right: 16% !important; }
+    .msg-row { max-width: 65% !important; }
+    .floating-corner-rooms-btn { right: 16% !important; }
+    .modal-overlay:not(.royal-fullscreen-overlay):not(#age-policy-modal):not(#zx-temp-chat-modal) { align-items: center !important; justify-content: center !important; padding: 20px !important; }
+    .modal-overlay .modal-sheet { max-width: 540px !important; height: auto !important; max-height: 78dvh !important; border-radius: 20px !important; }
+    .modal-overlay .dm-chat-sheet:not(.fullscreen) { max-width: 560px !important; height: 82dvh !important; border-radius: 20px !important; }
+  }
+</style>
+
+<script>
+(function initZonexSingleUpgrade() {
+  // 1. Full-Screen 2D SVG 18+ Entry Gate
+  const gateModal = document.getElementById("age-policy-modal");
+  if (gateModal) {
+    gateModal.innerHTML = `
+      <div class="zx-gate-screen" id="zx-gate-scroll-box">
+        <div class="header" style="padding:11px 14px; position:sticky; top:0; z-index:10;">
+          <div class="header-left" style="gap:8px;">
+            <button type="button" class="btn-sm" onclick="closePolicyModal()">← Back</button>
+            <div style="font-weight:800; font-size:15px;">ZonexChat Safety Gate</div>
+          </div>
+          <button type="button" class="icon-btn" onclick="toggleDarkMode()" title="Theme">🌙</button>
+        </div>
+
+        <div class="zx-gate-inner">
+          <div class="zx-gate-hero">
+            <div class="zx-gate-18-pill"><span>18+ ADULT COMMUNITY & PRIVACY GATE</span></div>
+            <div style="margin:6px auto 10px auto; width:130px; height:86px;">
+              <svg viewBox="0 0 160 105" width="100%" height="100%" fill="none">
+                <rect x="14" y="22" width="54" height="36" rx="10" fill="rgba(15,118,110,0.16)" stroke="#0f766e" stroke-width="2.2"/>
+                <circle cx="31" cy="40" r="3" fill="#0f766e"/><circle cx="41" cy="40" r="3" fill="#0f766e"/><circle cx="51" cy="40" r="3" fill="#0f766e"/>
+                <rect x="92" y="42" width="54" height="36" rx="10" fill="rgba(249,115,22,0.16)" stroke="#f97316" stroke-width="2.2"/>
+                <line x1="104" y1="56" x2="134" y2="56" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="104" y1="64" x2="124" y2="64" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M80 12L104 22V46C104 64 93 78 80 86C67 78 56 64 56 46V22L80 12Z" fill="#0f766e" stroke="#ffffff" stroke-width="2.5"/>
+                <polyline points="71 49 77 55 90 41" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h2 style="font-size:21px; font-weight:800; margin-bottom:4px;">Welcome to ZonexChat</h2>
+            <p style="font-size:12.5px; color:var(--text-sub);">Confirm your age (18+) and accept our rules to enter live rooms.</p>
+          </div>
+
+          <div class="zx-gate-rule-card">
+            <div class="zx-gate-rule-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div><div style="font-size:13.5px; font-weight:800;">1. 18+ Mature & Respectful Space</div><div style="font-size:12px; color:var(--text-sub);">Zero tolerance for abuse, harassment, or spam.</div></div>
+          </div>
+
+          <div class="zx-gate-rule-card">
+            <div class="zx-gate-rule-icon" style="color:#f97316; background:rgba(249,115,22,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+            <div><div style="font-size:13.5px; font-weight:800;">2. Auto-Privacy Protection</div><div style="font-size:12px; color:var(--text-sub);">Never share phone/UPI. Chats delete in 7d & photos in 24h.</div></div>
+          </div>
+
+          <div class="zx-gate-rule-card">
+            <div class="zx-gate-rule-icon" style="color:#ef4444; background:rgba(239,68,68,0.12);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div><div style="font-size:13.5px; font-weight:800;">3. 24/7 Automated Safety Shield</div><div style="font-size:12px; color:var(--text-sub);">Device & IP logs prevent rule violations automatically.</div></div>
+          </div>
+
+          <label class="zx-gate-agree-box" for="agree-checkbox">
+            <input type="checkbox" id="agree-checkbox" style="width:20px; height:20px; accent-color:var(--primary); flex-shrink:0;" />
+            <span>I confirm I am <b>18+ years old</b> & agree to <b>Guidelines & Privacy Policy</b>.</span>
+          </label>
+
+          <button type="button" class="zx-gate-enter-btn" onclick="acceptTermsAndEnter()">
+            <span>I Agree (18+) & Enter Chat</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    // Smooth Auto-Scroll to Bottom Button on Gate Open
+    new MutationObserver(() => {
+      if (gateModal.classList.contains("active") && !gateModal.classList.contains("zx-closing")) {
+        const box = document.getElementById("zx-gate-scroll-box");
+        if (!box) return;
+        box.scrollTop = 0;
+        setTimeout(() => {
+          const target = box.scrollHeight - box.clientHeight;
+          if (target <= 0) return;
+          let startTime = null;
+          function step(now) {
+            if (!startTime) startTime = now;
+            const p = Math.min((now - startTime) / 900, 1);
+            box.scrollTop = target * (1 - Math.pow(1 - p, 3));
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }, 380);
+      }
+    }).observe(gateModal, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  // 2. Single-Pass Smooth Close for All Modals (Zero Double-Trigger)
+  window.closeModal = function(id) {
+    const el = document.getElementById(id);
+    if (!el || !el.classList.contains("active") || el.classList.contains("zx-closing")) return;
+    el.classList.add("zx-closing");
+    setTimeout(() => el.classList.remove("active", "zx-closing"), 250);
+  };
+
+  window.closeModalOnBg = function(e, id) {
+    if (e.target && e.target.id === id) {
+      id === "private-chat-modal" ? closePrivateChat() : closeModal(id);
+    }
+  };
+
+  window.closePolicyModal = function() {
+    pendingEnterAfterPolicy = false;
+    closeModal("age-policy-modal");
+  };
+
+  window.acceptTermsAndEnter = function() {
+    const cb = document.getElementById("agree-checkbox");
+    if (!cb || !cb.checked) return alert("Please tick the 18+ confirmation box first!");
+    unlockAudio();
+    closeModal("age-policy-modal");
+    if (pendingEnterAfterPolicy) {
+      pendingEnterAfterPolicy = false;
+      setTimeout(() => enterLobby(), 200);
+    }
+  };
+
+  // 3. Zero-Flicker DM Open & Close (No Mobile Auto-Focus Height Jump)
+  const _origStartDmClean = window.startPrivateChat;
+  window.startPrivateChat = function(partnerId, partnerName, partnerAvatar) {
+    document.getElementById("private-chat-modal")?.classList.remove("zx-closing");
+    if (typeof _origStartDmClean === "function") _origStartDmClean(partnerId, partnerName, partnerAvatar);
+    const inp = document.getElementById("dm-message-input");
+    if (inp) {
+      inp.blur();
+      setTimeout(() => { if (window.innerWidth >= 768) inp.focus(); }, 340);
+    }
+  };
+
+  window.closePrivateChat = function() {
+    activeDmPartner = null;
+    if (typeof cancelDmReply === "function") cancelDmReply();
+    closeModal("private-chat-modal");
+    setTimeout(() => {
+      document.getElementById("dm-chat-sheet-box")?.classList.remove("fullscreen");
+    }, 260);
+  };
+})();
+</script>
+<!-- === ULTRA-MODERN 2D SVG SETTINGS & CONTROL CENTER === -->
+<style>
+  .zx-hub-wrap {
+    width: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text-main);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .zx-hub-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 32px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .zx-hub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  }
+  .zx-hub-sec-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .zx-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .zx-hub-tile {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: var(--surface-alt);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 11px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+  }
+  .zx-hub-tile:hover {
+    border-color: var(--primary);
+  }
+  .zx-hub-tile:active {
+    transform: scale(0.97);
+  }
+  .zx-hub-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: rgba(15, 118, 110, 0.12);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-hub-ico {
+    color: #2dd4bf;
+  }
+  .zx-hub-tile-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+  .zx-hub-tile-sub {
+    font-size: 10.5px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  /* Modern Animated Toggle Switch */
+  .zx-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .zx-switch-row:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .zx-toggle-pill {
+    width: 44px;
+    height: 24px;
+    border-radius: 99px;
+    background: #cbd5e1;
+    border: none;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.25s ease;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-toggle-pill {
+    background: #334155;
+  }
+  .zx-toggle-pill.on {
+    background: var(--primary);
+  }
+  .zx-toggle-pill::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .zx-toggle-pill.on::after {
+    transform: translateX(20px);
+  }
+
+  .zx-combo-pill {
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+  .zx-combo-pill:hover { border-color: var(--accent); }
+  .zx-combo-pill:active { transform: scale(0.97); }
+
+  @media (min-width: 768px) {
+    #all-in-one-hub-modal {
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 20px !important;
+    }
+    #all-in-one-hub-modal .zx-hub-wrap {
+      max-width: 560px !important;
+      height: 86dvh !important;
+      border-radius: 22px !important;
+      border: 1.5px solid var(--border) !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+    }
+  }
+</style>
+
+<script>
+(function initModernSvgSettingsHub() {
+  // Remove old cluttered hub modal
+  const oldHub = document.getElementById("all-in-one-hub-modal");
+  if (oldHub) oldHub.remove();
+
+  const hubOverlay = document.createElement("div");
+  hubOverlay.id = "all-in-one-hub-modal";
+  hubOverlay.className = "modal-overlay royal-fullscreen-overlay";
+  hubOverlay.style.zIndex = "1100";
+  hubOverlay.onclick = (e) => { if (e.target.id === "all-in-one-hub-modal") closeModal("all-in-one-hub-modal"); };
+
+  hubOverlay.innerHTML = `
+    <div class="zx-hub-wrap royal-fullscreen-card" onclick="event.stopPropagation()">
+      <!-- Clean Header -->
+      <div class="header" style="padding:12px 16px;">
+        <div class="header-left" style="gap:9px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span style="font-weight:800; font-size:16px;">Control Center</span>
+        </div>
+        <button type="button" class="btn-sm" onclick="closeModal('all-in-one-hub-modal')" style="padding:6px 11px; font-weight:800;">✕ Close</button>
+      </div>
+
+      <div class="zx-hub-scroll">
+        <!-- 1. Profile Summary Card -->
+        <div class="zx-hub-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+            <div id="hub-user-avatar" style="width:52px; height:52px; border-radius:16px; background:var(--surface-alt); border:2px solid var(--primary); font-size:28px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">😎</div>
+            <div style="min-width:0;">
+              <div id="hub-user-name" style="font-size:15.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">User</div>
+              <div id="hub-user-mood" style="font-size:12px; color:var(--text-sub); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Chilling & Vibing</div>
+            </div>
+          </div>
+          <button type="button" class="dm-btn" onclick="closeModal('all-in-one-hub-modal'); setTimeout(openUserAccountModal, 240);" style="display:inline-flex; align-items:center; gap:6px; padding:8px 12px; flex-shrink:0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Edit Bio</span>
+          </button>
+        </div>
+
+        <!-- 2. Appearance & Customization (2x2 SVG Grid) -->
+        <div class="zx-hub-card">
+          <div class="zx-hub-sec-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg>
+            <span>Appearance & Style</span>
+          </div>
+          <div class="zx-hub-grid">
+            <button type="button" class="zx-hub-tile" onclick="closeModal('all-in-one-hub-modal'); setTimeout(openSiteThemeModal, 240);">
+              <div class="zx-hub-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20V2z" fill="currentColor"/></svg></div>
+              <div><div class="zx-hub-tile-title">Site Palette</div><div class="zx-hub-tile-sub">30+ Minimal Themes</div></div>
+            </button>
+
+            <button type="button" class="zx-hub-tile" onclick="closeModal('all-in-one-hub-modal'); setTimeout(openThemeStudio, 240);">
+              <div class="zx-hub-ico" style="color:#f97316; background:rgba(249,115,22,0.12);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+              <div><div class="zx-hub-tile-title">Wallpapers</div><div class="zx-hub-tile-sub">Gallery & Chat BG</div></div>
+            </button>
+
+            <button type="button" class="zx-hub-tile" onclick="closeModal('all-in-one-hub-modal'); setTimeout(openChatControlModal, 240);">
+              <div class="zx-hub-ico" style="color:#6366f1; background:rgba(99,102,241,0.12);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></div>
+              <div><div class="zx-hub-tile-title">Fonts & Bubbles</div><div class="zx-hub-tile-sub">10 Bubble Designs</div></div>
+            </button>
+
+            <button type="button" class="zx-hub-tile" onclick="closeModal('all-in-one-hub-modal'); setTimeout(() => { currentRoom ? openPollCreatorModal() : alert('Join any chat room first to create a poll!'); }, 240);">
+              <div class="zx-hub-ico" style="color:#10b981; background:rgba(16,185,129,0.12);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+              <div><div class="zx-hub-tile-title">Live Poll</div><div class="zx-hub-tile-sub">Start Room Vote</div></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Instant Toggle Switches -->
+        <div class="zx-hub-card">
+          <div class="zx-hub-sec-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+            <span>Quick Preferences</span>
+          </div>
+
+          <div class="zx-switch-row">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <div><div style="font-size:13px; font-weight:700;">Dark Mode</div><div style="font-size:11px; color:var(--text-sub);">Eye-comfort night interface</div></div>
+            </div>
+            <button type="button" id="zx-switch-dark" class="zx-toggle-pill" onclick="toggleDarkMode(); refreshHubToggles();"></button>
+          </div>
+
+          <div class="zx-switch-row">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <div><div style="font-size:13px; font-weight:700;">Alert Ringtones</div><div style="font-size:11px; color:var(--text-sub);">DM & @mention sound alerts</div></div>
+            </div>
+            <button type="button" id="zx-switch-sound" class="zx-toggle-pill" onclick="toggleSoundMute(); refreshHubToggles();"></button>
+          </div>
+        </div>
+
+        <!-- 4. 1-Tap Style Presets -->
+        <div class="zx-hub-card">
+          <div class="zx-hub-sec-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>1-Tap Style Presets</span>
+          </div>
+          <div class="zx-hub-grid">
+            <button type="button" class="zx-combo-pill" onclick="applyZonexCombo('cyber')"><span>Cyber Neon</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg></button>
+            <button type="button" class="zx-combo-pill" onclick="applyZonexCombo('royal')"><span>Royal Gold</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg></button>
+            <button type="button" class="zx-combo-pill" onclick="applyZonexCombo('snapchat')"><span>Minimal Line</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg></button>
+            <button type="button" class="zx-combo-pill" onclick="applyZonexCombo('shayari')"><span>Velvet Poetry</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg></button>
+          </div>
+        </div>
+
+        <!-- 5. Quick Actions & Reset/Logout -->
+        <div class="zx-hub-card">
+          <div class="zx-hub-grid" style="margin-bottom:10px;">
+            <button type="button" class="zx-combo-pill" onclick="closeModal('all-in-one-hub-modal'); setTimeout(openQuickRoomSwitcher, 240);">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Switch Room</span>
+            </button>
+            <button type="button" class="zx-combo-pill" onclick="shareSite()">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Share App</span>
+            </button>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="resetAllZonexSettings()" style="flex:1; padding:11px; border-radius:12px; border:1px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>Reset All</span>
+            </button>
+            <button type="button" onclick="closeModal('all-in-one-hub-modal'); setTimeout(logout, 240);" style="flex:1; padding:11px; border-radius:12px; border:none; background:#ef4444; color:#ffffff; font-size:12.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.querySelector(".app-container")?.appendChild(hubOverlay);
+
+  // Sync Toggle Switches State
+  window.refreshHubToggles = function() {
+    const darkSw = document.getElementById("zx-switch-dark");
+    const soundSw = document.getElementById("zx-switch-sound");
+    if (darkSw) darkSw.classList.toggle("on", document.body.classList.contains("dark-mode"));
+    if (soundSw) soundSw.classList.toggle("on", !isSoundMuted);
+  };
+})();
+</script>
+<!-- === GLOBAL 2D SVG ICON UPGRADE FOR ALL POPUPS, HEADERS & MENUS === -->
+<style>
+  .zx-vec-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zx-vec-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(15, 118, 110, 0.14);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-vec-badge { color: #2dd4bf; }
+  .scroll-bottom-fab {
+    display: none;
+    align-items: center;
+    gap: 5px;
+  }
+</style>
+
+<script>
+(function upgradeRemainingEmojisTo2DSvg() {
+  const VEC = {
+    users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    inbox: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+    rooms: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+    notice: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`,
+    support: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    flag: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+    palette: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></svg>`,
+    sliders: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>`,
+    poll: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+    arrowDown: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`,
+    ghost: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>`,
+    block: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`
+  };
+
+  // 1. Upgrade All Modal Headers to Crisp 2D SVG
+  const modalHeaderMap = [
+    ["#active-users-modal .modal-header span", VEC.users, "Active Users in Room"],
+    ["#dm-inbox-modal .modal-header span", VEC.inbox, "Private DM Inbox (Last 15)"],
+    ["#quick-room-modal .modal-header span", VEC.rooms, "Switch Chat Room"],
+    ["#admin-notice-modal h3", VEC.notice, "Official Admin Notice"],
+    ["#contact-admin-modal h3", VEC.support, "Direct Message to Admin"],
+    ["#dm-report-modal h3", VEC.flag, "Report User"],
+    ["#theme-studio-modal h3", VEC.palette, "Chat Wallpapers & Themes"],
+    ["#chat-control-modal h3", VEC.sliders, "Chat Control & Styles"],
+    ["#poll-creator-modal h3", VEC.poll, "Create Live Room Poll"],
+    ["#site-theme-modal h3", VEC.palette, "Full Site Color Theme"],
+    ["#avatar-picker-modal h3", VEC.users, "Choose Your Avatar"]
+  ];
+
+  modalHeaderMap.forEach(([sel, svg, title]) => {
+    const el = document.querySelector(sel);
+    if (el) {
+      el.innerHTML = `<span class="zx-vec-title"><span class="zx-vec-badge">${svg}</span><span>${title}</span></span>`;
+    }
+  });
+
+  // 2. Clean Action Buttons inside Admin Notice & Contact Admin
+  const noticeOkBtn = document.querySelector("#admin-notice-modal .royal-notice-btn");
+  if (noticeOkBtn) noticeOkBtn.innerHTML = `<span>Got It</span>`;
+
+  const contactSendBtn = document.getElementById("send-admin-feedback-btn");
+  if (contactSendBtn) {
+    contactSendBtn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;"><span>Send Message</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>`;
+  }
+
+  // 3. Upgrade Scroll-to-Bottom Floating Button
+  const scrollFab = document.getElementById("room-scroll-fab");
+  if (scrollFab) {
+    scrollFab.innerHTML = `${VEC.arrowDown} <span>New Msg</span>`;
+  }
+
+  // 4. Upgrade DM More Dropdown Items (⋮) with 2D SVG Icons
+  const dmDropdown = document.getElementById("dm-more-dropdown");
+  if (dmDropdown) {
+    dmDropdown.querySelectorAll("button").forEach(btn => {
+      btn.style.display = "flex";
+      btn.style.alignItems = "center";
+      btn.style.gap = "8px";
+    });
+    const ccBtn = document.getElementById("dm-cc-btn");
+    if (ccBtn) ccBtn.innerHTML = `${VEC.sliders} <span>Chat Control</span>`;
+    const wpBtn = dmDropdown.querySelector('button[onclick*="openThemeStudio"]');
+    if (wpBtn) wpBtn.innerHTML = `${VEC.palette} <span>Shared Wallpaper</span>`;
+    const repBtn = dmDropdown.querySelector('button[onclick*="reportDmPartner"]');
+    if (repBtn) repBtn.innerHTML = `${VEC.flag} <span>Report User</span>`;
+  }
+
+  // Keep Vanish & Block buttons clean SVG when toggled
+  const _origVanish = window.setVanishModeState;
+  if (typeof _origVanish === "function") {
+    window.setVanishModeState = function(state, shouldBroadcast) {
+      _origVanish(state, shouldBroadcast);
+      const vBtn = document.getElementById("dm-vanish-btn");
+      if (vBtn) vBtn.innerHTML = `${VEC.ghost} <span>Vanish Mode: ${state ? "ON" : "OFF"}</span>`;
+    };
+  }
+  const initVBtn = document.getElementById("dm-vanish-btn");
+  if (initVBtn) initVBtn.innerHTML = `${VEC.ghost} <span>Vanish Mode: OFF</span>`;
+
+  const _origBlockUi = window.updateDmBlockUI;
+  if (typeof _origBlockUi === "function") {
+    window.updateDmBlockUI = function() {
+      _origBlockUi();
+      const bBtn = document.getElementById("dm-block-toggle-btn");
+      if (bBtn && activeDmPartner) {
+        const isBlk = isDmUserBlocked(activeDmPartner.id);
+        bBtn.innerHTML = `${VEC.block} <span>${isBlk ? "Unblock User" : "Block User"}</span>`;
+      }
+    };
+  }
+})();
+</script>
+<!-- === 2D SVG BOUNDED LAYOUT FOR PRIVATE SQUAD ROOMS & CATEGORY TABS === -->
+<style>
+  .zx-temp-hub-section {
+    margin: 8px 12px 4px 12px !important;
+    padding: 13px 14px !important;
+    background: var(--surface) !important;
+    border: 1.5px solid var(--border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06) !important;
+  }
+  .zx-temp-hub-title {
+    gap: 8px !important;
+  }
+  .zx-squad-title-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(15, 118, 110, 0.14);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-squad-title-badge {
+    color: #2dd4bf;
+  }
+
+  /* 2D Vector Empty State Box */
+  .zx-squad-empty-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: var(--surface-alt);
+    border: 1px dashed var(--border);
+  }
+  .zx-squad-empty-svg {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: rgba(15, 118, 110, 0.1);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-squad-empty-svg {
+    color: #2dd4bf;
+  }
+
+  /* Clean 2D SVG Category Pills */
+  .room-cat-tabs {
+    margin: 6px 12px 4px 12px !important;
+    padding: 6px !important;
+    background: var(--surface) !important;
+    border: 1.5px solid var(--border) !important;
+    border-radius: 15px !important;
+    gap: 6px !important;
+  }
+  .room-cat-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 7px 12px !important;
+    border-radius: 11px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  .room-cat-pill:hover {
+    background: var(--surface-alt) !important;
+    border-color: var(--border) !important;
+  }
+  .room-cat-pill.active {
+    background: var(--primary) !important;
+    color: #ffffff !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25) !important;
+  }
+
+  @media (min-width: 768px) {
+    .zx-temp-hub-section, .room-cat-tabs {
+      max-width: 1040px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      width: calc(100% - 32px) !important;
+    }
+  }
+</style>
+
+<script>
+(function upgradeSquadSectionAndTabsTo2DSvg() {
+  const SVG_LOCK_BADGE = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+  const SVG_EMPTY_SQUAD = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+
+  // 1. Upgrade Private Squad Rooms Header Badge
+  const hubTitle = document.querySelector(".zx-temp-hub-title");
+  if (hubTitle) {
+    hubTitle.innerHTML = `<span class="zx-squad-title-badge">${SVG_LOCK_BADGE}</span><span>Private Squad Rooms</span>`;
+  }
+
+  // 2. Upgrade Empty State Strip to Bounded 2D SVG Card
+  const emptyCardHtml = `
+    <div class="zx-squad-empty-card" onclick="openCreateTempRoomModal()" style="cursor:pointer;">
+      <div class="zx-squad-empty-svg">${SVG_EMPTY_SQUAD}</div>
+      <div style="min-width:0; flex:1;">
+        <div style="font-size:12.5px; font-weight:800; color:var(--text-main);">No Active Squad Rooms</div>
+        <div style="font-size:11px; color:var(--text-sub); margin-top:1px;">Create a private room & watch YouTube or Reels with friends</div>
+      </div>
+    </div>
+  `;
+
+  const stripEl = document.getElementById("zx-temp-rooms-strip");
+  if (stripEl && (!window.activeTempRoomsList || window.activeTempRoomsList.length === 0)) {
+    stripEl.innerHTML = emptyCardHtml;
+  }
+
+  // Hook renderTempRoomsLobbyStrip so empty state always stays 2D SVG styled
+  const _origRenderStrip = window.renderTempRoomsLobbyStrip;
+  window.renderTempRoomsLobbyStrip = function() {
+    if (typeof _origRenderStrip === "function") _origRenderStrip();
+    const s = document.getElementById("zx-temp-rooms-strip");
+    const active = (window.activeTempRoomsList || []).filter(r => r.status === "active");
+    if (s && active.length === 0) s.innerHTML = emptyCardHtml;
+  };
+
+  // 3. Upgrade Category Tabs (Remove Emojis -> Clean 2D Vector Icons)
+  const TAB_ICONS = {
+    all: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
+    lang: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    fun: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    night: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+  };
+
+  const tabLabels = {
+    all: "All Rooms (8)",
+    lang: "Languages",
+    fun: "Fun & Masti",
+    night: "Night & Chill"
+  };
+
+  document.querySelectorAll("#room-cat-tabs .room-cat-pill").forEach(btn => {
+    const cat = btn.dataset.cat;
+    if (cat && TAB_ICONS[cat]) {
+      btn.innerHTML = `${TAB_ICONS[cat]} <span>${tabLabels[cat]}</span>`;
+    }
+  });
+})();
+</script>
+<!-- === SMART USERNAME TRUNCATION (...) & CRISP LIGHT MODE POLISH === -->
+<style>
+  /* 1. LOBBY HEADER: NO OVERFLOW + AUTO USERNAME ELLIPSIS (...) */
+  #lobby-screen .header {
+    padding: 10px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  #lobby-screen .header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important; /* जरूरी: ताकि नाम छोटा होकर ... लग सके */
+    background: rgba(255, 255, 255, 0.13) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 99px !important;
+    padding: 4px 10px 4px 5px !important;
+  }
+
+  #lobby-screen .header-left > div {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  #lobby-screen #header-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    font-size: 19px !important;
+    border-radius: 50% !important;
+    border: 2px solid #fbbf24 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  #lobby-screen #header-username {
+    display: block !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+  }
+
+  #lobby-screen .header-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #lobby-screen .header-right .icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #lobby-screen .header-right .btn-sm {
+    height: 32px !important;
+    padding: 0 10px !important;
+    border-radius: 99px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+  }
+
+  /* 2. RICH & CRISP LIGHT MODE (DAY MODE) POLISH — NO MORE FADED LOOK */
+  body.light-mode,
+  body:not(.dark-mode) {
+    --bg: #eef2f6 !important;
+    --surface: #ffffff !important;
+    --surface-alt: #f1f5f9 !important;
+    --chat-bg: #e2e8f0 !important;
+    --text-main: #0f172a !important;
+    --text-sub: #334155 !important;
+    --border: #cbd5e1 !important;
+  }
+
+  body.light-mode .room-card,
+  body:not(.dark-mode) .room-card,
+  body.light-mode .lobby-feature-card,
+  body:not(.dark-mode) .lobby-feature-card,
+  body.light-mode .zx-temp-hub-section,
+  body:not(.dark-mode) .zx-temp-hub-section,
+  body.light-mode .room-cat-tabs,
+  body:not(.dark-mode) .room-cat-tabs {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  body.light-mode .online-pill,
+  body:not(.dark-mode) .online-pill {
+    background: #e2e8f0 !important;
+    color: #1e293b !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  body.light-mode .online-pill.active-users,
+  body:not(.dark-mode) .online-pill.active-users {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border-color: #86efac !important;
+  }
+</style>
+<!-- === FEATURE-CODED SOFT PASTEL COLORS FOR ALL 2D SVG ICONS === -->
+<style>
+  /* 1. LOBBY TOP CARDS (Admin Notice = Warm Amber, Contact Admin = Emerald Teal) */
+  .notice-card .zx-lobby-card-badge {
+    background: rgba(245, 158, 11, 0.14) !important;
+    color: #d97706 !important;
+    border: 1px solid rgba(245, 158, 11, 0.28) !important;
+  }
+  body.dark-mode .notice-card .zx-lobby-card-badge { color: #fbbf24 !important; }
+
+  .contact-card .zx-lobby-card-badge {
+    background: rgba(16, 185, 129, 0.14) !important;
+    color: #059669 !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  }
+  body.dark-mode .contact-card .zx-lobby-card-badge { color: #34d399 !important; }
+
+  /* 2. PRIVATE SQUAD ROOMS (Soft Royal Indigo/Violet) */
+  .zx-squad-title-badge, .zx-squad-empty-svg {
+    background: rgba(124, 58, 237, 0.13) !important;
+    color: #7c3aed !important;
+    border: 1px solid rgba(124, 58, 237, 0.26) !important;
+  }
+  body.dark-mode .zx-squad-title-badge, body.dark-mode .zx-squad-empty-svg {
+    color: #a78bfa !important;
+  }
+
+  /* 3. ALL 8 ROOMS UNIQUE FEATURE-BASED SOFT COLORS */
+  .room-icon.zx-c-masti { background: rgba(245, 158, 11, 0.14) !important; color: #d97706 !important; border-color: rgba(245, 158, 11, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-masti { color: #fbbf24 !important; }
+
+  .room-icon.zx-c-chitchat { background: rgba(14, 165, 233, 0.14) !important; color: #0284c7 !important; border-color: rgba(14, 165, 233, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-chitchat { color: #38bdf8 !important; }
+
+  .room-icon.zx-c-hindi { background: rgba(249, 115, 22, 0.14) !important; color: #ea580c !important; border-color: rgba(249, 115, 22, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-hindi { color: #fb923c !important; }
+
+  .room-icon.zx-c-english { background: rgba(99, 102, 241, 0.14) !important; color: #4f46e5 !important; border-color: rgba(99, 102, 241, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-english { color: #818cf8 !important; }
+
+  .room-icon.zx-c-haryanvi { background: rgba(16, 185, 129, 0.14) !important; color: #059669 !important; border-color: rgba(16, 185, 129, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-haryanvi { color: #34d399 !important; }
+
+  .room-icon.zx-c-sweet { background: rgba(236, 72, 153, 0.14) !important; color: #db2777 !important; border-color: rgba(236, 72, 153, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-sweet { color: #f472b6 !important; }
+
+  .room-icon.zx-c-nightowls { background: rgba(139, 92, 246, 0.14) !important; color: #7c3aed !important; border-color: rgba(139, 92, 246, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-nightowls { color: #a78bfa !important; }
+
+  .room-icon.zx-c-lovely { background: rgba(244, 63, 94, 0.14) !important; color: #e11d48 !important; border-color: rgba(244, 63, 94, 0.3) !important; }
+  body.dark-mode .room-icon.zx-c-lovely { color: #fb7185 !important; }
+
+  /* 4. LANDING PAGE FEATURE TILES SOFT COLOR ROTATION */
+  .clean-feature-card:nth-child(4n+1) .big-feature-sign { background: rgba(15, 118, 110, 0.12) !important; color: #0f766e !important; border-color: rgba(15, 118, 110, 0.28) !important; }
+  .clean-feature-card:nth-child(4n+2) .big-feature-sign { background: rgba(244, 63, 94, 0.12) !important; color: #e11d48 !important; border-color: rgba(244, 63, 94, 0.28) !important; }
+  .clean-feature-card:nth-child(4n+3) .big-feature-sign { background: rgba(124, 58, 237, 0.12) !important; color: #7c3aed !important; border-color: rgba(124, 58, 237, 0.28) !important; }
+  .clean-feature-card:nth-child(4n+4) .big-feature-sign { background: rgba(249, 115, 22, 0.12) !important; color: #ea580c !important; border-color: rgba(249, 115, 22, 0.28) !important; }
+
+  body.dark-mode .clean-feature-card:nth-child(4n+1) .big-feature-sign { color: #2dd4bf !important; }
+  body.dark-mode .clean-feature-card:nth-child(4n+2) .big-feature-sign { color: #fb7185 !important; }
+  body.dark-mode .clean-feature-card:nth-child(4n+3) .big-feature-sign { color: #a78bfa !important; }
+  body.dark-mode .clean-feature-card:nth-child(4n+4) .big-feature-sign { color: #fb923c !important; }
+</style>
+
+<script>
+(function colorizeAllRoomVectorBadges() {
+  function applyRoomIconColors() {
+    document.querySelectorAll("#room-list .room-card, #quick-room-list .user-list-item").forEach(card => {
+      const titleText = (card.querySelector(".room-name")?.innerText || card.innerText || "").toLowerCase();
+      const iconBox = card.querySelector(".room-icon");
+      if (!iconBox || typeof rooms === "undefined") return;
+      const matched = rooms.find(r => titleText.includes(r.name.toLowerCase()));
+      if (matched) {
+        iconBox.classList.add("zx-c-" + matched.id);
+      }
+    });
+  }
+
+  applyRoomIconColors();
+  ["room-list", "quick-room-list"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(applyRoomIconColors).observe(el, { childList: true });
+  });
+})();
+</script>
+<!-- === 1V1 HANDSHAKE ONLY: DETECT & BLOCK (NO MUTE / NO PUNISHMENT) === -->
+<script>
+(function initHandshakeDetectAndBlockOnly() {
+  let hsDigitBuffer = "";
+  let hsLastDigitTime = 0;
+
+  const hsWordDigits = (window.ZONEX_SAFE && window.ZONEX_SAFE.wordDigits) || {
+    "zero": "0", "shunya": "0", "sunya": "0", "o": "0", "oh": "0",
+    "one": "1", "ek": "1", "ik": "1", "ikk": "1", "van": "1",
+    "two": "2", "do": "2", "to": "2", "too": "2", "tu": "2",
+    "three": "3", "teen": "3", "tin": "3", "tree": "3",
+    "four": "4", "char": "4", "chaar": "4", "for": "4",
+    "five": "5", "paanch": "5", "panch": "5",
+    "six": "6", "chhe": "6", "che": "6", "chah": "6",
+    "seven": "7", "saat": "7", "sat": "7",
+    "eight": "8", "aath": "8", "ath": "8", "ate": "8",
+    "nine": "9", "nau": "9", "no": "9", "nain": "9"
+  };
+
+  function normalizeText(str) {
+    return str
+      .toLowerCase()
+      .replace(/@/g, "a").replace(/4/g, "a").replace(/0/g, "o")
+      .replace(/1/g, "i").replace(/!/g, "i").replace(/3/g, "e")
+      .replace(/\$/g, "s").replace(/5/g, "s").replace(/7/g, "t")
+      .replace(/#/g, "h").replace(/8/g, "b");
+  }
+
+  function showHandshakeBlockedNote(reason) {
+    const area = document.getElementById("zx-hs-messages");
+    if (!area) return;
+    const line = document.createElement("div");
+    line.className = "room-system-line exit-line";
+    line.innerText = `~ Blocked: ${reason} ~`;
+    area.appendChild(line);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function isHandshakeMessageSafe(rawText) {
+    const now = Date.now();
+    const cleanNorm = normalizeText(rawText);
+    const compactNorm = cleanNorm.replace(/[\s._\-*@#~$%^&()]+/g, "");
+
+    // 1. Abuse / Bad Words Detector
+    if (window.ZONEX_SAFE && Array.isArray(window.ZONEX_SAFE.regexList)) {
+      const hasAbuse = window.ZONEX_SAFE.regexList.some(rx => {
+        rx.lastIndex = 0;
+        return rx.test(rawText) || rx.test(cleanNorm);
+      });
+      if (hasAbuse) {
+        showHandshakeBlockedNote("Abusive words are not allowed in 1v1 Handshake.");
+        return false;
+      }
+    }
+
+    // 2. External Links & URLs Detector
+    const linkRx = /(https?:\/\/|www\.|[a-zA-Z0-9-]+\.(com|in|net|org|xyz|online|site|me|io|co|app|link|tk|ml|ga|cf|gq|live|fun|club|store|shop|info|biz|pro|vip)|t\.me\/|wa\.me\/|chat\.whatsapp|telegram\.me|bit\.ly|tinyurl|youtu\.be)/i;
+    if (linkRx.test(rawText) || linkRx.test(compactNorm)) {
+      showHandshakeBlockedNote("Links are not allowed in 1v1 Handshake.");
+      return false;
+    }
+
+    // 3. Social Media IDs & Handles Detector
+    const socialRx = /\b(insta|instagram|ig|snap|snapchat|sc|tg|telegram|whatsapp|wa|whatsap|whtsapp|fb|facebook|youtube|yt|discord|skype|twitter|x\.com|threads)\b|(@[a-zA-Z0-9_.]{3,})|(insta\s*id|snap\s*id|tg\s*id|whatsapp\s*no|whatsapp\s*number|meri\s*id|my\s*id|id\s*do|id\s*dedo|id\s*batao|number\s*do|no\s*do|call\s*me|dm\s*on)/i;
+    if (socialRx.test(rawText) || socialRx.test(cleanNorm)) {
+      showHandshakeBlockedNote("Social media IDs (Insta/Snap/TG/WA) are not allowed here.");
+      return false;
+    }
+
+    // 4. Phone Number Detector (Direct, Words & Multi-Part Split)
+    const convertedDigits = rawText
+      .toLowerCase()
+      .split(/[\s,._\-/\\|()+]+/)
+      .map(tok => (hsWordDigits[tok] !== undefined ? hsWordDigits[tok] : tok))
+      .join("");
+    const digitsOnly = convertedDigits.replace(/[^0-9]/g, "");
+
+    if (now - hsLastDigitTime < 60000 && hsDigitBuffer.length > 0 && digitsOnly.length > 0) {
+      const combined = hsDigitBuffer + digitsOnly;
+      if (combined.length >= 10 && /[6-9][0-9]{9}/.test(combined)) {
+        hsDigitBuffer = "";
+        showHandshakeBlockedNote("Phone numbers are not allowed in 1v1 Handshake.");
+        return false;
+      }
+    }
+
+    if (digitsOnly.length >= 10 || (digitsOnly.length >= 8 && /^[6-9]/.test(digitsOnly))) {
+      hsDigitBuffer = "";
+      showHandshakeBlockedNote("Phone numbers are not allowed in 1v1 Handshake.");
+      return false;
+    }
+
+    if (digitsOnly.length >= 3 && digitsOnly.length < 10) {
+      hsDigitBuffer = (now - hsLastDigitTime < 60000 ? hsDigitBuffer : "") + digitsOnly;
+      hsLastDigitTime = now;
+    } else if (digitsOnly.length === 0 && rawText.length > 10) {
+      hsDigitBuffer = "";
+    }
+
+    return true;
+  }
+
+  // Hook ONLY sendHandshakeMsg
+  const _origSendHs = window.sendHandshakeMsg;
+  window.sendHandshakeMsg = function(e) {
+    if (e) e.preventDefault();
+    const inp = document.getElementById("zx-hs-input");
+    if (!inp) return;
+    const txt = inp.value.trim();
+    if (!txt) return;
+
+    if (!isHandshakeMessageSafe(txt)) return;
+    if (typeof _origSendHs === "function") _origSendHs(e);
+  };
+})();
+</script>
+<!-- === 2D VECTOR SVG UPGRADE FOR ALL 5 CONTROL CENTER SUB-POPUPS === -->
+<style>
+  .zx-sub-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: transparent;
+    flex-shrink: 0;
+    transition: 0.18s ease;
+  }
+  .zx-sub-check.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+  .zx-clean-btn-svg {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+</style>
+
+<script>
+(function upgradeAllControlCenterSubPopupsTo2DSvg() {
+  const SVG_CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const SVG_CAM = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
+  const SVG_USER = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+  const SVG_SEND = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
+
+  // Helper to strip leading emojis/numbers cleanly
+  function stripEmojiPrefix(str) {
+    return String(str || "").replace(/^[\d.\s]+/, "").replace(/^[^\w\s]+\s*/g, "").trim();
+  }
+
+  // 1. UPGRADE SITE PALETTE POPUP (#site-theme-modal) TO 2D SVG
+  window.openSiteThemeModal = function() {
+    const currentId = localStorage.getItem("zonex_global_site_theme") || "default";
+    const listEl = document.getElementById("site-theme-list");
+    if (listEl && window.ZONEX_SITE_THEMES) {
+      listEl.innerHTML = window.ZONEX_SITE_THEMES.map((t, idx) => {
+        const isSel = t.id === currentId;
+        const cleanName = `${idx + 1}. ${stripEmojiPrefix(t.name)}`;
+        return `
+          <div onclick="selectGlobalSiteTheme('${t.id}')" style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:13px; border:1.5px solid ${isSel ? 'var(--primary)' : 'var(--border)'}; background:${isSel ? 'rgba(15,118,110,0.08)' : 'var(--surface-alt)'}; cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:11px;">
+              <span style="width:26px; height:26px; border-radius:8px; background:${t.preview}; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(0,0,0,0.22); display:inline-block; flex-shrink:0;"></span>
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--text-main);">${cleanName}</div>
+                <div style="font-size:10.5px; color:var(--text-sub);">${t.tag}</div>
+              </div>
+            </div>
+            <span class="zx-sub-check ${isSel ? 'active' : ''}">${SVG_CHECK}</span>
+          </div>
+        `;
+      }).join("");
+    }
+    document.getElementById("site-theme-modal")?.classList.add("active");
+  };
+
+  // 2. UPGRADE WALLPAPER STUDIO POPUP (#theme-studio-modal) TO 2D SVG
+  window.openThemeStudio = function() {
+    const grid = document.getElementById("theme-preset-grid");
+    const isDmOpen = document.getElementById("private-chat-modal")?.classList.contains("active");
+    const saved = isDmOpen ? "" : (localStorage.getItem("zonex_group_theme_id") || "default");
+
+    if (grid && Array.isArray(window.chatThemePresets)) {
+      grid.innerHTML = window.chatThemePresets.map(t => {
+        const darkTxt = t.id !== "default" && t.id !== "romantic_rose" && t.id !== "cherry_blossom";
+        const cleanTitle = stripEmojiPrefix(t.name);
+        return `
+          <div class="theme-preset-card ${saved === t.id ? 'active-theme' : ''}" onclick="selectChatTheme('${t.id}')" style="background:${t.bg || 'var(--surface-alt)'}; color:${darkTxt ? '#ffffff' : '#0f172a'}; border:1.5px solid ${saved === t.id ? 'var(--accent)' : 'var(--border)'};">
+            <div class="theme-swatch" style="background:${t.mine || '#0f766e'}; border-radius:8px;"></div>
+            <div style="min-width:0;">
+              <div style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:${darkTxt ? '0 1px 2px rgba(0,0,0,0.55)' : 'none'};">${cleanTitle}</div>
+              <div style="font-size:10px; opacity:0.88;">${t.tag}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const studioModal = document.getElementById("theme-studio-modal");
+    if (studioModal) {
+      const subLbl = studioModal.querySelector("div[style*='margin-bottom: 8px']");
+      if (subLbl) subLbl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${SVG_CAM} <span>Custom Wallpaper & Bubble Colors</span></span>`;
+      const photoBtn = studioModal.querySelector('button[onclick*="custom-bg-photo-input"]');
+      if (photoBtn) {
+        photoBtn.classList.add("zx-clean-btn-svg");
+        photoBtn.innerHTML = `${SVG_CAM} <span>Gallery Photo</span>`;
+      }
+      studioModal.classList.add("active");
+    }
+  };
+
+  // 3. UPGRADE FONTS & BUBBLES POPUP (#chat-control-modal) TO 2D SVG
+  const _origOpenCC = window.openChatControlModal;
+  window.openChatControlModal = function() {
+    if (typeof _origOpenCC === "function") _origOpenCC();
+    const savedDesign = localStorage.getItem("zonex_cc_design") || "default";
+    const grid = document.getElementById("cc-design-grid");
+    if (grid && window.ZONEX_CHAT_DESIGNS) {
+      grid.innerHTML = window.ZONEX_CHAT_DESIGNS.map((d, idx) => {
+        const isActive = d.id === savedDesign;
+        const cleanName = `${idx}. ${stripEmojiPrefix(d.name)}`;
+        return `
+          <div onclick="selectUserChatDesign('${d.id}')" style="padding:10px; border-radius:12px; border:1.5px solid ${isActive ? 'var(--primary)' : 'var(--border)'}; background:${isActive ? 'rgba(15,118,110,0.1)' : 'var(--surface-alt)'}; cursor:pointer; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div style="min-width:0;">
+              <div style="font-size:12px; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${cleanName}</div>
+              <div style="font-size:10px; color:var(--text-sub); margin-top:2px;">${d.tag}</div>
+            </div>
+            <span class="zx-sub-check ${isActive ? 'active' : ''}" style="width:18px;height:18px;">${SVG_CHECK}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const ccModal = document.getElementById("chat-control-modal");
+    if (ccModal) {
+      ccModal.querySelectorAll("div[style*='font-weight:800']").forEach(el => {
+        el.innerText = stripEmojiPrefix(el.innerText);
+      });
+      const sel = document.getElementById("cc-font-family-select");
+      if (sel) {
+        Array.from(sel.options).forEach(opt => { opt.text = stripEmojiPrefix(opt.text); });
+      }
+      const doneBtn = ccModal.querySelector('button[onclick*="chat-control-modal"]');
+      if (doneBtn && doneBtn.innerText.includes("Done")) {
+        doneBtn.classList.add("zx-clean-btn-svg");
+        doneBtn.innerHTML = `${SVG_CHECK} <span>Apply & Done</span>`;
+      }
+    }
+  };
+
+  // 4. UPGRADE EDIT BIO POPUP (#user-account-modal) TO 2D SVG
+  const accModal = document.getElementById("user-account-modal");
+  if (accModal) {
+    const h3 = accModal.querySelector("h3");
+    if (h3) h3.innerHTML = `<span class="zx-vec-title"><span class="zx-vec-badge">${SVG_USER}</span><span>My Account & Settings</span></span>`;
+    accModal.querySelectorAll("label").forEach(lbl => {
+      lbl.innerHTML = lbl.innerHTML.replace(/[🎭✍️📩🔔🌙]/g, "").trim();
+    });
+    const moodSel = document.getElementById("acc-mood-select");
+    if (moodSel) {
+      Array.from(moodSel.options).forEach(opt => { opt.text = stripEmojiPrefix(opt.text); });
+    }
+    const saveBtn = accModal.querySelector('button[onclick*="saveUserAccountSettings"]');
+    if (saveBtn) {
+      saveBtn.classList.add("zx-clean-btn-svg");
+      saveBtn.innerHTML = `${SVG_CHECK} <span>Save Settings</span>`;
+    }
+  }
+
+  // 5. UPGRADE LIVE POLL POPUP (#poll-creator-modal) TO 2D SVG
+  const pollModal = document.getElementById("poll-creator-modal");
+  if (pollModal) {
+    const pubBtn = pollModal.querySelector('button[onclick*="publishRoomPoll"]');
+    if (pubBtn) {
+      pubBtn.classList.add("zx-clean-btn-svg");
+      pubBtn.innerHTML = `<span>Post Live Poll</span> ${SVG_SEND}`;
+    }
+  }
+})();
+</script>
+<!-- === 1V1 ONLY FILTER + SQUAD VIDEO (YT/INSTA) SMART SS-SHIELD BYPASS === -->
+<script>
+(function initCleanMediaAndHandshakeRules() {
+  // 1. Add 1-Tap Block & Next Button inside 1v1 Handshake Header (Filter remains ONLY in 1v1 Handshake)
+  const hsBox = document.getElementById("zx-hs-box");
+  if (hsBox) {
+    new MutationObserver(() => {
+      const hdrRight = hsBox.querySelector(".header-right");
+      if (hdrRight && !document.getElementById("zx-hs-block-btn")) {
+        const blkBtn = document.createElement("button");
+        blkBtn.id = "zx-hs-block-btn";
+        blkBtn.type = "button";
+        blkBtn.className = "btn-sm";
+        blkBtn.title = "Block & Next Match";
+        blkBtn.style.cssText = "background:rgba(239,68,68,0.28); color:#ffffff; font-weight:800; display:inline-flex; align-items:center; gap:4px;";
+        blkBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Block</span>`;
+        blkBtn.onclick = async () => {
+          const nameEl = hsBox.querySelector(".header-left span");
+          const pName = nameEl ? nameEl.innerText : "this user";
+          if (!await royalConfirm(`Block ${pName} and find a new match?`)) return;
+          if (typeof nextHandshakeMatch === "function") nextHandshakeMatch();
+        };
+        hdrRight.insertBefore(blkBtn, hdrRight.firstChild);
+      }
+    }).observe(hsBox, { childList: true });
+  }
+
+  // 2. Smart Screenshot Shield Bypass for YouTube & Instagram Video Player
+  function isSquadVideoActive() {
+    const playerBox = document.getElementById("zx-wt-player-box");
+    const miniPill = document.getElementById("zx-wt-mini-pill");
+    return (playerBox && playerBox.classList.contains("active")) || (miniPill && miniPill.classList.contains("active"));
+  }
+
+  // Prevent blur when tapping/playing YT or Instagram iframe
+  function clearBlurIfMediaActive() {
+    if (isSquadVideoActive() || (document.activeElement && document.activeElement.tagName === "IFRAME")) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }
+
+  window.addEventListener("blur", () => setTimeout(clearBlurIfMediaActive, 20), true);
+  window.addEventListener("focus", clearBlurIfMediaActive, true);
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#zx-wt-player-box, #zx-wt-frame-wrap, iframe, .instagram-media")) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }, true);
+
+  // Watch body class so SS blur never blocks active YouTube / Instagram Reel playback
+  new MutationObserver(() => {
+    if (document.body.classList.contains("ss-privacy-blur") && isSquadVideoActive()) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  // 3. Clean YouTube & Instagram Link Auto-Card in Squad Chat (No Raw URL Clutter)
+  const trArea = document.getElementById("zx-tr-messages-area");
+  if (trArea) {
+    const attachSmartVideoCards = () => {
+      trArea.querySelectorAll(".msg-text").forEach(el => {
+        if (el.dataset.zxMediaReady) return;
+        const txt = el.innerText.trim();
+        const urlMatch = txt.match(/(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|instagram\.com)\/[^\s]+)/i);
+        if (!urlMatch) return;
+
+        const parsed = typeof window.parseUniversalSquadMedia === "function" ? window.parseUniversalSquadMedia(urlMatch[1]) : null;
+        if (!parsed) return;
+
+        el.dataset.zxMediaReady = "1";
+        const isYt = parsed.type === "youtube";
+        const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
+        const iconSvg = isYt
+          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`
+          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
+
+        el.innerHTML = `
+          <div onclick="event.stopPropagation()" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:13px;padding:9px 12px;min-width:215px;">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <div style="width:38px;height:38px;border-radius:10px;background:${isYt ? 'rgba(239,68,68,0.12)' : 'rgba(236,72,153,0.12)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${iconSvg}</div>
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:800;color:var(--text-main);">${isYt ? "YouTube Video" : "Instagram Reel"}</div>
+                <div style="font-size:10.5px;color:var(--text-sub);">Tap Play for Squad Watch</div>
+              </div>
+            </div>
+            <button type="button" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")' style="display:inline-flex;align-items:center;gap:5px;background:var(--primary);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span>Play</span>
+            </button>
+          </div>
+        `;
+      });
+    };
+
+    attachSmartVideoCards();
+    new MutationObserver(attachSmartVideoCards).observe(trArea, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 
 
   </body>
