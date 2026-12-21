@@ -11697,6 +11697,88 @@ window.previewTempRoomMembers = function(roomId) {
   };
 })();
 </script>
+<script>
+// === FIX: INSTAGRAM REEL LOAD ERROR IN PRIVATE SQUAD ROOM ===
+(function fixInstagramReelLoadError() {
+  let igScriptLoaded = false;
+
+  function loadInstagramEmbedScript(cb) {
+    if (window.instgrm && window.instgrm.Embeds) {
+      window.instgrm.Embeds.process();
+      if (cb) cb();
+      return;
+    }
+    if (!igScriptLoaded) {
+      igScriptLoaded = true;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = ["https:", "", "instagram.com", "embed.js"].join("/");
+      s.onload = () => {
+        if (window.instgrm && window.instgrm.Embeds) {
+          window.instgrm.Embeds.process();
+        }
+        if (cb) cb();
+      };
+      document.body.appendChild(s);
+    }
+  }
+
+  // Universal Parser Update (Clean Canonical Reel URL)
+  const _origParse = window.parseUniversalSquadMedia;
+  window.parseUniversalSquadMedia = function(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    const igMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
+    if (igMatch && igMatch[1]) {
+      const cleanCanonical = ["https:", "", "instagram.com", "reel", igMatch[1], ""].join("/");
+      return {
+        type: "instagram",
+        shortcode: igMatch[1],
+        label: "Instagram Reel",
+        embed: cleanCanonical + "embed/",
+        raw: cleanCanonical
+      };
+    }
+    return typeof _origParse === "function" ? _origParse(rawUrl) : null;
+  };
+
+  // Override launchSquadMediaBox for Reliable Instagram Rendering
+  const _origLaunch = window.launchSquadMediaBox;
+  window.launchSquadMediaBox = function(mediaObj, senderName) {
+    if (!mediaObj || mediaObj.type !== "instagram") {
+      return typeof _origLaunch === "function" ? _origLaunch(mediaObj, senderName) : null;
+    }
+
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    const title = document.getElementById("zx-wt-now-playing");
+    const miniTitle = document.getElementById("zx-wt-mini-title");
+    if (!box || !wrap) return;
+
+    document.body.classList.remove("ss-privacy-blur");
+    mini?.classList.remove("active");
+    box.classList.add("active");
+    wrap.classList.add("is-reel");
+    wrap.style.cssText = "width:320px; max-width:92vw; height:430px; max-height:60dvh; overflow-y:auto; background:#090d16; border-radius:12px; margin:0 auto; position:relative;";
+
+    if (title) title.innerText = `Instagram Reel • By ${senderName}`;
+    if (miniTitle) miniTitle.innerText = `Instagram Reel (${senderName}) • Expand`;
+
+    const cleanUrl = mediaObj.raw || (mediaObj.shortcode ? `https://instagram.com{mediaObj.shortcode}/` : "");
+    const safeUrl = cleanUrl.replace(/"/g, "&quot;");
+
+    // Official Instagram Blockquote Embed (Works even where direct iframe fails)
+    wrap.innerHTML = `
+      <div style="width:100%; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px;">
+        <blockquote class="instagram-media" data-instgrm-permalink="${safeUrl}" data-instgrm-version="14" style="background:#FFF; border:0; border-radius:10px; margin:0 auto; max-width:310px; width:100%;"></blockquote>
+        <a href="${safeUrl}" target="_blank" rel="noopener" style="margin-top:8px; background:var(--primary); color:#fff; font-size:11px; padding:5px 12px; border-radius:99px; text-decoration:none; font-weight:800;">Open in Instagram App ↗</a>
+      </div>
+    `;
+
+    loadInstagramEmbedScript();
+  };
+})();
+</script>
 
   </body>
 </html>
