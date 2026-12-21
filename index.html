@@ -11887,6 +11887,115 @@ window.previewTempRoomMembers = function(roomId) {
   };
 })();
 </script>
+<script>
+// === FINAL PERMANENT YOUTUBE (16:9) + INSTAGRAM REEL (NO BROKEN ICON) FIX ===
+(function finalSquadMediaFix() {
+  // 1. Clean CSS: YouTube Compact 16:9 & Instagram Reel Clean Fit
+  const style = document.createElement("style");
+  style.innerHTML = `
+    #zx-wt-frame-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      aspect-ratio: 16 / 9 !important;
+      height: auto !important;
+      max-height: 215px !important;
+      background: #000 !important;
+      border-radius: 12px !important;
+      overflow: hidden !important;
+      position: relative !important;
+      margin: 0 auto !important;
+    }
+    #zx-wt-frame-wrap.is-reel {
+      aspect-ratio: auto !important;
+      width: 265px !important;
+      max-width: 86vw !important;
+      height: 390px !important;
+      max-height: 54dvh !important;
+      background: #090d16 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+    }
+    #zx-wt-frame-wrap.is-reel iframe.instagram-media {
+      margin-top: -54px !important;
+      min-width: 100% !important;
+      width: 100% !important;
+      border: none !important;
+    }
+    @media (min-width: 768px) {
+      #zx-wt-frame-wrap { max-width: 520px !important; max-height: 295px !important; }
+      #zx-wt-frame-wrap.is-reel { width: 310px !important; height: 450px !important; max-height: 60dvh !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  // 2. Official Instagram embed.js Loader
+  function runIgEmbed() {
+    if (window.instgrm && window.instgrm.Embeds) {
+      window.instgrm.Embeds.process();
+      return;
+    }
+    if (!document.getElementById("zx-ig-embed-js")) {
+      const s = document.createElement("script");
+      s.id = "zx-ig-embed-js";
+      s.async = true;
+      s.src = ["https:", "", "instagram.com", "embed.js"].join("/");
+      s.onload = () => window.instgrm && window.instgrm.Embeds && window.instgrm.Embeds.process();
+      document.body.appendChild(s);
+    }
+  }
+
+  // 3. Clean URL Parser (With Proper /reel/ Slashes)
+  const _origParse = window.parseUniversalSquadMedia;
+  window.parseUniversalSquadMedia = function(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    const igMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
+    if (igMatch && igMatch[1]) {
+      const code = igMatch[1];
+      const cleanUrl = ["https:", "", "instagram.com", "reel", code, ""].join("/");
+      return { type: "instagram", shortcode: code, label: "Instagram Reel", embed: cleanUrl + "embed/", raw: cleanUrl };
+    }
+    return typeof _origParse === "function" ? _origParse(rawUrl) : null;
+  };
+
+  // 4. Unified Player Launcher
+  const _origLaunch = window.launchSquadMediaBox;
+  window.launchSquadMediaBox = function(mediaObj, senderName) {
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    if (wrap) wrap.removeAttribute("style");
+
+    if (!mediaObj || mediaObj.type !== "instagram") {
+      if (wrap) wrap.classList.remove("is-reel");
+      return typeof _origLaunch === "function" ? _origLaunch(mediaObj, senderName) : null;
+    }
+
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const title = document.getElementById("zx-wt-now-playing");
+    const miniTitle = document.getElementById("zx-wt-mini-title");
+    if (!box || !wrap) return;
+
+    document.body.classList.remove("ss-privacy-blur");
+    mini?.classList.remove("active");
+    box.classList.add("active");
+    wrap.classList.add("is-reel");
+
+    if (title) title.innerText = `Instagram Reel • By ${senderName}`;
+    if (miniTitle) miniTitle.innerText = `Instagram Reel (${senderName}) • Expand`;
+
+    const code = mediaObj.shortcode || (String(mediaObj.raw || "").match(/\/(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i) || [])[1] || "";
+    const permalink = code
+      ? ["https:", "", "instagram.com", "reel", code, ""].join("/")
+      : String(mediaObj.raw || "").split("?")[0];
+
+    wrap.innerHTML = `
+      <blockquote class="instagram-media" data-instgrm-permalink="${permalink.replace(/"/g, "&quot;")}" data-instgrm-version="14" style="background:#000; border:0; margin:0 auto; width:100%; max-width:100%;"></blockquote>
+      <a href="${permalink.replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="position:sticky;bottom:6px;float:right;margin-right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">App ↗</a>
+    `;
+
+    runIgEmbed();
+  };
+})();
+</script>
 
   </body>
 </html>
