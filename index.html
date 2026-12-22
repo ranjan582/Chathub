@@ -13662,6 +13662,1235 @@ window.previewTempRoomMembers = function(roomId) {
   };
 })();
 </script>
+<!-- === ZONEXCHAT GLOBAL AVATAR SYNC ENGINE (DM, INBOX, ROOMS & REALTIME) === -->
+<script>
+(function initGlobalAvatarSyncEngine() {
+  if (window._zxAvatarSyncLoaded) return;
+  window._zxAvatarSyncLoaded = true;
+
+  // 1. Local Avatar Cache (Remember every user's latest avatar even after they go offline)
+  const avatarCache = JSON.parse(localStorage.getItem("zx_user_avatar_cache") || "{}");
+
+  function saveUserAvatarToCache(userId, avatar) {
+    if (!userId || !avatar || avatar === "😎") return;
+    avatarCache[userId] = avatar;
+    localStorage.setItem("zx_user_avatar_cache", JSON.stringify(avatarCache));
+  }
+
+  window.getLatestUserAvatar = function (userId, fallbackAvatar) {
+    if (userId === currentUser.id && currentUser.avatar) return currentUser.avatar;
+    const liveU = (allOnlineUsers || []).find((u) => u.id === userId);
+    if (liveU && liveU.avatar) {
+      saveUserAvatarToCache(userId, liveU.avatar);
+      return liveU.avatar;
+    }
+    if (avatarCache[userId]) return avatarCache[userId];
+    return fallbackAvatar || "🦊";
+  };
+
+  // 2. Update Avatar Footprint Everywhere on Screen
+  window.applyUserAvatarEverywhere = function (userId, newAvatar) {
+    if (!userId || !newAvatar) return;
+    saveUserAvatarToCache(userId, newAvatar);
+
+    // A. Update DM Conversation & Inbox
+    if (dmConversations && dmConversations[userId]) {
+      dmConversations[userId].avatar = newAvatar;
+      dmConversations[userId].messages.forEach((m) => {
+        if (m.sender_id === userId) m.sender_avatar = newAvatar;
+      });
+      if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) {
+        renderDmInbox();
+      }
+    }
+
+    // B. Update Active DM Chat Header & Open Bubbles
+    if (activeDmPartner && activeDmPartner.id === userId) {
+      activeDmPartner.avatar = newAvatar;
+      const hdrAv = document.getElementById("dm-partner-avatar");
+      if (hdrAv) hdrAv.innerText = newAvatar;
+      document.querySelectorAll("#dm-messages-area .msg-row:not(.mine) .msg-avatar").forEach((el) => {
+        el.innerText = newAvatar;
+      });
+    }
+
+    // C. Update My Own Avatars Across UI (Header, Hub, My Bubbles)
+    if (userId === currentUser.id) {
+      const hAv = document.getElementById("header-avatar");
+      const hubAv = document.getElementById("hub-user-avatar");
+      const accAv = document.getElementById("acc-avatar-preview");
+      if (hAv) hAv.innerText = newAvatar;
+      if (hubAv) hubAv.innerText = newAvatar;
+      if (accAv) accAv.innerText = newAvatar;
+
+      document.querySelectorAll("#messages-area .msg-row.mine .msg-avatar, #dm-messages-area .msg-row.mine .msg-avatar, #zx-tr-messages-area .msg-row.mine .msg-avatar").forEach((el) => {
+        el.innerText = newAvatar;
+      });
+    }
+
+    // D. Update Room History & Active Users List
+    Object.values(roomUserHistory || {}).forEach((roomMap) => {
+      if (roomMap && roomMap[userId]) roomMap[userId].avatar = newAvatar;
+    });
+    if (document.getElementById("active-users-modal")?.classList.contains("active")) {
+      renderActiveUsersList();
+    }
+  };
+
+  // 3. Broadcast My Avatar Change to All Online Friends + Save in DB
+  window.broadcastMyAvatarUpdate = function (newAvatar) {
+    if (!currentUser || !currentUser.id || !newAvatar) return;
+    applyUserAvatarEverywhere(currentUser.id, newAvatar);
+
+    if (presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "user_avatar_changed",
+        payload: { userId: currentUser.id, avatar: newAvatar }
+      }).catch(() => {});
+    }
+
+    if (supabaseClient && currentUser.name) {
+      const normName = currentUser.name.trim().toLowerCase();
+      supabaseClient.from("registered_users").update({ avatar: newAvatar }).eq("username", normName).then();
+      if (currentRoom) {
+        supabaseClient.from("room_visits").update({ avatar: newAvatar }).eq("room", currentRoom).eq("user_id", currentUser.id).then();
+      }
+    }
+  };
+
+  // 4. Hook Profile Save & Login Entry so Avatar Syncs Everywhere Automatically
+  const _origSaveSettings = window.saveUserAccountSettings;
+  window.saveUserAccountSettings = function () {
+    if (typeof _origSaveSettings === "function") _origSaveSettings();
+    if (currentUser && currentUser.avatar) {
+      broadcastMyAvatarUpdate(currentUser.avatar);
+    }
+  };
+
+  const _origPreEnterAv = window.handlePreEnter;
+  window.handlePreEnter = function () {
+    const isExistingLogin = typeof currentAuthMode !== "undefined" && currentAuthMode === "login";
+    if (isExistingLogin) {
+      if (!currentUser.avatar) currentUser.avatar = "🦊";
+    } else if (!window.hasUserPickedAvatar || !currentUser.avatar) {
+      alert("Please tap the Avatar icon above and choose your avatar first!");
+      setTimeout(() => { if (typeof openAvatarPopup === "function") openAvatarPopup(); }, 300);
+      return;
+    }
+    if (typeof _origPreEnterAv === "function") _origPreEnterAv();
+  };
+
+  // Sync avatar right after entering lobby
+  const _origShowScreenAv = window.showScreen;
+  window.showScreen = function (id) {
+    if (typeof _origShowScreenAv === "function") _origShowScreenAv(id);
+    if (id === "lobby-screen" && currentUser && currentUser.avatar) {
+      setTimeout(() => broadcastMyAvatarUpdate(currentUser.avatar), 800);
+    }
+  };
+
+  // Ensure DM History uses cached latest avatar instead of generic fallback
+  const _origLoadDmHist = window.loadPastDmHistory;
+  window.loadPastDmHistory = async function () {
+    if (typeof _origLoadDmHist === "function") await _origLoadDmHist();
+    Object.values(dmConversations || {}).forEach((conv) => {
+      conv.avatar = getLatestUserAvatar(conv.id, conv.avatar);
+    });
+    updateDmBadges();
+  };
+
+  // 5. Listen for Other Users' Live Avatar Changes + Presence Sync
+  setInterval(() => {
+    if (Array.isArray(allOnlineUsers)) {
+      allOnlineUsers.forEach((u) => {
+        if (u && u.id && u.avatar && avatarCache[u.id] !== u.avatar) {
+          applyUserAvatarEverywhere(u.id, u.avatar);
+        }
+      });
+    }
+
+    if (presenceChannel && !presenceChannel._zxAvatarSyncBound) {
+      presenceChannel._zxAvatarSyncBound = true;
+      presenceChannel.on("broadcast", { event: "user_avatar_changed" }, ({ payload }) => {
+        if (!payload || !payload.userId || !payload.avatar) return;
+        applyUserAvatarEverywhere(payload.userId, payload.avatar);
+      });
+    }
+  }, 1500);
+})();
+</script>
+<!-- === ZONEXCHAT ZERO-FREEZE PHOTO ENGINE + ADAPTIVE SCREEN DESIGN UPGRADE === -->
+<style>
+  /* 1. ADAPTIVE MULTI-SCREEN LAYOUT (MOBILE + TABLET + LAPTOP/DESKTOP) */
+  :root {
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .chat-input-area {
+    padding-bottom: calc(8px + var(--safe-bottom)) !important;
+  }
+
+  /* Tablet & Laptop Balanced Theater Layout */
+  @media (min-width: 768px) {
+    .app-container {
+      background: var(--bg) !important;
+    }
+
+    /* Center Chat Messages & Input Bar into a Crisp 860px Column on Wide Screens */
+    #chat-screen .messages-area,
+    #zx-temp-chat-modal .messages-area,
+    #private-chat-modal .dm-chat-sheet.fullscreen .messages-area {
+      padding: 18px max(24px, calc((100vw - 860px) / 2)) !important;
+    }
+
+    #chat-screen .chat-input-area,
+    #chat-screen .reply-preview-bar,
+    #chat-screen .typing-bar,
+    #chat-screen .quick-emoji-tray,
+    #chat-screen .fun-tray,
+    #chat-screen .gif-tray,
+    #zx-temp-chat-modal .chat-input-area,
+    #zx-temp-chat-modal .reply-preview-bar,
+    #zx-temp-chat-modal .typing-bar,
+    #zx-temp-chat-modal .quick-emoji-tray,
+    #zx-temp-chat-modal .gif-tray,
+    #private-chat-modal .dm-chat-sheet.fullscreen .chat-input-area {
+      padding-left: max(24px, calc((100vw - 860px) / 2)) !important;
+      padding-right: max(24px, calc((100vw - 860px) / 2)) !important;
+    }
+
+    .floating-corner-rooms-btn {
+      right: max(24px, calc((100vw - 860px) / 2)) !important;
+    }
+
+    .msg-row {
+      max-width: 62% !important;
+    }
+  }
+
+  /* 2. UPLOAD PROGRESS BAR IN DM & SQUAD ROOM */
+  .zx-upload-progress-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .zx-upload-progress-bar.active {
+    display: flex;
+  }
+  .zx-prog-track {
+    flex: 1;
+    height: 5px;
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .zx-prog-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    transition: width 0.25s ease;
+  }
+</style>
+
+<script>
+(function initZeroFreezePhotoAndScreenUpgrade() {
+  if (window._zxZeroFreezeLoaded) return;
+  window._zxZeroFreezeLoaded = true;
+
+  // 1. Inject Sleek Upload Progress Bar in DM & Squad Room
+  const dmForm = document.getElementById("dm-input-form");
+  if (dmForm && !document.getElementById("zx-dm-upload-prog")) {
+    const pBar = document.createElement("div");
+    pBar.id = "zx-dm-upload-prog";
+    pBar.className = "zx-upload-progress-bar";
+    pBar.innerHTML = `<span id="zx-dm-prog-txt">Preparing photo...</span><div class="zx-prog-track"><div class="zx-prog-fill" id="zx-dm-prog-fill"></div></div>`;
+    dmForm.parentNode.insertBefore(pBar, dmForm);
+  }
+
+  const trForm = document.getElementById("zx-tr-input-form");
+  if (trForm && !document.getElementById("zx-tr-upload-prog")) {
+    const pBar = document.createElement("div");
+    pBar.id = "zx-tr-upload-prog";
+    pBar.className = "zx-upload-progress-bar";
+    pBar.innerHTML = `<span id="zx-tr-prog-txt">Preparing photo...</span><div class="zx-prog-track"><div class="zx-prog-fill" id="zx-tr-prog-fill"></div></div>`;
+    trForm.parentNode.insertBefore(pBar, trForm);
+  }
+
+  function setUploadProgress(isSquad, active, label, pct) {
+    const prefix = isSquad ? "zx-tr" : "zx-dm";
+    const bar = document.getElementById(prefix + "-upload-prog");
+    const txt = document.getElementById(prefix + "-prog-txt");
+    const fill = document.getElementById(prefix + "-prog-fill");
+    if (!bar) return;
+    if (!active) {
+      bar.classList.remove("active");
+      if (fill) fill.style.width = "0%";
+      return;
+    }
+    bar.classList.add("active");
+    if (txt && label) txt.innerText = label;
+    if (fill && typeof pct === "number") fill.style.width = pct + "%";
+  }
+
+  // 2. Non-Blocking GPU Thumbnail Generator (Zero Mobile UI Freeze!)
+  let currentThumbUrl = "";
+  window.showPhotoConfirmModal = function (fileOrBlob) {
+    if (!fileOrBlob) return;
+    pendingPhotoBlob = fileOrBlob;
+    if (currentThumbUrl) {
+      try { URL.revokeObjectURL(currentThumbUrl); } catch (e) {}
+      currentThumbUrl = "";
+    }
+
+    const sizeKB = Math.max(1, Math.round(fileOrBlob.size / 1024));
+    const badgeEl = document.getElementById("photo-size-badge");
+    if (badgeEl) badgeEl.innerText = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + " MB" : sizeKB + " KB";
+
+    const capInp = document.getElementById("confirm-photo-caption");
+    if (capInp) capInp.value = (document.getElementById("dm-message-input")?.value || document.getElementById("zx-tr-msg-input")?.value || "").trim();
+
+    const defaultPill = document.querySelector('.vl-pill[data-val="0"]');
+    if (defaultPill && typeof selectPhotoViewLimit === "function") selectPhotoViewLimit(defaultPill);
+
+    const modal = document.getElementById("photo-confirm-modal");
+    const imgEl = document.getElementById("confirm-preview-img");
+    if (imgEl) imgEl.removeAttribute("src");
+    if (modal) modal.classList.add("active");
+
+    // Yield 1 frame so modal opens instantaneously before decoding image
+    setTimeout(async () => {
+      try {
+        if ("createImageBitmap" in window) {
+          const bmp = await createImageBitmap(fileOrBlob, { resizeWidth: 480, resizeQuality: "medium" });
+          const c = document.createElement("canvas");
+          c.width = bmp.width;
+          c.height = bmp.height;
+          c.getContext("2d").drawImage(bmp, 0, 0);
+          bmp.close();
+          c.toBlob((thumbBlob) => {
+            if (thumbBlob && imgEl) {
+              currentThumbUrl = URL.createObjectURL(thumbBlob);
+              imgEl.src = currentThumbUrl;
+            }
+          }, "image/jpeg", 0.78);
+        } else {
+          currentThumbUrl = URL.createObjectURL(fileOrBlob);
+          if (imgEl) imgEl.src = currentThumbUrl;
+        }
+      } catch (err) {
+        currentThumbUrl = URL.createObjectURL(fileOrBlob);
+        if (imgEl) imgEl.src = currentThumbUrl;
+      }
+    }, 30);
+  };
+
+  // 3. Smart Non-Blocking Upload Optimizer (Keeps Original Aspect Ratio, Prevents 10MB Mobile Hang)
+  async function prepareFastUploadBlob(rawBlob) {
+    // Under 1.6MB -> Upload original file untouched
+    if (!rawBlob || rawBlob.size <= 1600 * 1024 || !("createImageBitmap" in window)) {
+      return rawBlob;
+    }
+    try {
+      const fullBmp = await createImageBitmap(rawBlob);
+      const maxSide = 1600; // Full HD crisp quality without 10MB mobile freeze
+      const scale = Math.min(1, maxSide / Math.max(fullBmp.width, fullBmp.height));
+      const w = Math.round(fullBmp.width * scale);
+      const h = Math.round(fullBmp.height * scale);
+
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(fullBmp, 0, 0, w, h);
+      fullBmp.close();
+
+      return await new Promise((resolve) => {
+        c.toBlob((optBlob) => resolve(optBlob || rawBlob), "image/jpeg", 0.88);
+      });
+    } catch (e) {
+      return rawBlob;
+    }
+  }
+
+  // Override Photo Send with Non-Blocking Progress & Zero-Hang Upload
+  window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption = "", viewLimit = 0) {
+    const isSquad = window.activeTempRoom && document.getElementById("zx-temp-chat-modal")?.classList.contains("active");
+    if (!isSquad && !activeDmPartner) return;
+    if (!supabaseClient) return;
+
+    ensureLiveConnection();
+    setUploadProgress(isSquad, true, "Optimizing HD photo...", 25);
+
+    try {
+      const finalBlob = await prepareFastUploadBlob(rawPhotoBlob);
+      setUploadProgress(isSquad, true, "Uploading photo...", 65);
+
+      const prefix = isSquad ? "tr" : "dm";
+      const fileName = `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.jpg`;
+      const { error: upErr } = await supabaseClient.storage.from("chat-images").upload(fileName, finalBlob, { contentType: "image/jpeg" });
+      if (upErr) {
+        setUploadProgress(isSquad, false);
+        return alert("Upload error: " + upErr.message);
+      }
+
+      setUploadProgress(isSquad, true, "Sending...", 95);
+      let imageUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fileName).data.publicUrl;
+      if (viewLimit > 0) imageUrl += `#vl=${viewLimit}`;
+
+      if (isSquad) {
+        const trInp = document.getElementById("zx-tr-msg-input");
+        const cap = customCaption || trInp?.value.trim() || "Photo";
+        if (trInp) trInp.value = "";
+        await supabaseClient.from("temp_room_messages").insert([{
+          room_id: window.activeTempRoom.id,
+          sender_id: currentUser.id,
+          sender_name: getFormattedSenderName(),
+          sender_avatar: currentUser.avatar,
+          content: cap,
+          image_url: imageUrl
+        }]);
+      } else {
+        const dmInp = document.getElementById("dm-message-input");
+        const cap = customCaption || dmInp?.value.trim() || "📷 Photo";
+        if (dmInp) dmInp.value = "";
+
+        const instantId = "dm_img_" + Date.now();
+        const msgObj = {
+          id: instantId,
+          sender_id: currentUser.id,
+          sender_name: getFormattedSenderName(),
+          sender_avatar: currentUser.avatar,
+          receiver_id: activeDmPartner.id,
+          receiver_name: activeDmPartner.name,
+          content: cap,
+          image_url: imageUrl,
+          created_at: new Date().toISOString()
+        };
+
+        if (!dmConversations[activeDmPartner.id]) {
+          dmConversations[activeDmPartner.id] = { id: activeDmPartner.id, name: activeDmPartner.name, avatar: activeDmPartner.avatar, unreadCount: 0, lastActivity: Date.now(), messages: [] };
+        }
+        dmConversations[activeDmPartner.id].lastActivity = Date.now();
+        dmConversations[activeDmPartner.id].messages.push(msgObj);
+        appendDmBubble(msgObj);
+
+        if (presenceChannel && presenceChannel.state === "joined") {
+          presenceChannel.send({ type: "broadcast", event: "instant_dm_msg", payload: { targetId: activeDmPartner.id, msg: msgObj } }).catch(() => {});
+        }
+
+        const { data } = await supabaseClient.from("private_messages").insert([{
+          sender_id: msgObj.sender_id,
+          sender_name: msgObj.sender_name,
+          sender_avatar: msgObj.sender_avatar,
+          receiver_id: msgObj.receiver_id,
+          receiver_name: msgObj.receiver_name,
+          content: msgObj.content,
+          image_url: msgObj.image_url
+        }]).select().single();
+
+        if (data) {
+          msgObj.id = data.id;
+          dmMessagesMap[data.id] = msgObj;
+          if (presenceChannel?.state === "joined") {
+            presenceChannel.send({
+              type: "broadcast",
+              event: "sync_dm_real_id",
+              payload: { targetId: activeDmPartner.id, imageUrl: msgObj.image_url, realId: data.id }
+            }).catch(() => {});
+          }
+        }
+      }
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      setTimeout(() => setUploadProgress(isSquad, false), 300);
+    }
+  };
+})();
+</script>
+<!-- === ZONEXCHAT 4.0: ALL-SCREEN ADAPTIVE 2D BENTO UI (MOBILE + TABLET + LAPTOP + DESKTOP) === -->
+<style>
+  /* 1. HIDE OLD CLUTTERED LOBBY GRID & FLOATING CHAT BUTTON */
+  #lobby-screen .lobby-top-grid,
+  #chat-screen .floating-corner-rooms-btn {
+    display: none !important;
+  }
+
+  /* 2. UNIVERSAL MOBILE-FIRST SCROLLABLE LOBBY SHELL */
+  #lobby-screen .zx-desktop-lobby-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #lobby-screen .zx-desktop-left-col,
+  #lobby-screen .zx-desktop-right-col {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  #lobby-screen .room-list {
+    overflow-y: visible !important;
+    flex: none !important;
+  }
+
+  /* 3. SLEEK 2D VECTOR NOTICE STRIP */
+  .zx-bento-notice-strip {
+    margin: 10px 12px 0 12px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+  .zx-bento-notice-strip:hover { border-color: #f59e0b; }
+  .zx-bento-notice-strip:active { transform: scale(0.99); }
+
+  .zx-notice-vec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 7px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  body.dark-mode .zx-notice-vec-pill { color: #fbbf24; }
+
+  /* 4. 2D VECTOR BENTO HERO CARDS (1V1 MATCH + PRIVATE SQUAD) */
+  .zx-bento-hero-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px 12px 4px 12px;
+  }
+
+  @media (max-width: 350px) {
+    .zx-bento-hero-grid { grid-template-columns: 1fr; }
+  }
+
+  .zx-bento-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 13px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .zx-bento-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 118, 110, 0.12);
+  }
+  .zx-bento-card:active { transform: scale(0.975); }
+
+  .zx-bento-card.match-card {
+    background: linear-gradient(145deg, var(--surface) 40%, rgba(15, 118, 110, 0.09) 100%);
+  }
+  .zx-bento-card.match-card:hover { border-color: var(--primary); }
+
+  .zx-bento-card.squad-card {
+    background: linear-gradient(145deg, var(--surface) 40%, rgba(124, 58, 237, 0.09) 100%);
+  }
+  .zx-bento-card.squad-card:hover { border-color: #7c3aed; }
+
+  .zx-bento-art {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .zx-bento-card.match-card .zx-bento-art {
+    background: rgba(15, 118, 110, 0.14);
+    color: var(--primary);
+    border: 1px solid rgba(15, 118, 110, 0.28);
+  }
+  body.dark-mode .zx-bento-card.match-card .zx-bento-art { color: #2dd4bf; }
+
+  .zx-bento-card.squad-card .zx-bento-art {
+    background: rgba(124, 58, 237, 0.14);
+    color: #7c3aed;
+    border: 1px solid rgba(124, 58, 237, 0.28);
+  }
+  body.dark-mode .zx-bento-card.squad-card .zx-bento-art { color: #a78bfa; }
+
+  .zx-bento-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zx-bento-sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 5. CLICKABLE HEADER ROOM SWITCHER PILL */
+  .zx-header-room-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    padding: 3px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+    max-width: 100%;
+    transition: background 0.18s ease;
+  }
+  .zx-header-room-pill:hover { background: rgba(255, 255, 255, 0.24); }
+
+  /* 6. TABLET & IPAD ADAPTIVE VIEW (768px - 1023px) */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    #lobby-screen .zx-desktop-lobby-shell {
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 8px 16px 24px 16px;
+    }
+    #lobby-screen .room-list {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px !important;
+    }
+  }
+
+  /* 7. LAPTOP & WIDE DESKTOP DUAL-PANE BENTO DASHBOARD (1024px+) */
+  @media (min-width: 1024px) {
+    #lobby-screen .zx-desktop-lobby-shell {
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 20px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 14px auto;
+      padding: 0 20px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #lobby-screen .zx-desktop-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-bottom: 16px;
+    }
+    #lobby-screen .zx-desktop-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-bottom: 16px;
+    }
+    #lobby-screen .zx-bento-notice-strip,
+    #lobby-screen .zx-bento-hero-grid,
+    #lobby-screen .zx-temp-hub-section,
+    #lobby-screen .room-cat-tabs,
+    #lobby-screen .room-list,
+    #lobby-screen #zonex-lobby-ad-slot {
+      margin: 0 !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    #lobby-screen .zx-bento-notice-strip { padding: 10px 14px !important; }
+    #lobby-screen .zx-temp-hub-section { padding: 14px !important; }
+    #lobby-screen .room-cat-tabs { padding: 6px !important; }
+    #lobby-screen .room-list {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 12px !important;
+    }
+  }
+</style>
+
+<script>
+(function initBento2DVectorLayout() {
+  if (window._zxBentoLayoutLoaded) return;
+  window._zxBentoLayoutLoaded = true;
+
+  const lobbyScreen = document.getElementById("lobby-screen");
+  const oldGrid = lobbyScreen?.querySelector(".lobby-top-grid");
+  const tempHub = document.getElementById("zx-temp-hub");
+  const catTabs = document.getElementById("room-cat-tabs");
+  const roomList = document.getElementById("room-list");
+  const adSlot = document.getElementById("zonex-lobby-ad-slot");
+
+  if (lobbyScreen && oldGrid && !document.getElementById("zx-bento-notice-strip")) {
+    // 1. Sleek 2D Notice Strip
+    const noticeStrip = document.createElement("div");
+    noticeStrip.id = "zx-bento-notice-strip";
+    noticeStrip.className = "zx-bento-notice-strip";
+    noticeStrip.onclick = () => openAdminNoticeModal();
+    noticeStrip.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+        <span class="zx-notice-vec-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <span>Notice</span>
+        </span>
+        <span id="zx-bento-notice-txt" style="font-size:12px;font-weight:700;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading updates...</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <span id="zx-bento-notice-dot" style="display:none;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-sub)" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    `;
+
+    // 2. 2D Vector Bento Hero Grid (1v1 Random Match + Create Squad Room)
+    const bentoHero = document.createElement("div");
+    bentoHero.id = "zx-bento-hero-grid";
+    bentoHero.className = "zx-bento-hero-grid";
+    bentoHero.innerHTML = `
+      <div class="zx-bento-card match-card" onclick="startRandomUserMatch()">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <div class="zx-bento-art">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>
+              <line x1="8.7" y1="10.7" x2="15.3" y2="7.3"/><line x1="8.7" y1="13.3" x2="15.3" y2="16.7"/>
+            </svg>
+          </div>
+          <span style="font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(16,185,129,0.15);color:#10b981;white-space:nowrap;">1-TAP LIVE</span>
+        </div>
+        <div style="min-width:0;">
+          <div class="zx-bento-title">1v1 Handshake</div>
+          <div class="zx-bento-sub">Instant random match</div>
+        </div>
+      </div>
+
+      <div class="zx-bento-card squad-card" onclick="openCreateTempRoomModal()">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <div class="zx-bento-art">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              <circle cx="12" cy="16" r="1.5"/>
+            </svg>
+          </div>
+          <span style="font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(124,58,237,0.15);color:#7c3aed;white-space:nowrap;">YT & REELS</span>
+        </div>
+        <div style="min-width:0;">
+          <div class="zx-bento-title">Squad Room</div>
+          <div class="zx-bento-sub">Watch together live</div>
+        </div>
+      </div>
+    `;
+
+    // Build Adaptive Shell (Mobile vertical flow -> Tablet -> Desktop Dual-Pane)
+    const shell = document.createElement("div");
+    shell.className = "zx-desktop-lobby-shell";
+    const leftCol = document.createElement("div");
+    leftCol.className = "zx-desktop-left-col";
+    const rightCol = document.createElement("div");
+    rightCol.className = "zx-desktop-right-col";
+
+    leftCol.appendChild(noticeStrip);
+    leftCol.appendChild(bentoHero);
+    if (tempHub) leftCol.appendChild(tempHub);
+
+    if (catTabs) rightCol.appendChild(catTabs);
+    if (roomList) rightCol.appendChild(roomList);
+    if (adSlot) rightCol.appendChild(adSlot);
+
+    shell.appendChild(leftCol);
+    shell.appendChild(rightCol);
+    lobbyScreen.appendChild(shell);
+
+    // Sync Admin Notice Live
+    const oldPreview = document.getElementById("lobby-notice-preview");
+    const oldBadge = document.getElementById("notice-unread-badge");
+    const syncNoticePill = () => {
+      const nTxt = document.getElementById("zx-bento-notice-txt");
+      const nDot = document.getElementById("zx-bento-notice-dot");
+      if (nTxt && oldPreview) nTxt.innerText = oldPreview.innerText;
+      if (nDot && oldBadge) nDot.style.display = oldBadge.style.display !== "none" ? "inline-block" : "none";
+    };
+    syncNoticePill();
+    if (oldPreview) new MutationObserver(syncNoticePill).observe(oldPreview, { childList: true, characterData: true, subtree: true });
+    if (oldBadge) new MutationObserver(syncNoticePill).observe(oldBadge, { attributes: true });
+  }
+
+  // 3. Clickable Header Room Switcher Pill (Replaces Floating Rooms Button)
+  const roomTitleEl = document.getElementById("current-room-title");
+  if (roomTitleEl && !roomTitleEl.parentElement.classList.contains("zx-header-room-pill")) {
+    const pill = document.createElement("div");
+    pill.className = "zx-header-room-pill";
+    pill.title = "Tap to Switch Room";
+    pill.onclick = () => openQuickRoomSwitcher();
+    roomTitleEl.parentNode.insertBefore(pill, roomTitleEl);
+    pill.appendChild(roomTitleEl);
+
+    const chevron = document.createElement("span");
+    chevron.style.cssText = "display:inline-flex;align-items:center;opacity:0.85;flex-shrink:0;";
+    chevron.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="6 9 12 15 18 9"/></svg>`;
+    pill.appendChild(chevron);
+  }
+
+  // 4. Add "Contact Admin" 2D Tile inside Control Center Quick Actions
+  const shareBtnInHub = document.querySelector('#all-in-one-hub-modal button[onclick*="shareSite"]');
+  if (shareBtnInHub && !document.getElementById("zx-hub-contact-admin-btn")) {
+    const cBtn = document.createElement("button");
+    cBtn.id = "zx-hub-contact-admin-btn";
+    cBtn.type = "button";
+    cBtn.className = "zx-combo-pill";
+    cBtn.style.gridColumn = "span 2";
+    cBtn.innerHTML = `
+      <span style="display:inline-flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Contact Admin / Feedback</span>
+      </span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+    `;
+    cBtn.onclick = () => {
+      closeModal("all-in-one-hub-modal");
+      setTimeout(() => openContactAdminModal(), 240);
+    };
+    shareBtnInHub.parentNode.appendChild(cBtn);
+  }
+})();
+</script>
+<!-- === ZONEXCHAT 5.0: NEXT-GEN DUAL-CAPSULE GLASS HEADER (ALL-SCREEN RESPONSIVE) === -->
+<style>
+  /* 1. MODERN TRANSLUCENT HEADER SHELL */
+  #home-screen .header,
+  #lobby-screen .header,
+  #chat-screen .header {
+    background: linear-gradient(135deg, var(--primary) 0%, rgba(15, 23, 42, 0.92) 165%) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16) !important;
+    padding: 8px 12px !important;
+    min-height: 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 45 !important;
+  }
+
+  .zx-hdr-inner {
+    width: 100%;
+    max-width: 1180px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  /* 2. LEFT CAPSULE (BRAND / USER PROFILE / ROOM SWITCHER) */
+  .zx-hdr-left-cap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  #lobby-screen .zx-user-capsule {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 99px;
+    padding: 3px 11px 3px 4px;
+    min-width: 0;
+    max-width: 100%;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease;
+  }
+  #lobby-screen .zx-user-capsule:hover { background: rgba(255, 255, 255, 0.2); }
+  #lobby-screen .zx-user-capsule:active { transform: scale(0.97); }
+
+  #lobby-screen #header-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50% !important;
+    background: rgba(15, 23, 42, 0.35) !important;
+    border: 2px solid #fbbf24 !important;
+    font-size: 18px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .zx-user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+  }
+
+  #lobby-screen #header-username {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+  }
+
+  .zx-live-sub-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.88);
+    margin-top: 2px;
+  }
+
+  /* 3. CHAT HEADER BACK CIRCLE & ROOM PILL */
+  .zx-hdr-circle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.18s ease, transform 0.15s ease;
+  }
+  .zx-hdr-circle-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .zx-hdr-circle-btn:active { transform: scale(0.92); }
+
+  #chat-screen .zx-header-room-pill {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+    border-radius: 99px !important;
+    padding: 4px 11px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* 4. RIGHT UNIFIED ACTION DOCK (ALL ICONS IN ONE SLEEK GLASS PILL) */
+  .zx-hdr-dock {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 99px;
+    padding: 3px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .zx-dock-btn {
+    height: 30px;
+    min-width: 30px;
+    padding: 0 8px;
+    border-radius: 99px;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.18s ease, transform 0.14s ease;
+  }
+  .zx-dock-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .zx-dock-btn:active { transform: scale(0.92); }
+
+  .zx-dock-btn.accent-pill {
+    background: var(--accent);
+    color: #ffffff;
+    padding: 0 11px;
+  }
+  .zx-dock-btn.danger-pill {
+    color: #fca5a5;
+  }
+  .zx-dock-btn.danger-pill:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #ffffff;
+  }
+
+  .zx-dock-sep {
+    width: 1px;
+    height: 15px;
+    background: rgba(255, 255, 255, 0.18);
+    flex-shrink: 0;
+  }
+
+  .zx-dock-btn .badge-count {
+    top: -3px !important;
+    right: -2px !important;
+    min-width: 15px !important;
+    height: 15px !important;
+    padding: 0 4px !important;
+    font-size: 9.5px !important;
+    line-height: 15px !important;
+  }
+
+  @media (max-width: 380px) {
+    .zx-hide-xs { display: none !important; }
+    .zx-dock-btn { padding: 0 7px; }
+  }
+</style>
+
+<script>
+(function initNextGenCapsuleHeaders() {
+  if (window._zxCapsuleHeadersLoaded) return;
+  window._zxCapsuleHeadersLoaded = true;
+
+  const SVG = {
+    logo: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+    moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+    shuffle: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+    inbox: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+    users: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    gear: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    logout: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    back: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+    chevDown: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="6 9 12 15 18 9"/></svg>`
+  };
+
+  const isDarkNow = () => document.body.classList.contains("dark-mode");
+
+  // 1. HOME SCREEN HEADER (Brand Capsule + Right Glass Dock)
+  const homeHdr = document.querySelector("#home-screen .header");
+  if (homeHdr) {
+    homeHdr.innerHTML = `
+      <div class="zx-hdr-inner">
+        <div class="zx-hdr-left-cap">
+          <div style="width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            ${SVG.logo}
+          </div>
+          <div style="font-weight:900;font-size:16px;letter-spacing:-0.3px;">ZonexChat</div>
+        </div>
+        <div class="zx-hdr-dock">
+          <button type="button" class="zx-dock-btn" onclick="toggleDarkMode()" title="Theme">${isDarkNow() ? SVG.sun : SVG.moon}</button>
+          <button type="button" class="zx-dock-btn accent-pill" onclick="showScreen('login-screen')">
+            <span>Enter Chat</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // 2. LOBBY SCREEN HEADER (Interactive User Capsule + Unified Action Dock)
+  const lobbyHdr = document.querySelector("#lobby-screen .header");
+  if (lobbyHdr) {
+    const curAv = (typeof currentUser !== "undefined" && currentUser.avatar) ? currentUser.avatar : "🦊";
+    const curNm = (typeof currentUser !== "undefined" && currentUser.name) ? escapeHtml(currentUser.name) : "User";
+    lobbyHdr.innerHTML = `
+      <div class="zx-hdr-inner">
+        <div class="zx-hdr-left-cap">
+          <div class="zx-user-capsule" onclick="openAllInOneSettingsHub()" title="Tap for Control Center & Bio">
+            <span class="user-badge" id="header-avatar">${curAv}</span>
+            <div class="zx-user-meta">
+              <div id="header-username">${curNm}</div>
+              <div class="zx-live-sub-row">
+                <span class="zx-pulse-ring" style="width:6px;height:6px;"></span>
+                <span id="total-online-text">Online</span>
+                <span id="lobby-conn-pill" style="display:none;"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="zx-hdr-dock">
+          <button type="button" class="zx-dock-btn" onclick="startRandomUserMatch()" title="1v1 Random Match">${SVG.shuffle}</button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn" onclick="openDmInbox()" title="Direct Messages">
+            ${SVG.inbox}
+            <span class="badge-count" id="lobby-dm-badge" style="display:none;">0</span>
+          </button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn" onclick="toggleDarkMode()" title="Theme">${isDarkNow() ? SVG.sun : SVG.moon}</button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn" onclick="openAllInOneSettingsHub()" title="Control Center">${SVG.gear}</button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn danger-pill" onclick="logout()" title="Logout">
+            ${SVG.logout}
+            <span class="zx-hide-xs">Exit</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // 3. CHAT ROOM HEADER (Circle Back + Room Switcher Capsule + Unified Dock)
+  const chatHdr = document.querySelector("#chat-screen .header");
+  if (chatHdr) {
+    chatHdr.innerHTML = `
+      <div class="zx-hdr-inner">
+        <div class="zx-hdr-left-cap">
+          <button type="button" class="zx-hdr-circle-btn" onclick="backToLobby()" title="Back to Lobby">${SVG.back}</button>
+          <div style="min-width:0;flex:1;">
+            <div class="zx-header-room-pill" onclick="openQuickRoomSwitcher()" title="Tap to Switch Room">
+              <span id="current-room-title" style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Room Name</span>
+              <span style="display:inline-flex;align-items:center;opacity:0.85;flex-shrink:0;">${SVG.chevDown}</span>
+            </div>
+            <div style="font-size:10px;opacity:0.85;padding-left:6px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="room-online-subtitle">
+              Tap bubble to react • Tap avatar to @tag
+            </div>
+          </div>
+          <span id="chat-conn-pill" style="display:none;"></span>
+        </div>
+
+        <div class="zx-hdr-dock">
+          <button type="button" class="zx-dock-btn" onclick="openDmInbox()" title="Direct Messages">
+            ${SVG.inbox}
+            <span class="badge-count" id="chat-dm-badge" style="display:none;">0</span>
+          </button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn" onclick="openActiveUsersModal()" title="Active Members">
+            ${SVG.users}
+            <span id="room-online-count" style="font-size:11px;font-weight:800;">0</span>
+          </button>
+          <span class="zx-dock-sep"></span>
+          <button type="button" class="zx-dock-btn" onclick="openAllInOneSettingsHub()" title="Control Center">${SVG.gear}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Keep Theme Icon Synced Inside New Docks
+  const _origApplyThemeDock = window.applyTheme;
+  window.applyTheme = function (isDark) {
+    if (typeof _origApplyThemeDock === "function") _origApplyThemeDock(isDark);
+    document.querySelectorAll('.zx-dock-btn[title="Theme"]').forEach((btn) => {
+      btn.innerHTML = isDark ? SVG.sun : SVG.moon;
+    });
+  };
+})();
+</script>
+<!-- === ZONEXCHAT FINAL FINISHING TOUCH: SMOOTH SCREEN TRANSITIONS + DM SEARCH === -->
+<style>
+  /* 1. Native App-Like Smooth Screen Switch Animation */
+  @keyframes zxScreenFadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .screen.active {
+    animation: zxScreenFadeSlide 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* 2. DM Search Bar */
+  .zx-dm-search-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .zx-dm-search-bar.active { display: flex; }
+</style>
+
+<script>
+(function initFinalFinishingPack() {
+  if (window._zxFinishingLoaded) return;
+  window._zxFinishingLoaded = true;
+
+  // Add Search Bar inside Private DM Sheet
+  const dmSheet = document.getElementById("dm-chat-sheet-box");
+  const dmArea = document.getElementById("dm-messages-area");
+  if (dmSheet && dmArea && !document.getElementById("zx-dm-search-bar")) {
+    const sBar = document.createElement("div");
+    sBar.id = "zx-dm-search-bar";
+    sBar.className = "zx-dm-search-bar";
+    sBar.innerHTML = `
+      <input type="text" id="zx-dm-search-inp" placeholder="Search in this chat..." oninput="filterDmMessagesLive(this.value)" style="flex:1;padding:6px 12px;border-radius:99px;border:1.5px solid var(--primary);background:var(--surface-alt);color:var(--text-main);font-size:12.5px;outline:none;" />
+      <button type="button" onclick="closeDmSearchBar()" style="background:#ef4444;color:#fff;border:none;border-radius:50%;width:24px;height:24px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>
+    `;
+    dmSheet.insertBefore(sBar, dmArea);
+  }
+
+  window.openDmSearchBar = function () {
+    const bar = document.getElementById("zx-dm-search-bar");
+    const inp = document.getElementById("zx-dm-search-inp");
+    if (bar) bar.classList.add("active");
+    if (inp) { inp.value = ""; inp.focus(); }
+  };
+
+  window.closeDmSearchBar = function () {
+    const bar = document.getElementById("zx-dm-search-bar");
+    const inp = document.getElementById("zx-dm-search-inp");
+    if (inp) inp.value = "";
+    if (bar) bar.classList.remove("active");
+    filterDmMessagesLive("");
+  };
+
+  window.filterDmMessagesLive = function (q) {
+    const query = (q || "").toLowerCase().trim();
+    document.querySelectorAll("#dm-messages-area .msg-row").forEach((row) => {
+      row.style.display = (!query || row.innerText.toLowerCase().includes(query)) ? "flex" : "none";
+    });
+  };
+
+  // Add "Search Chat" option to DM ⋮ menu
+  const dmMenu = document.getElementById("dm-more-dropdown");
+  if (dmMenu && !document.getElementById("zx-dm-search-menu-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "zx-dm-search-menu-btn";
+    btn.type = "button";
+    btn.style.cssText = "background:none;border:none;color:#f8fafc;text-align:left;padding:8px 10px;font-size:12.5px;font-weight:700;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;";
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search Chat</span>`;
+    btn.onclick = (e) => {
+      toggleDmMoreMenu(e);
+      openDmSearchBar();
+    };
+    dmMenu.insertBefore(btn, dmMenu.firstChild);
+  }
+})();
+</script>
 
 
   </body>
