@@ -14891,6 +14891,42 @@ window.previewTempRoomMembers = function(roomId) {
   }
 })();
 </script>
+<!-- === ADMIN NOTICE MODAL FOOTER: CONTACT ADMIN BUTTON === -->
+<script>
+(function addContactAdminToNoticeFooter() {
+  const noticeCard = document.querySelector("#admin-notice-modal .warning-card");
+  const gotItBtn = noticeCard?.querySelector(".royal-notice-btn");
+  if (!noticeCard || !gotItBtn || document.getElementById("zx-notice-contact-footer")) return;
+
+  const footerRow = document.createElement("div");
+  footerRow.id = "zx-notice-contact-footer";
+  footerRow.style.cssText = "display:flex; gap:10px; flex-shrink:0; margin-top:4px;";
+
+  // Contact Admin Button (2D Vector SVG)
+  const contactBtn = document.createElement("button");
+  contactBtn.type = "button";
+  contactBtn.className = "btn-primary";
+  contactBtn.style.cssText = "flex:1; margin-top:0; background:var(--surface-alt); color:var(--text-main); border:1.5px solid var(--border); display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:14px;";
+  contactBtn.innerHTML = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+    <span>Contact Admin</span>
+  `;
+  contactBtn.onclick = function () {
+    closeModal("admin-notice-modal");
+    setTimeout(() => openContactAdminModal(), 240);
+  };
+
+  // Style Got It Button Side-by-Side
+  gotItBtn.style.flex = "1";
+  gotItBtn.style.marginTop = "0";
+
+  gotItBtn.parentNode.insertBefore(footerRow, gotItBtn);
+  footerRow.appendChild(contactBtn);
+  footerRow.appendChild(gotItBtn);
+})();
+</script>
 
 
   </body>
