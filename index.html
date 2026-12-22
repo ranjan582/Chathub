@@ -17214,171 +17214,219 @@ window.previewTempRoomMembers = function(roomId) {
   }
 })();
 </script>
-<!-- === ZONEXCHAT ADVANCE MODSHIP ENGINE (100% 2D VECTOR SVG + SMOOTH ANIMATIONS) === -->
+<!-- === ZONEXCHAT MASTER PRO SCRIPT (2D SVG MODSHIP + STRICT @TAG + PERMANENT DNA) === -->
 <style>
   @keyframes zxModSpringIn {
-    0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.92); }
+    0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.93); }
     100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
-  @keyframes zxModFadeBg {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  @keyframes zxShieldPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
-  }
-
+  @keyframes zxModFadeBg { from { opacity: 0; } to { opacity: 1; } }
   .zx-mod-badge-svg {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: middle;
-    margin-left: 5px;
-    filter: drop-shadow(0 2px 5px rgba(14, 165, 233, 0.35));
+    display: inline-flex; align-items: center; vertical-align: middle; margin-left: 5px;
+    filter: drop-shadow(0 2px 4px rgba(14, 165, 233, 0.35));
   }
-
   .zx-mod-popup-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(9, 13, 22, 0.84);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    z-index: 999995;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
+    display: none; position: fixed; inset: 0; background: rgba(9, 13, 22, 0.85);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    z-index: 999995; justify-content: center; align-items: center; padding: 16px;
   }
-  .zx-mod-popup-overlay.active {
-    display: flex;
-    animation: zxModFadeBg 0.24s ease-out forwards;
-  }
-
+  .zx-mod-popup-overlay.active { display: flex; animation: zxModFadeBg 0.22s ease-out forwards; }
   .zx-mod-popup-card {
-    width: 100%;
-    max-width: 375px;
-    background: var(--surface, #1e293b);
-    color: var(--text-main, #f8fafc);
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
-    border-radius: 24px;
-    padding: 22px 18px 14px 18px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    text-align: center;
-    animation: zxModSpringIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    will-change: transform, opacity;
+    width: 100%; max-width: 375px; background: var(--surface, #1e293b); color: var(--text-main, #f8fafc);
+    border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 24px; padding: 22px 18px 14px 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); text-align: center;
+    animation: zxModSpringIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-
   .zx-2d-hero-art {
-    width: 68px;
-    height: 68px;
-    margin: 0 auto 10px auto;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: zxShieldPulse 2.4s infinite ease-in-out;
+    width: 66px; height: 66px; margin: 0 auto 10px auto; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
   }
-
   .zx-mod-timer-box {
-    font-size: 28px;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    color: #38bdf8;
-    background: rgba(14, 165, 233, 0.12);
-    border: 1.5px solid rgba(56, 189, 248, 0.38);
-    border-radius: 14px;
-    padding: 7px 18px;
-    margin: 10px auto 4px auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    font-size: 27px; font-weight: 900; font-variant-numeric: tabular-nums; color: #38bdf8;
+    background: rgba(14, 165, 233, 0.12); border: 1.5px solid rgba(56, 189, 248, 0.38);
+    border-radius: 14px; padding: 7px 18px; margin: 10px auto 4px auto;
+    display: inline-flex; align-items: center; gap: 8px;
   }
-
   .zx-mod-complain-footer {
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--border, #334155);
-    text-align: left;
+    margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--border, #334155); text-align: left;
   }
-
-  .zx-mod-act-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-    margin: 12px 0;
-  }
-
+  .zx-mod-act-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 12px 0; }
   .zx-mod-act-btn {
-    padding: 12px 8px;
-    border-radius: 14px;
-    border: 1.5px solid var(--border, #334155);
-    background: var(--surface-alt, #0f172a);
-    color: var(--text-main, #f8fafc);
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
+    padding: 12px 8px; border-radius: 14px; border: 1.5px solid var(--border, #334155);
+    background: var(--surface-alt, #0f172a); color: var(--text-main, #f8fafc);
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    transition: transform 0.16s ease, border-color 0.2s ease;
   }
-  .zx-mod-act-btn:hover {
-    border-color: #38bdf8;
-    transform: translateY(-2px);
-  }
-  .zx-mod-act-btn:active {
-    transform: scale(0.95);
-  }
-  .zx-act-ico-tile {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
+  .zx-mod-act-btn:hover { border-color: #38bdf8; transform: translateY(-2px); }
+  .zx-mod-act-btn:active { transform: scale(0.95); }
+  .zx-act-ico-tile { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
   .zx-sys-mod-line {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #38bdf8;
-    background: rgba(14, 165, 233, 0.1);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 99px;
-    padding: 4px 12px;
-    margin: 4px auto;
-    width: fit-content;
-    max-width: 92%;
-    animation: zxModSpringIn 0.28s ease-out;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #38bdf8;
+    background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 99px; padding: 4px 12px; margin: 4px auto; width: fit-content; max-width: 92%;
   }
 </style>
 
 <script>
-(function initZonexAdvanceModSystem2D() {
-  if (window._zxModEngineLoaded) return;
-  window._zxModEngineLoaded = true;
+(function initZonexSingleMaster() {
+  if (window._zxSingleMasterLoaded) return;
+  window._zxSingleMasterLoaded = true;
 
-  // 2D Vector SVG Artwork Library (Zero Emojis)
-  const SVG_2D = {
-    shieldSmall: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-    warnHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    muteHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
-    kickHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
-    trashVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
-    warnVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    muteVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
-    kickVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
-    flagVec: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
-    clockVec: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-    checkVec: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+  const SVG = {
+    shield: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+    warnHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    muteHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+    kickHero: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    trashVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+    warnVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    muteVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+    kickVec: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    flagVec: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+    clockVec: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    checkVec: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>`
   };
 
-  // 1. 2D SVG Shield Badge Generator (Rank likha hua inside 2D SVG)
+  // =========================================================================
+  // 1. PERMANENT CROSS-BROWSER & INCOGNITO DEVICE DNA (FOR ACCURATE ALTS)
+  // =========================================================================
+  window.getHardwareDeviceId = async function() {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 200; canvas.height = 40;
+      const ctx = canvas.getContext("2d");
+      ctx.textBaseline = "top";
+      ctx.font = "14px Arial";
+      ctx.fillStyle = "#f60";
+      ctx.fillRect(10, 5, 60, 20);
+      ctx.fillStyle = "#069";
+      ctx.fillText("ZonexHW_DNA_v2", 14, 10);
+      const canvasData = canvas.toDataURL();
+
+      const sw = Math.min(screen.width, screen.height);
+      const sh = Math.max(screen.width, screen.height);
+      const cores = navigator.hardwareConcurrency || 0;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const plat = navigator.platform || "";
+
+      const rawStr = `v2|${sw}x${sh}|c:${cores}|tz:${tz}|p:${plat}|cv:${canvasData.slice(-80)}`;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawStr));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      cachedHardwareId = "hw_" + hex.substring(0, 20);
+    } catch (e) {
+      cachedHardwareId = "hw_" + Math.min(screen.width, screen.height) + "x" + Math.max(screen.width, screen.height) + "_" + (navigator.hardwareConcurrency || 0);
+    }
+    return cachedHardwareId;
+  };
+
+  // =========================================================================
+  // 2. STRICT DROPDOWN-ONLY @TAG SYSTEM (BLOCKS TYPED @ABCE...)
+  // =========================================================================
+  window.approvedRoomTags = new Set();
+
+  window.checkMentionAutocomplete = function() {
+    const inp = document.getElementById("message-input");
+    const popup = document.getElementById("room-mention-popup");
+    if (!inp || !popup || !currentRoom) return;
+
+    const val = inp.value;
+    const atIndex = val.lastIndexOf("@");
+    if (atIndex === -1 || (atIndex > 0 && val[atIndex - 1] !== " ")) {
+      popup.style.display = "none";
+      return;
+    }
+
+    const query = val.slice(atIndex + 1);
+    if (query.includes(" ")) { popup.style.display = "none"; return; }
+
+    let liveInRoom = (window.allOnlineUsers || []).filter(u =>
+      u && u.room === currentRoom && u.id !== currentUser.id && u.name &&
+      u.name.toLowerCase().includes(query.toLowerCase())
+    );
+
+    if (liveInRoom.length === 0) {
+      popup.innerHTML = `<div style="font-size:11px; color:#ef4444; font-weight:700; padding:7px 9px; text-align:center;">No other live user in room</div>`;
+      popup.style.display = "flex";
+      return;
+    }
+
+    popup.innerHTML = liveInRoom.map(u => {
+      const cleanN = u.name.trim();
+      const safeAttr = escapeHtml(cleanN).replace(/'/g, "&#39;");
+      return `<div class="mention-popup-item" onclick="selectMentionUser('${safeAttr}')">
+        <span>${u.avatar || "🦊"}</span>
+        <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(cleanN)}</span>
+        <span style="font-size:9px; color:#10b981; font-weight:800;">SELECT</span>
+      </div>`;
+    }).join("");
+    popup.style.display = "flex";
+  };
+
+  window.selectMentionUser = function(userName) {
+    const inp = document.getElementById("message-input");
+    const popup = document.getElementById("room-mention-popup");
+    if (!inp || !userName) return;
+
+    const cleanN = String(userName).trim();
+    window.approvedRoomTags.add(cleanN.toLowerCase());
+
+    const val = inp.value;
+    const atIndex = val.lastIndexOf("@");
+    if (atIndex !== -1) inp.value = val.slice(0, atIndex) + `@${cleanN} `;
+    if (popup) popup.style.display = "none";
+    inp.focus();
+  };
+
+  const _origMentionAvatar = window.mentionUserInRoom;
+  window.mentionUserInRoom = function(rawUsername) {
+    const clean = String(rawUsername || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
+    if (clean) window.approvedRoomTags.add(clean.toLowerCase());
+    if (typeof _origMentionAvatar === "function") _origMentionAvatar(rawUsername);
+  };
+
+  const _baseLeakCheck = window.checkContactAndExternalLeak;
+  window.checkContactAndExternalLeak = function(rawText, allowSquadMedia) {
+    if (!rawText) return true;
+    let textToVerify = String(rawText);
+
+    const approvedList = Array.from(window.approvedRoomTags).sort((a, b) => b.length - a.length);
+    approvedList.forEach(approvedName => {
+      const tagStr = "@" + approvedName;
+      const rx = new RegExp(tagStr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      if (rx.test(textToVerify)) {
+        textToVerify = textToVerify.replace(rx, "friend");
+      }
+    });
+
+    if (textToVerify.includes("@")) {
+      alert("Select a live user from the @mention list to tag. Typing custom @handles is blocked!");
+      return false;
+    }
+    return typeof _baseLeakCheck === "function" ? _baseLeakCheck(textToVerify, allowSquadMedia) : true;
+  };
+
+  const roomForm = document.getElementById("message-input")?.form;
+  if (roomForm) {
+    roomForm.addEventListener("submit", () => {
+      setTimeout(() => window.approvedRoomTags.clear(), 100);
+    });
+  }
+
+  window.formatMessageTextWithMentions = function(rawText) {
+    let safe = escapeHtml(rawText);
+    const liveUsers = (window.allOnlineUsers || []).filter(u => u && u.name).map(u => u.name.trim()).sort((a, b) => b.length - a.length);
+    liveUsers.forEach(liveName => {
+      const safeTag = "@" + escapeHtml(liveName);
+      const rx = new RegExp(safeTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      safe = safe.replace(rx, (m) => `<span class="mention-tag-chip">${m}</span>`);
+    });
+    return safe;
+  };
+
+  // =========================================================================
+  // 3. 2D SVG MODSHIP ENGINE (RANK BADGE + 1-TAP SHIELD + TIMER POPUP + COMPLAIN)
+  // =========================================================================
   window.getModRankSvgBadge = function(level) {
     const lvl = Number(level || 1);
     const label = lvl >= 2 ? "MOD L2" : "MOD L1";
@@ -17387,14 +17435,9 @@ window.previewTempRoomMembers = function(roomId) {
     const c2 = lvl >= 2 ? "#db2777" : "#0d9488";
     const strokeCol = lvl >= 2 ? "#f5d0fe" : "#bae6fd";
 
-    return `<span class="zx-mod-badge-svg" title="Official Moderator (Level ${lvl})">
-      <svg width="64" height="20" viewBox="0 0 64 20" fill="none" xmlns="http://w3.org">
-        <defs>
-          <linearGradient id="${gradId}" x1="0" y1="0" x2="64" y2="20" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="${c1}"/>
-            <stop offset="100%" stop-color="${c2}"/>
-          </linearGradient>
-        </defs>
+    return `<span class="zx-mod-badge-svg" title="Official Moderator (Rank L${lvl})">
+      <svg width="64" height="20" viewBox="0 0 64 20" fill="none">
+        <defs><linearGradient id="${gradId}" x1="0" y1="0" x2="64" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
         <rect x="0.75" y="0.75" width="62.5" height="18.5" rx="6" fill="url(#${gradId})" stroke="${strokeCol}" stroke-width="1.2"/>
         <path d="M9.5 4.2L13.5 5.8V9.6C13.5 12.4 11.8 14.7 9.5 15.8C7.2 14.7 5.5 12.4 5.5 9.6V5.8L9.5 4.2Z" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.2"/>
         <text x="37" y="13.5" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="8.8" font-weight="900" letter-spacing="0.4">${label}</text>
@@ -17440,6 +17483,21 @@ window.previewTempRoomMembers = function(roomId) {
     checkActiveModMuteOnLoad();
   };
 
+  const _origShowScrDna = window.showScreen;
+  window.showScreen = function(id) {
+    if (typeof _origShowScrDna === "function") _origShowScrDna(id);
+    if (id === "lobby-screen" && supabaseClient && currentUser && currentUser.name) {
+      window.getHardwareDeviceId().then(dna => {
+        if (!dna) return;
+        supabaseClient.rpc("log_user_activity", {
+          p_user_id: currentUser.id, p_username: currentUser.name,
+          p_action: "Device DNA Verified", p_room: "lobby", p_ip: "Unknown",
+          p_agent: `[HW:${dna}] ` + navigator.userAgent
+        }).then();
+      });
+    }
+  };
+
   const _origRenderRoomMsg = window.renderOrUpdateRoomMessage;
   window.renderOrUpdateRoomMessage = function(msg) {
     _origRenderRoomMsg(msg);
@@ -17476,7 +17534,7 @@ window.previewTempRoomMembers = function(roomId) {
     try { await presenceChannel.track(payload); } catch (e) { lastTrackedState = ""; }
   };
 
-  // 2. 100% 2D Vector SVG Mod Control Panel
+  // Mod Control Modal
   if (!document.getElementById("zx-mod-control-modal")) {
     const m = document.createElement("div");
     m.id = "zx-mod-control-modal";
@@ -17487,7 +17545,7 @@ window.previewTempRoomMembers = function(roomId) {
       <div class="warning-card" style="max-width:365px; padding:18px; border:1.5px solid rgba(56,189,248,0.5); border-radius:22px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div style="display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:15px; color:#38bdf8;">
-            <span style="width:28px;height:28px;border-radius:8px;background:rgba(14,165,233,0.16);display:inline-flex;align-items:center;justify-content:center;">${SVG_2D.shieldSmall}</span>
+            <span style="width:28px;height:28px;border-radius:8px;background:rgba(14,165,233,0.16);display:inline-flex;align-items:center;justify-content:center;">${SVG.shield}</span>
             <span>Moderation Controls</span>
           </div>
           <button type="button" class="btn-sm" onclick="closeModal('zx-mod-control-modal')">✕</button>
@@ -17496,24 +17554,20 @@ window.previewTempRoomMembers = function(roomId) {
         <input type="text" id="zx-mod-reason-inp" maxlength="90" placeholder="Reason (e.g., Spamming or inappropriate chat)..." style="width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid var(--border); font-size:12.5px; margin-bottom:4px;" />
         <div class="zx-mod-act-grid">
           <button type="button" class="zx-mod-act-btn" onclick="triggerModAction('WARN', 0)">
-            <span class="zx-act-ico-tile" style="background:rgba(245,158,11,0.15);color:#f59e0b;">${SVG_2D.warnVec}</span>
-            <span>Send Warning</span>
-            <span style="font-size:10px;opacity:0.7;">Popup Alert</span>
+            <span class="zx-act-ico-tile" style="background:rgba(245,158,11,0.15);color:#f59e0b;">${SVG.warnVec}</span>
+            <span>Send Warning</span><span style="font-size:10px;opacity:0.7;">Popup Alert</span>
           </button>
           <button type="button" class="zx-mod-act-btn" onclick="triggerModAction('MUTE', currentUser.modLevel >= 2 ? 15 : 5)">
-            <span class="zx-act-ico-tile" style="background:rgba(14,165,233,0.15);color:#38bdf8;">${SVG_2D.muteVec}</span>
-            <span id="zx-mod-mute-btn-txt">Mute (5 Min)</span>
-            <span style="font-size:10px;opacity:0.7;">Live Countdown</span>
+            <span class="zx-act-ico-tile" style="background:rgba(14,165,233,0.15);color:#38bdf8;">${SVG.muteVec}</span>
+            <span id="zx-mod-mute-btn-txt">Mute (5 Min)</span><span style="font-size:10px;opacity:0.7;">Live Countdown</span>
           </button>
           <button type="button" class="zx-mod-act-btn" onclick="triggerModAction('KICK', 0)">
-            <span class="zx-act-ico-tile" style="background:rgba(239,68,68,0.15);color:#ef4444;">${SVG_2D.kickVec}</span>
-            <span>Kick From Room</span>
-            <span style="font-size:10px;opacity:0.7;">Max 3/Day Limit</span>
+            <span class="zx-act-ico-tile" style="background:rgba(239,68,68,0.15);color:#ef4444;">${SVG.kickVec}</span>
+            <span>Kick From Room</span><span style="font-size:10px;opacity:0.7;">Max 3/Day Limit</span>
           </button>
           <button type="button" class="zx-mod-act-btn" id="zx-mod-delmsg-btn" onclick="triggerModDeleteMsg()">
-            <span class="zx-act-ico-tile" style="background:rgba(168,85,247,0.15);color:#c084fc;">${SVG_2D.trashVec}</span>
-            <span>Delete Message</span>
-            <span style="font-size:10px;opacity:0.7;">Remove Instantly</span>
+            <span class="zx-act-ico-tile" style="background:rgba(168,85,247,0.15);color:#c084fc;">${SVG.trashVec}</span>
+            <span>Delete Message</span><span style="font-size:10px;opacity:0.7;">Remove Instantly</span>
           </button>
         </div>
         <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); margin-top:4px;" onclick="closeModal('zx-mod-control-modal')">Cancel</button>
@@ -17523,7 +17577,6 @@ window.previewTempRoomMembers = function(roomId) {
   }
 
   let modTargetData = { name: "", userId: "", msgId: "" };
-
   window.openModControlPanel = function(targetName, targetUserId, msgId = "") {
     if (!currentUser.isMod && !currentUser.isAdmin) return;
     const cleanTarget = String(targetName || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
@@ -17538,24 +17591,38 @@ window.previewTempRoomMembers = function(roomId) {
     document.getElementById("zx-mod-control-modal").classList.add("active");
   };
 
-  const _origOpenPubProf = window.openPublicUserProfile;
-  window.openPublicUserProfile = function(userId, fallbackName, fallbackAvatar) {
-    _origOpenPubProf(userId, fallbackName, fallbackAvatar);
-    if (!currentUser.isMod && !currentUser.isAdmin) return;
-    const actionsEl = document.getElementById("pub-prof-actions");
-    if (actionsEl && !document.getElementById("zx-prof-mod-btn")) {
-      const mBtn = document.createElement("button");
-      mBtn.id = "zx-prof-mod-btn";
-      mBtn.type = "button";
-      mBtn.className = "btn-primary";
-      mBtn.style.cssText = "background:#0284c7; margin-top:0; font-size:12.5px; width:auto; padding:0 12px; display:inline-flex; align-items:center; gap:5px;";
-      mBtn.innerHTML = `${SVG_2D.shieldSmall}<span>Mod</span>`;
-      mBtn.onclick = () => {
-        closeModal("public-user-profile-modal");
-        openModControlPanel(fallbackName, userId, "");
+  // 1-Tap Shield in Active Users List
+  const _origRenderActiveUsers = window.renderActiveUsersList;
+  window.renderActiveUsersList = function() {
+    if (typeof _origRenderActiveUsers === "function") _origRenderActiveUsers();
+    if (!currentUser || (!currentUser.isMod && !currentUser.isAdmin)) return;
+    const listEl = document.getElementById("active-users-list");
+    if (!listEl) return;
+
+    listEl.querySelectorAll(".user-list-item").forEach(item => {
+      if (item.dataset.modShieldAdded) return;
+      item.dataset.modShieldAdded = "1";
+      const dmBtn = item.querySelector(".dm-btn");
+      if (!dmBtn) return;
+      const match = (dmBtn.getAttribute("onclick") || "").match(/startPrivateChat\('([^']+)',\s*'([^']+)'/);
+      if (!match) return;
+
+      const btnGroup = document.createElement("div");
+      btnGroup.style.cssText = "display:flex; align-items:center; gap:6px; flex-shrink:0;";
+      const shieldBtn = document.createElement("button");
+      shieldBtn.type = "button";
+      shieldBtn.title = "Mod Controls";
+      shieldBtn.style.cssText = "background:rgba(14,165,233,0.16); color:#0284c7; border:1.5px solid rgba(14,165,233,0.45); border-radius:8px; padding:5px 8px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;";
+      shieldBtn.innerHTML = SVG.shield;
+      shieldBtn.onclick = (e) => {
+        e.stopPropagation();
+        closeModal("active-users-modal");
+        openModControlPanel(match[2], match[1], "");
       };
-      actionsEl.appendChild(mBtn);
-    }
+      dmBtn.parentNode.insertBefore(btnGroup, dmBtn);
+      btnGroup.appendChild(shieldBtn);
+      btnGroup.appendChild(dmBtn);
+    });
   };
 
   document.getElementById("messages-area")?.addEventListener("dblclick", (e) => {
@@ -17575,7 +17642,6 @@ window.previewTempRoomMembers = function(roomId) {
       p_action_type: "DELETE_MSG", p_duration_mins: 0, p_reason: reason, p_room: currentRoom
     });
     if (!res || !res.success) return alert(res?.error || "Action blocked!");
-
     if (presenceChannel?.state === "joined") {
       presenceChannel.send({ type: "broadcast", event: "unsend_room_msg", payload: { room: currentRoom, msgId: modTargetData.msgId } }).catch(() => {});
     }
@@ -17590,65 +17656,47 @@ window.previewTempRoomMembers = function(roomId) {
   window.triggerModAction = async function(actionType, durationMins) {
     const reason = document.getElementById("zx-mod-reason-inp").value.trim() || "Follow community rules";
     const { data: res, error } = await supabaseClient.rpc("execute_mod_action", {
-      p_mod_name: currentUser.name,
-      p_target_user: modTargetData.name,
-      p_target_user_id: modTargetData.userId,
-      p_action_type: actionType,
-      p_duration_mins: durationMins,
-      p_reason: reason,
-      p_room: currentRoom || "lobby"
+      p_mod_name: currentUser.name, p_target_user: modTargetData.name, p_target_user_id: modTargetData.userId,
+      p_action_type: actionType, p_duration_mins: durationMins, p_reason: reason, p_room: currentRoom || "lobby"
     });
-
     if (error || !res || !res.success) return alert(res?.error || error?.message || "Action failed!");
-
     closeModal("zx-mod-control-modal");
 
     if (presenceChannel?.state === "joined") {
       presenceChannel.send({
-        type: "broadcast",
-        event: "mod_action_event",
+        type: "broadcast", event: "mod_action_event",
         payload: {
-          actionId: res.action_id,
-          modName: currentUser.name,
-          modLevel: currentUser.modLevel || 1,
-          targetUser: modTargetData.name,
-          targetUserId: modTargetData.userId,
-          actionType,
-          durationMins: res.duration_mins,
-          expiresAt: res.expires_at,
-          reason,
-          room: currentRoom || "lobby"
+          actionId: res.action_id, modName: currentUser.name, modLevel: currentUser.modLevel || 1,
+          targetUser: modTargetData.name, targetUserId: modTargetData.userId,
+          actionType, durationMins: res.duration_mins, expiresAt: res.expires_at, reason, room: currentRoom || "lobby"
         }
       }).catch(() => {});
     }
-
     const extraInfo = actionType === "KICK" ? ` (Kicks used today: ${res.kicks_used}/${res.max_kicks})` : "";
     alert(`${actionType} applied to ${modTargetData.name}${extraInfo}`);
   };
 
-  // 3. 100% 2D Vector SVG User Action Popup (Countdown Timer + Tiny Footer Complain)
+  // User Action Popup + Countdown + Footer Complain
   if (!document.getElementById("zx-user-mod-notice-modal")) {
     const uDiv = document.createElement("div");
     uDiv.id = "zx-user-mod-notice-modal";
     uDiv.className = "zx-mod-popup-overlay";
     uDiv.innerHTML = `
       <div class="zx-mod-popup-card" id="zx-umn-card">
-        <div class="zx-2d-hero-art" id="zx-umn-hero-art" style="background:rgba(14,165,233,0.14);border:1.5px solid rgba(56,189,248,0.35);">${SVG_2D.warnHero}</div>
-        <div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; letter-spacing:0.6px;" id="zx-umn-badge">Moderation Notice</div>
+        <div class="zx-2d-hero-art" id="zx-umn-hero-art" style="background:rgba(14,165,233,0.14);border:1.5px solid rgba(56,189,248,0.35);">${SVG.warnHero}</div>
+        <div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase;">Moderation Notice</div>
         <h3 style="font-size:17.5px; font-weight:800; margin:5px 0;" id="zx-umn-title">Action Taken by Moderator</h3>
         <p style="font-size:12.5px; color:var(--text-sub); line-height:1.45;" id="zx-umn-desc">Reason: Rules violation</p>
         <div id="zx-umn-timer-wrap" style="display:none;">
-          <div class="zx-mod-timer-box">${SVG_2D.clockVec} <span id="zx-umn-timer">05:00</span></div>
-          <div style="font-size:11px; color:var(--text-sub);">Chat will unlock automatically when timer ends</div>
+          <div class="zx-mod-timer-box">${SVG.clockVec} <span id="zx-umn-timer">05:00</span></div>
+          <div style="font-size:11px; color:var(--text-sub);">Chat unlocks automatically when timer ends</div>
         </div>
         <button type="button" class="btn-primary" style="margin-top:13px; padding:11px; border-radius:13px;" onclick="document.getElementById('zx-user-mod-notice-modal').classList.remove('active')">Understood</button>
-
-        <!-- Tiny Footer Complain Feature (2D SVG) -->
         <div class="zx-mod-complain-footer" id="zx-umn-complain-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-size:10.5px; color:var(--text-sub);">Unfair action?</span>
             <button type="button" onclick="document.getElementById('zx-umn-comp-form').style.display='flex'" style="background:none; border:none; color:#f87171; font-size:10.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; text-decoration:underline;">
-              ${SVG_2D.flagVec}<span>Complain against Mod</span>
+              ${SVG.flagVec}<span>Complain against Mod</span>
             </button>
           </div>
           <div id="zx-umn-comp-form" style="display:none; gap:5px; margin-top:7px;">
@@ -17661,31 +17709,22 @@ window.previewTempRoomMembers = function(roomId) {
     document.body.appendChild(uDiv);
   }
 
-  let activeModActionId = null;
-  let modMuteCountdownInterval = null;
-
+  let activeModActionId = null, modMuteCountdownInterval = null;
   function enforceModMuteTimer(expiresIso) {
     const endMs = new Date(expiresIso).getTime();
-    localStorage.setItem("zx_mod_mute_until", String(endMs));
     clearInterval(modMuteCountdownInterval);
-
     function tick() {
       const leftMs = endMs - Date.now();
-      const rInp = document.getElementById("message-input");
-      const rBtn = document.getElementById("send-btn");
-      const popupTimer = document.getElementById("zx-umn-timer");
-
+      const rInp = document.getElementById("message-input"), rBtn = document.getElementById("send-btn"), popupTimer = document.getElementById("zx-umn-timer");
       if (leftMs > 0) {
         const totalSec = Math.ceil(leftMs / 1000);
-        const mins = Math.floor(totalSec / 60);
-        const secs = totalSec % 60;
+        const mins = Math.floor(totalSec / 60), secs = totalSec % 60;
         const fmt = `${mins < 10 ? "0" + mins : mins}:${secs < 10 ? "0" + secs : secs}`;
         if (popupTimer) popupTimer.innerText = fmt;
         if (rInp) { rInp.disabled = true; rInp.placeholder = `Muted by Mod (${fmt} left)...`; }
         if (rBtn) { rBtn.disabled = true; rBtn.style.opacity = "0.5"; }
       } else {
         clearInterval(modMuteCountdownInterval);
-        localStorage.removeItem("zx_mod_mute_until");
         document.getElementById("zx-umn-timer-wrap").style.display = "none";
         if (rInp) { rInp.disabled = false; rInp.placeholder = "Type your message..."; }
         if (rBtn) { rBtn.disabled = false; rBtn.style.opacity = "1"; }
@@ -17697,46 +17736,35 @@ window.previewTempRoomMembers = function(roomId) {
 
   async function checkActiveModMuteOnLoad() {
     if (!supabaseClient || !currentUser.name) return;
-    const { data } = await supabaseClient
-      .from("mod_actions")
-      .select("*")
-      .ilike("target_user", currentUser.name.trim())
-      .eq("action_type", "MUTE")
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
+    const { data } = await supabaseClient.from("mod_actions").select("*")
+      .ilike("target_user", currentUser.name.trim()).eq("action_type", "MUTE")
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (data && data.expires_at) enforceModMuteTimer(data.expires_at);
   }
 
   window.submitUserModComplaint = async function() {
     if (!activeModActionId) return;
-    const inp = document.getElementById("zx-umn-comp-inp");
-    const btn = document.getElementById("zx-umn-comp-send");
+    const inp = document.getElementById("zx-umn-comp-inp"), btn = document.getElementById("zx-umn-comp-send");
     const txt = inp?.value.trim();
     if (!txt) return alert("Please write your complaint message!");
     btn.disabled = true;
     const { data: res } = await supabaseClient.rpc("submit_mod_complaint", {
-      p_action_id: activeModActionId,
-      p_target_user: currentUser.name,
-      p_complaint: txt
+      p_action_id: activeModActionId, p_target_user: currentUser.name, p_complaint: txt
     });
     btn.disabled = false;
     if (!res || !res.success) return alert(res?.error || "Could not submit complaint.");
-    document.getElementById("zx-umn-complain-box").innerHTML = `<div style="font-size:11px; color:#10b981; font-weight:700; display:flex; align-items:center; justify-content:center; gap:5px;">${SVG_2D.checkVec}<span>Complaint sent directly to Admin</span></div>`;
+    document.getElementById("zx-umn-complain-box").innerHTML = `<div style="font-size:11px; color:#10b981; font-weight:700; display:flex; align-items:center; justify-content:center; gap:5px;">${SVG.checkVec}<span>Complaint sent directly to Admin</span></div>`;
   };
 
   function handleIncomingModAction(p) {
     if (!p) return;
-    // Public transparency: Show Mod action pill to everyone in the room
     if (currentRoom && p.room === currentRoom) {
       const msgArea = document.getElementById("messages-area");
       if (msgArea) {
         const line = document.createElement("div");
         line.className = "zx-sys-mod-line";
         const actLabel = p.actionType === "MUTE" ? `muted ${p.targetUser} (${p.durationMins}m)` : (p.actionType === "KICK" ? `kicked ${p.targetUser}` : `warned ${p.targetUser}`);
-        line.innerHTML = `${SVG_2D.shieldSmall}<span>Mod ${escapeHtml(p.modName)} ${escapeHtml(actLabel)} • ${escapeHtml(p.reason)}</span>`;
+        line.innerHTML = `${SVG.shield}<span>Mod ${escapeHtml(p.modName)} ${escapeHtml(actLabel)} • ${escapeHtml(p.reason)}</span>`;
         msgArea.appendChild(line);
         msgArea.scrollTop = msgArea.scrollHeight;
       }
@@ -17748,41 +17776,21 @@ window.previewTempRoomMembers = function(roomId) {
     activeModActionId = p.actionId;
     document.getElementById("zx-umn-comp-form").style.display = "none";
     document.getElementById("zx-umn-comp-inp").value = "";
-
-    const card = document.getElementById("zx-umn-card");
-    const heroArt = document.getElementById("zx-umn-hero-art");
-    const titleEl = document.getElementById("zx-umn-title");
-    const descEl = document.getElementById("zx-umn-desc");
-    const timerWrap = document.getElementById("zx-umn-timer-wrap");
+    const card = document.getElementById("zx-umn-card"), heroArt = document.getElementById("zx-umn-hero-art");
+    const titleEl = document.getElementById("zx-umn-title"), descEl = document.getElementById("zx-umn-desc"), timerWrap = document.getElementById("zx-umn-timer-wrap");
 
     if (p.actionType === "MUTE") {
-      card.style.borderColor = "rgba(56, 189, 248, 0.55)";
-      heroArt.style.background = "rgba(14, 165, 233, 0.14)";
-      heroArt.style.borderColor = "rgba(56, 189, 248, 0.35)";
-      heroArt.innerHTML = SVG_2D.muteHero;
-      titleEl.innerText = `Muted by Mod ${p.modName}`;
-      descEl.innerText = `You are muted for ${p.durationMins} minutes. Reason: ${p.reason}`;
-      timerWrap.style.display = "block";
-      enforceModMuteTimer(p.expiresAt);
+      card.style.borderColor = "rgba(56, 189, 248, 0.55)"; heroArt.style.background = "rgba(14, 165, 233, 0.14)"; heroArt.innerHTML = SVG.muteHero;
+      titleEl.innerText = `Muted by Mod ${p.modName}`; descEl.innerText = `You are muted for ${p.durationMins} minutes. Reason: ${p.reason}`;
+      timerWrap.style.display = "block"; enforceModMuteTimer(p.expiresAt);
     } else if (p.actionType === "KICK") {
-      card.style.borderColor = "rgba(239, 68, 68, 0.55)";
-      heroArt.style.background = "rgba(239, 68, 68, 0.14)";
-      heroArt.style.borderColor = "rgba(239, 68, 68, 0.35)";
-      heroArt.innerHTML = SVG_2D.kickHero;
-      titleEl.innerText = `Kicked by Mod ${p.modName}`;
-      descEl.innerText = `Mod ${p.modName} removed you from the room. Reason: ${p.reason}`;
-      timerWrap.style.display = "none";
-      if (currentRoom) backToLobby();
+      card.style.borderColor = "rgba(239, 68, 68, 0.55)"; heroArt.style.background = "rgba(239, 68, 68, 0.14)"; heroArt.innerHTML = SVG.kickHero;
+      titleEl.innerText = `Kicked by Mod ${p.modName}`; descEl.innerText = `Mod ${p.modName} removed you from the room. Reason: ${p.reason}`;
+      timerWrap.style.display = "none"; if (currentRoom) backToLobby();
     } else {
-      card.style.borderColor = "rgba(245, 158, 11, 0.55)";
-      heroArt.style.background = "rgba(245, 158, 11, 0.14)";
-      heroArt.style.borderColor = "rgba(245, 158, 11, 0.35)";
-      heroArt.innerHTML = SVG_2D.warnHero;
-      titleEl.innerText = `Warning from Mod ${p.modName}`;
-      descEl.innerText = `Reason: ${p.reason}`;
-      timerWrap.style.display = "none";
+      card.style.borderColor = "rgba(245, 158, 11, 0.55)"; heroArt.style.background = "rgba(245, 158, 11, 0.14)"; heroArt.innerHTML = SVG.warnHero;
+      titleEl.innerText = `Warning from Mod ${p.modName}`; descEl.innerText = `Reason: ${p.reason}`; timerWrap.style.display = "none";
     }
-
     document.getElementById("zx-user-mod-notice-modal").classList.add("active");
   }
 
@@ -17794,165 +17802,7 @@ window.previewTempRoomMembers = function(roomId) {
   }, 1200);
 })();
 </script>
-<!-- === ZONEXCHAT: LIVE-ONLY @MENTION BYPASS + 1-TAP MOD SHIELD === -->
-<script>
-(function initLiveMentionAndModShield() {
-  if (window._zxLiveMentionReady) return;
-  window._zxLiveMentionReady = true;
 
-  // 1. LIVE-ONLY @MENTION FILTER BYPASS (Supports spaces, dots, numbers, emojis + text after tag)
-  const _origLeakCheck = window.checkContactAndExternalLeak;
-  window.checkContactAndExternalLeak = function(rawText, allowSquadMedia) {
-    if (!rawText) return true;
-    let textToScan = String(rawText);
-
-    // Get all currently live online users sorted by longest name first (so "@Rahul Sharma" matches before "@Rahul")
-    const liveUsers = (Array.isArray(window.allOnlineUsers) ? window.allOnlineUsers : [])
-      .filter(u => u && u.name)
-      .map(u => u.name.trim())
-      .sort((a, b) => b.length - a.length);
-
-    liveUsers.forEach(liveName => {
-      const tagStr = "@" + liveName;
-      const escapedTag = tagStr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const rx = new RegExp(escapedTag, "gi");
-      if (rx.test(textToScan)) {
-        // Replace ONLY the valid live @mention with a safe word so remaining message text is still scanned cleanly
-        textToScan = textToScan.replace(rx, "mentionuser");
-      }
-    });
-
-    // If any unknown @handle still remains (not a live user), block it immediately
-    if (textToScan.includes("@")) {
-      if (typeof _origLeakCheck === "function") {
-        return _origLeakCheck(textToScan, allowSquadMedia);
-      }
-      return false;
-    }
-
-    // Scan the rest of the message normally (blocks phone numbers, links, etc.)
-    if (typeof _origLeakCheck === "function") {
-      return _origLeakCheck(textToScan, allowSquadMedia);
-    }
-    return true;
-  };
-
-  // 2. HIGHLIGHT LIVE @MENTIONS IN CHAT BUBBLES (Even with dots, spaces, numbers or emojis)
-  window.formatMessageTextWithMentions = function(rawText) {
-    let safe = escapeHtml(rawText);
-    const liveUsers = (Array.isArray(window.allOnlineUsers) ? window.allOnlineUsers : [])
-      .filter(u => u && u.name)
-      .map(u => u.name.trim())
-      .sort((a, b) => b.length - a.length);
-
-    liveUsers.forEach(liveName => {
-      const safeTag = "@" + escapeHtml(liveName);
-      const rx = new RegExp(safeTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-      safe = safe.replace(rx, (match) => `<span class="mention-tag-chip">${match}</span>`);
-    });
-    return safe;
-  };
-
-  // 3. 1-TAP 2D SVG MOD SHIELD IN ACTIVE USERS LIST (For Mods & Admin)
-  const SVG_MOD_SHIELD = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
-
-  const _origRenderActiveUsers = window.renderActiveUsersList;
-  window.renderActiveUsersList = function() {
-    if (typeof _origRenderActiveUsers === "function") _origRenderActiveUsers();
-    if (!currentUser || (!currentUser.isMod && !currentUser.isAdmin)) return;
-
-    const listEl = document.getElementById("active-users-list");
-    if (!listEl) return;
-
-    listEl.querySelectorAll(".user-list-item").forEach(item => {
-      if (item.dataset.modShieldAdded) return;
-      item.dataset.modShieldAdded = "1";
-
-      const dmBtn = item.querySelector(".dm-btn");
-      if (!dmBtn) return;
-
-      const onclickStr = dmBtn.getAttribute("onclick") || "";
-      const match = onclickStr.match(/startPrivateChat\('([^']+)',\s*'([^']+)'/);
-      if (!match) return;
-
-      const targetId = match[1];
-      const targetName = match[2];
-
-      const btnGroup = document.createElement("div");
-      btnGroup.style.cssText = "display:flex; align-items:center; gap:6px; flex-shrink:0;";
-
-      const shieldBtn = document.createElement("button");
-      shieldBtn.type = "button";
-      shieldBtn.title = "Mod Controls (Warn / Mute / Kick)";
-      shieldBtn.style.cssText = "background:rgba(14,165,233,0.16); color:#0284c7; border:1.5px solid rgba(14,165,233,0.45); border-radius:8px; padding:5px 8px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;";
-      shieldBtn.innerHTML = SVG_MOD_SHIELD;
-      shieldBtn.onclick = (e) => {
-        e.stopPropagation();
-        closeModal("active-users-modal");
-        if (typeof openModControlPanel === "function") {
-          openModControlPanel(targetName, targetId, "");
-        }
-      };
-
-      dmBtn.parentNode.insertBefore(btnGroup, dmBtn);
-      btnGroup.appendChild(shieldBtn);
-      btnGroup.appendChild(dmBtn);
-    });
-  };
-})();
-</script>
-<!-- === ZONEXCHAT: INSTANT CROSS-BROWSER & TREBEDIT DEVICE DNA LOGGER === -->
-<script>
-(function upgradePermanentHardwareId() {
-  window.getHardwareDeviceId = async function() {
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 200; canvas.height = 40;
-      const ctx = canvas.getContext("2d");
-      ctx.textBaseline = "top";
-      ctx.font = "14px Arial";
-      ctx.fillStyle = "#f60";
-      ctx.fillRect(10, 5, 60, 20);
-      ctx.fillStyle = "#069";
-      ctx.fillText("ZonexHW_DNA_v2", 14, 10);
-      const canvasData = canvas.toDataURL();
-
-      const sw = Math.min(screen.width, screen.height);
-      const sh = Math.max(screen.width, screen.height);
-      const cores = navigator.hardwareConcurrency || 0;
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-      const plat = navigator.platform || "";
-
-      const rawStr = `v2|${sw}x${sh}|c:${cores}|tz:${tz}|p:${plat}|cv:${canvasData.slice(-80)}`;
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawStr));
-      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      cachedHardwareId = "hw_" + hex.substring(0, 20);
-    } catch (e) {
-      cachedHardwareId = "hw_" + Math.min(screen.width, screen.height) + "x" + Math.max(screen.width, screen.height) + "_" + (navigator.hardwareConcurrency || 0);
-    }
-    return cachedHardwareId;
-  };
-
-  // Guarantee DNA is logged immediately on login (works in TrebEdit + Live Site)
-  const _origShowScrDna = window.showScreen;
-  window.showScreen = function(id) {
-    if (typeof _origShowScrDna === "function") _origShowScrDna(id);
-    if (id === "lobby-screen" && supabaseClient && currentUser && currentUser.name) {
-      window.getHardwareDeviceId().then(dna => {
-        if (!dna) return;
-        supabaseClient.rpc("log_user_activity", {
-          p_user_id: currentUser.id,
-          p_username: currentUser.name,
-          p_action: "Device DNA Verified",
-          p_room: "lobby",
-          p_ip: "Unknown",
-          p_agent: `[HW:${dna}] ` + navigator.userAgent
-        }).then();
-      });
-    }
-  };
-})();
-</script>
 
   </body>
 </html>
