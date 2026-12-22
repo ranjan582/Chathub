@@ -15686,6 +15686,1534 @@ window.previewTempRoomMembers = function(roomId) {
   };
 })();
 </script>
+<!-- === ZONEXCHAT: "HOW TO USE" 2D SVG BUTTONS (LOGIN TOP BAR + CONTROL CENTER) === -->
+<script>
+(function attachHowToUseButtons() {
+  if (window._zxHowToUseBtnsAttached) return;
+  window._zxHowToUseBtnsAttached = true;
+
+  var SVG_BOOK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+  var SVG_CHEV = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>';
+
+  // 1. Login Screen Top Bar mein "Guide" 2D SVG Pill (Dark Mode ke bagal mein)
+  var loginTopRight = document.querySelector("#login-screen .zx-login-topbar > div");
+  if (loginTopRight && !document.getElementById("zx-login-guide-btn")) {
+    var gBtn = document.createElement("button");
+    gBtn.id = "zx-login-guide-btn";
+    gBtn.type = "button";
+    gBtn.className = "zx-login-pill-btn";
+    gBtn.innerHTML = SVG_BOOK + '<span>Guide</span>';
+    gBtn.onclick = function () {
+      if (typeof openFullFeatureRoadmap === "function") openFullFeatureRoadmap();
+    };
+    loginTopRight.insertBefore(gBtn, loginTopRight.firstChild);
+  }
+
+  // 2. Control Center (⚙️) ke Quick Actions mein "How to Use" 2D SVG Tile (Contact Admin ke bagal mein)
+  var contactAdminBtn = document.getElementById("zx-hub-contact-admin-btn");
+  if (contactAdminBtn && !document.getElementById("zx-hub-howto-btn")) {
+    // Contact Admin ko 1 column ka karke uske saath How to Use lagayein (50% - 50% Clean Grid)
+    contactAdminBtn.style.gridColumn = "span 1";
+    var cSpan = contactAdminBtn.querySelector("span span");
+    if (cSpan) cSpan.innerText = "Contact Admin";
+
+    var howBtn = document.createElement("button");
+    howBtn.id = "zx-hub-howto-btn";
+    howBtn.type = "button";
+    howBtn.className = "zx-combo-pill";
+    howBtn.innerHTML =
+      '<span style="display:inline-flex;align-items:center;gap:6px;">' +
+        '<span style="color:var(--primary);display:inline-flex;">' + SVG_BOOK + '</span>' +
+        '<span>How to Use</span>' +
+      '</span>' +
+      SVG_CHEV;
+    howBtn.onclick = function () {
+      closeModal("all-in-one-hub-modal");
+      setTimeout(function () {
+        if (typeof openFullFeatureRoadmap === "function") openFullFeatureRoadmap();
+      }, 240);
+    };
+    contactAdminBtn.parentNode.appendChild(howBtn);
+  }
+})();
+</script>
+<!-- === ZONEXCHAT SINGLE-AUTHORITY LAST AVATAR LOCK (NO OVERWRITE • OFFLINE SAFE) === -->
+<script>
+(function initSingleAuthorityAvatarLock() {
+  // Disable older conflicting intervals/hooks
+  window._zxAvatarSyncLoaded = true;
+  window._zxUniversalAvatarDbSync = true;
+  if (window._zxMasterAvatarLockReady) return;
+  window._zxMasterAvatarLockReady = true;
+
+  var MASTER_KEY = "zx_master_latest_avatars_v2";
+  var latestAvatarMap = {};
+  try { latestAvatarMap = JSON.parse(localStorage.getItem(MASTER_KEY) || "{}"); } catch (e) { latestAvatarMap = {}; }
+
+  function persistAvatar(userId, av) {
+    if (!userId || !av) return;
+    // Ignore generic default if we already have a real chosen avatar
+    if (av === "😎" && latestAvatarMap[userId] && latestAvatarMap[userId] !== "😎") return;
+    if (latestAvatarMap[userId] !== av) {
+      latestAvatarMap[userId] = av;
+      try { localStorage.setItem(MASTER_KEY, JSON.stringify(latestAvatarMap)); } catch (e) {}
+    }
+  }
+
+  // Single Getter: Always returns the true latest avatar for any user (Online or Offline)
+  window.getTrueLatestAvatar = function (userId, fallback) {
+    if (!userId) return fallback || "🦊";
+    if (typeof currentUser !== "undefined" && currentUser && userId === currentUser.id && currentUser.avatar) {
+      persistAvatar(userId, currentUser.avatar);
+      return currentUser.avatar;
+    }
+    if (Array.isArray(window.allOnlineUsers)) {
+      for (var i = 0; i < window.allOnlineUsers.length; i++) {
+        var u = window.allOnlineUsers[i];
+        if (u && u.id === userId && u.avatar) {
+          persistAvatar(userId, u.avatar);
+          return u.avatar;
+        }
+      }
+    }
+    if (latestAvatarMap[userId]) return latestAvatarMap[userId];
+    return fallback || "🦊";
+  };
+
+  // Repaint DOM everywhere with locked latest avatars
+  window.repaintAllAvatarsInDom = function (targetUserId) {
+    var applyFor = function (uid) {
+      var av = window.getTrueLatestAvatar(uid, "");
+      if (!av) return;
+
+      if (typeof dmConversations !== "undefined" && dmConversations && dmConversations[uid]) {
+        dmConversations[uid].avatar = av;
+        var list = dmConversations[uid].messages || [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].sender_id === uid) list[i].sender_avatar = av;
+        }
+      }
+
+      if (typeof activeDmPartner !== "undefined" && activeDmPartner && activeDmPartner.id === uid) {
+        activeDmPartner.avatar = av;
+        var hdrAv = document.getElementById("dm-partner-avatar");
+        if (hdrAv && hdrAv.innerText !== av) hdrAv.innerText = av;
+        var dmBubbles = document.querySelectorAll("#dm-messages-area .msg-row:not(.mine) .msg-avatar");
+        for (var j = 0; j < dmBubbles.length; j++) {
+          if (dmBubbles[j].innerText !== av) dmBubbles[j].innerText = av;
+        }
+      }
+
+      if (typeof currentUser !== "undefined" && currentUser && uid === currentUser.id) {
+        var myEls = ["header-avatar", "hub-user-avatar", "acc-avatar-preview"];
+        for (var k = 0; k < myEls.length; k++) {
+          var el = document.getElementById(myEls[k]);
+          if (el && el.innerText !== av) el.innerText = av;
+        }
+        var myBubs = document.querySelectorAll(".msg-row.mine .msg-avatar");
+        for (var m = 0; m < myBubs.length; m++) {
+          if (myBubs[m].innerText !== av) myBubs[m].innerText = av;
+        }
+      }
+    };
+
+    if (targetUserId) {
+      applyFor(targetUserId);
+    } else {
+      Object.keys(latestAvatarMap).forEach(applyFor);
+    }
+
+    var inboxModal = document.getElementById("dm-inbox-modal");
+    if (inboxModal && inboxModal.classList.contains("active") && typeof _rawRenderDmInbox === "function") {
+      _rawRenderDmInbox();
+    }
+  };
+
+  // Fetch true latest avatar from DB once per inbox open (Ordered by latest timestamp)
+  window.fetchTrueAvatarsFromDB = async function () {
+    if (!supabaseClient || typeof dmConversations === "undefined" || !dmConversations) return;
+    var ids = Object.keys(dmConversations);
+    if (ids.length === 0) return;
+
+    try {
+      // 1. Check room_visits ordered by latest last_seen DESC (first hit per user is newest)
+      var vRes = await supabaseClient
+        .from("room_visits")
+        .select("user_id, avatar, last_seen")
+        .in("user_id", ids)
+        .order("last_seen", { ascending: false });
+
+      var foundNewest = {};
+      if (vRes && Array.isArray(vRes.data)) {
+        for (var i = 0; i < vRes.data.length; i++) {
+          var r = vRes.data[i];
+          if (r && r.user_id && r.avatar && !foundNewest[r.user_id]) {
+            foundNewest[r.user_id] = true;
+            persistAvatar(r.user_id, r.avatar);
+          }
+        }
+      }
+
+      // 2. Check registered_users (for Reserved IDs)
+      var unames = ids.map(function (id) { return id.replace(/^user_/, ""); });
+      var regRes = await supabaseClient
+        .from("registered_users")
+        .select("username, avatar")
+        .in("username", unames);
+
+      if (regRes && Array.isArray(regRes.data)) {
+        for (var j = 0; j < regRes.data.length; j++) {
+          var reg = regRes.data[j];
+          if (reg && reg.username && reg.avatar) {
+            var uid = "user_" + reg.username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+            persistAvatar(uid, reg.avatar);
+          }
+        }
+      }
+
+      window.repaintAllAvatarsInDom();
+    } catch (e) {}
+  };
+
+  // Hook renderDmInbox so it ALWAYS injects the locked latest avatar before rendering
+  var _rawRenderDmInbox = window.renderDmInbox;
+  window.renderDmInbox = function () {
+    if (typeof dmConversations !== "undefined" && dmConversations) {
+      Object.keys(dmConversations).forEach(function (uid) {
+        dmConversations[uid].avatar = window.getTrueLatestAvatar(uid, dmConversations[uid].avatar);
+      });
+    }
+    if (typeof _rawRenderDmInbox === "function") _rawRenderDmInbox();
+  };
+
+  var _origOpenInboxLock = window.openDmInbox;
+  window.openDmInbox = function () {
+    if (typeof _origOpenInboxLock === "function") _origOpenInboxLock();
+    window.fetchTrueAvatarsFromDB();
+  };
+
+  // Hook startPrivateChat & appendDmBubble so old message rows never revert avatar
+  var _origStartDmLock = window.startPrivateChat;
+  window.startPrivateChat = function (partnerId, partnerName, partnerAvatar) {
+    var trueAv = window.getTrueLatestAvatar(partnerId, partnerAvatar);
+    if (typeof _origStartDmLock === "function") _origStartDmLock(partnerId, partnerName, trueAv);
+    window.repaintAllAvatarsInDom(partnerId);
+  };
+
+  var _origAppendDmLock = window.appendDmBubble;
+  window.appendDmBubble = function (msg) {
+    if (msg && msg.sender_id) {
+      msg.sender_avatar = window.getTrueLatestAvatar(msg.sender_id, msg.sender_avatar);
+    }
+    if (typeof _origAppendDmLock === "function") _origAppendDmLock(msg);
+  };
+
+  // Hook Profile Save & Login so user's own avatar updates DB & broadcasts cleanly
+  var _origSaveAccLock = window.saveUserAccountSettings;
+  window.saveUserAccountSettings = function () {
+    if (typeof _origSaveAccLock === "function") _origSaveAccLock();
+    if (typeof currentUser !== "undefined" && currentUser && currentUser.id && currentUser.avatar) {
+      persistAvatar(currentUser.id, currentUser.avatar);
+      window.repaintAllAvatarsInDom(currentUser.id);
+      if (supabaseClient && currentUser.name) {
+        var cleanName = currentUser.name.trim().toLowerCase();
+        supabaseClient.from("registered_users").update({ avatar: currentUser.avatar }).eq("username", cleanName).then();
+        supabaseClient.from("room_visits").upsert({
+          room: currentRoom || "lobby",
+          user_id: currentUser.id,
+          username: currentUser.name,
+          avatar: currentUser.avatar,
+          is_admin: !!currentUser.isAdmin,
+          is_reserved: !!currentUser.isReserved,
+          last_seen: new Date().toISOString()
+        }, { onConflict: "room,user_id" }).then();
+      }
+      if (typeof presenceChannel !== "undefined" && presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "user_avatar_changed",
+          payload: { userId: currentUser.id, avatar: currentUser.avatar }
+        }).catch(function () {});
+      }
+    }
+  };
+
+  // Listen to live presence & broadcasts without overwriting newer cache
+  setInterval(function () {
+    if (Array.isArray(window.allOnlineUsers)) {
+      for (var i = 0; i < window.allOnlineUsers.length; i++) {
+        var u = window.allOnlineUsers[i];
+        if (u && u.id && u.avatar && latestAvatarMap[u.id] !== u.avatar) {
+          persistAvatar(u.id, u.avatar);
+          window.repaintAllAvatarsInDom(u.id);
+        }
+      }
+    }
+    if (typeof presenceChannel !== "undefined" && presenceChannel && !presenceChannel._zxMasterAvLockBound) {
+      presenceChannel._zxMasterAvLockBound = true;
+      presenceChannel.on("broadcast", { event: "user_avatar_changed" }, function (res) {
+        var p = res && res.payload;
+        if (p && p.userId && p.avatar) {
+          persistAvatar(p.userId, p.avatar);
+          window.repaintAllAvatarsInDom(p.userId);
+        }
+      });
+    }
+  }, 1500);
+})();
+</script>
+<!-- === ZONEXCHAT UNIFIED MASTER COMFORT & PRIVACY PACK (LIVE-MORPH ANIMATION + STUDYHUB + SILENT NET) === -->
+<style>
+  /* 1. FULL-SCREEN INTERACTIVE STUDYHUB COVER (100% MOBILE + TABLET + DESKTOP) */
+  #zx-safe-notes-cover {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #f1f5f9;
+    color: #0f172a;
+    z-index: 9999999;
+    flex-direction: column;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    overflow: hidden;
+  }
+  #zx-safe-notes-cover.active { display: flex !important; }
+
+  .zx-notes-hdr {
+    background: #0f172a;
+    color: #ffffff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #334155;
+    flex-shrink: 0;
+  }
+  .zx-notes-subbar {
+    background: #ffffff;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 9px 16px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .zx-notes-subbar::-webkit-scrollbar { display: none; }
+  .zx-note-tab {
+    padding: 6px 13px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #334155;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.18s ease;
+  }
+  .zx-note-tab.active {
+    background: #0f766e;
+    color: #ffffff;
+  }
+  .zx-notes-body {
+    flex: 1;
+    max-width: 1020px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px 16px 36px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (min-width: 768px) {
+    .zx-notes-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+  }
+  .zx-note-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 15px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    margin-bottom: 12px;
+  }
+  .zx-note-card h4 {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 7px;
+  }
+  .zx-note-card p, .zx-note-card li {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.65;
+  }
+  .zx-todo-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    font-size: 13px;
+    color: #1e293b;
+    cursor: pointer;
+  }
+  .zx-todo-row:last-child { border-bottom: none; }
+
+  /* 2. LIVE-MORPHING DOUBLE-TAP VIDEO LOOP TUTORIAL */
+  #zx-dtap-tutorial {
+    display: none;
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 92%;
+    max-width: 365px;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #f8fafc;
+    border: 1.5px solid #38bdf8;
+    border-radius: 20px;
+    padding: 14px 15px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+    z-index: 999990;
+    animation: zxTutSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #zx-dtap-tutorial.active { display: block; }
+  @keyframes zxTutSlideIn {
+    from { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+
+  .zx-mock-phone-box {
+    background: #0b1120;
+    border: 1.5px solid #334155;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 11px;
+    position: relative;
+    height: 116px;
+  }
+  .zx-scene-chat {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    animation: zxSceneChatLoop 4s infinite ease-in-out;
+  }
+  .zx-mock-hdr {
+    background: linear-gradient(135deg, #0f766e, #115e59);
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zx-mock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .zx-mock-dots { display: flex; gap: 4px; }
+  .zx-mock-dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+  }
+  .zx-mock-chat-bubbles {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .zx-mb-other {
+    align-self: flex-start;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 10px;
+    padding: 4px 9px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+  }
+  .zx-mb-mine {
+    align-self: flex-end;
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 10px;
+    padding: 4px 9px;
+    border-radius: 10px;
+  }
+
+  .zx-scene-notes {
+    position: absolute;
+    inset: 0;
+    background: #f8fafc;
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    animation: zxSceneNotesLoop 4s infinite ease-in-out;
+  }
+  .zx-sn-hdr {
+    background: #0f172a;
+    color: #38bdf8;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zx-sn-body {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .zx-sn-line {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .zx-mock-tap-zone {
+    position: absolute;
+    top: 3px;
+    left: 44%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .zx-mock-ring {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2.5px solid #facc15;
+    opacity: 0;
+    animation: zxLiveRipple 4s infinite ease-out;
+  }
+  .zx-mock-hand {
+    color: #ffffff;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.8));
+    margin-top: 9px;
+    animation: zxLiveHand 4s infinite ease-in-out;
+  }
+  .zx-tap-badge-pop {
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    background: #facc15;
+    color: #0f172a;
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 99px;
+    z-index: 6;
+    animation: zxLiveBadge 4s infinite;
+  }
+
+  @keyframes zxSceneChatLoop {
+    0%, 42% { opacity: 1; transform: scale(1); }
+    48%, 92% { opacity: 0; transform: scale(0.96); }
+    98%, 100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes zxSceneNotesLoop {
+    0%, 44% { opacity: 0; transform: translateY(8px); }
+    50%, 90% { opacity: 1; transform: translateY(0); }
+    96%, 100% { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes zxLiveHand {
+    0%, 15% { opacity: 1; transform: translateY(0) scale(1); }
+    22% { transform: translateY(-4px) scale(0.84); }
+    29% { transform: translateY(1px) scale(1); }
+    36% { transform: translateY(-4px) scale(0.84); }
+    44% { opacity: 1; transform: translateY(0) scale(1); }
+    52%, 95% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes zxLiveRipple {
+    0%, 20% { opacity: 0; transform: scale(0.3); }
+    24% { opacity: 1; transform: scale(0.5); }
+    31% { opacity: 0; transform: scale(1.4); }
+    36% { opacity: 1; transform: scale(0.5); }
+    45% { opacity: 0; transform: scale(1.5); }
+    100% { opacity: 0; }
+  }
+  @keyframes zxLiveBadge {
+    0%, 20% { opacity: 0; transform: scale(0.85); }
+    25%, 45% { opacity: 1; transform: scale(1.05); }
+    52%, 100% { opacity: 0; }
+  }
+
+  /* 3. ONE-HANDED QUICK REPLY STRIP */
+  .zx-quick-reply-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .zx-quick-reply-strip::-webkit-scrollbar { display: none; }
+  .zx-qr-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .zx-qr-chip:active { transform: scale(0.94); border-color: var(--primary); }
+</style>
+
+<!-- Full-Screen Interactive StudyHub Cover -->
+<div id="zx-safe-notes-cover">
+  <div class="zx-notes-hdr">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>StudyHub • Exam Notes & Revision</span>
+    </div>
+    <button type="button" onclick="toggleSafeNotesScreen(false)" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Back</button>
+  </div>
+
+  <div class="zx-notes-subbar" id="zx-notes-tabs-bar">
+    <button type="button" class="zx-note-tab active" onclick="switchStudySubject('net', this)">Computer Networks</button>
+    <button type="button" class="zx-note-tab" onclick="switchStudySubject('polity', this)">Indian Polity</button>
+    <button type="button" class="zx-note-tab" onclick="switchStudySubject('history', this)">Modern History</button>
+    <button type="button" class="zx-note-tab" onclick="switchStudySubject('science', this)">General Science</button>
+  </div>
+
+  <div class="zx-notes-body">
+    <div class="zx-notes-grid">
+      <div id="zx-study-main-col"></div>
+
+      <div>
+        <div class="zx-note-card">
+          <h4>Today's Study Checklist</h4>
+          <label class="zx-todo-row"><input type="checkbox" checked style="width:16px;height:16px;accent-color:#0f766e;" /> <span>Revise Core Chapter Summary & Definitions</span></label>
+          <label class="zx-todo-row"><input type="checkbox" checked style="width:16px;height:16px;accent-color:#0f766e;" /> <span>Solve 25 Previous Year MCQ Questions</span></label>
+          <label class="zx-todo-row"><input type="checkbox" style="width:16px;height:16px;accent-color:#0f766e;" /> <span>Read Economic Survey & Current Affairs Notes</span></label>
+          <label class="zx-todo-row"><input type="checkbox" style="width:16px;height:16px;accent-color:#0f766e;" /> <span>Attempt Evening Mock Test (30 Mins)</span></label>
+          <label class="zx-todo-row"><input type="checkbox" style="width:16px;height:16px;accent-color:#0f766e;" /> <span>Prepare short revision flashcards</span></label>
+        </div>
+
+        <div class="zx-note-card" style="background:#eff6ff;border-color:#bfdbfe;">
+          <h4 style="color:#1e40af;">Quick Revision Tip</h4>
+          <p style="color:#1e3a8a;">
+            <strong>Active Recall Method:</strong><br>
+            After reading each section, close your notes for 2 minutes and write down 3 key points from memory to boost retention by 60%.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Realistic Live-Morphing Double-Tap Tutorial Card -->
+<div id="zx-dtap-tutorial" onclick="dismissDtapTutorial()">
+  <div class="zx-mock-phone-box">
+    <div class="zx-scene-chat">
+      <div class="zx-mock-hdr">
+        <div class="zx-mock-pill"><span>🦊</span><span>ZonexChat Header</span></div>
+        <div class="zx-mock-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="zx-mock-chat-bubbles">
+        <div class="zx-mb-other">Hey! Kya chal raha hai?</div>
+        <div class="zx-mb-mine">Bas chill kar raha hoon 😊</div>
+      </div>
+    </div>
+
+    <div class="zx-scene-notes">
+      <div class="zx-sn-hdr">
+        <span>StudyHub • Exam Notes</span>
+        <span style="background:#1e293b;color:#fff;padding:1px 6px;border-radius:4px;font-size:9px;">SAFE MODE</span>
+      </div>
+      <div class="zx-sn-body">
+        <div class="zx-sn-line">Unit 4: OSI Model & Network Protocols</div>
+        <div class="zx-sn-line" style="color:#0f766e;">✓ Today's Revision Checklist (3/5 Done)</div>
+      </div>
+    </div>
+
+    <div class="zx-mock-tap-zone">
+      <span class="zx-mock-ring"></span>
+      <svg class="zx-mock-hand" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
+        <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
+        <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+        <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+      </svg>
+    </div>
+    <span class="zx-tap-badge-pop">2x TAP!</span>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <div>
+      <div style="font-size:13px;font-weight:800;color:#ffffff;">Double-Tap Top Header Bar</div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Watch how chat instantly switches to Study Notes!</div>
+    </div>
+    <button type="button" onclick="dismissDtapTutorial()" style="background:#38bdf8;color:#0f172a;border:none;padding:5px 11px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">Got It</button>
+  </div>
+
+  <div style="height:3px;background:rgba(255,255,255,0.15);border-radius:4px;margin-top:10px;overflow:hidden;">
+    <div id="zx-dtap-prog" style="width:100%;height:100%;background:#38bdf8;transition:width 6.5s linear;"></div>
+  </div>
+</div>
+
+<script>
+(function initUnifiedMasterComfortPack() {
+  if (window._zxMasterComfortLoaded) return;
+  window._zxMasterComfortLoaded = true;
+
+  var studySubjectsData = {
+    net:
+      '<div class="zx-note-card">' +
+        '<h4>Unit 4: OSI Model & Transport Layer Protocols</h4>' +
+        '<p style="margin-bottom:8px;">The <strong>Open Systems Interconnection (OSI)</strong> model divides network communication into seven logical layers so different hardware and software systems can exchange data reliably:</p>' +
+        '<ul style="padding-left:18px;margin:0;">' +
+          '<li><strong>Application Layer (Layer 7):</strong> Provides network services directly to user applications via HTTP/HTTPS, DNS, SMTP, and FTP.</li>' +
+          '<li><strong>Transport Layer (Layer 4):</strong> Ensures end-to-end delivery using <strong>TCP</strong> (connection-oriented, reliable) and <strong>UDP</strong> (connectionless, low-latency streaming).</li>' +
+          '<li><strong>Network Layer (Layer 3):</strong> Handles logical addressing (IPv4/IPv6) and packet routing across interconnected routers.</li>' +
+          '<li><strong>Data Link & Physical (Layers 2 & 1):</strong> Manages MAC framing, error detection (CRC), and bit transmission over fiber or wireless channels.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="zx-note-card">' +
+        '<h4>Key Definitions for Quick Revision</h4>' +
+        '<p style="margin-bottom:6px;"><strong>1. Latency vs. Bandwidth:</strong> Bandwidth is the maximum data transfer capacity per second (Mbps), whereas latency is the round-trip delay (ms) between request and response.</p>' +
+        '<p><strong>2. WebSocket Handshake:</strong> Starts as a standard HTTP Upgrade request and switches to a full-duplex persistent TCP connection for real-time applications.</p>' +
+      '</div>',
+    polity:
+      '<div class="zx-note-card">' +
+        '<h4>Fundamental Rights (Part III • Articles 12 to 35)</h4>' +
+        '<p style="margin-bottom:8px;">Guaranteed by the Constitution of India to all citizens, Fundamental Rights are enforceable by courts under Article 32 (Supreme Court) and Article 226 (High Courts):</p>' +
+        '<ul style="padding-left:18px;margin:0;">' +
+          '<li><strong>Right to Equality (Articles 14–18):</strong> Equality before law, prohibition of discrimination, and abolition of untouchability.</li>' +
+          '<li><strong>Right to Freedom (Articles 19–22):</strong> Freedom of speech, assembly, association, movement, residence, and protection of life & personal liberty (Article 21).</li>' +
+          '<li><strong>Right to Constitutional Remedies (Article 32):</strong> Called the "Heart and Soul of the Constitution" by Dr. B.R. Ambedkar; empowers courts to issue Habeas Corpus, Mandamus, and Certiorari writs.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="zx-note-card">' +
+        '<h4>Important Constitutional Amendments</h4>' +
+        '<p style="margin-bottom:6px;"><strong>42nd Amendment (1976):</strong> Added Socialist, Secular, and Integrity to the Preamble along with Fundamental Duties (Part IV-A).</p>' +
+        '<p><strong>73rd & 74th Amendments (1992):</strong> Granted constitutional status to Panchayati Raj Institutions and Urban Local Bodies.</p>' +
+      '</div>',
+    history:
+      '<div class="zx-note-card">' +
+        '<h4>Indian National Movement (1919 – 1947)</h4>' +
+        '<ul style="padding-left:18px;margin:0;">' +
+          '<li><strong>Non-Cooperation Movement (1920–1922):</strong> Launched by Mahatma Gandhi following the Jallianwala Bagh tragedy and Khilafat issue; emphasized Swadeshi and boycott of foreign goods.</li>' +
+          '<li><strong>Civil Disobedience & Dandi March (1930):</strong> 240-mile salt march from Sabarmati Ashram to Dandi, breaking the British salt monopoly.</li>' +
+          '<li><strong>Quit India Movement (August 1942):</strong> Historic call of "Do or Die" at Gowalia Tank Maidan, Mumbai, demanding immediate end to British rule.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="zx-note-card">' +
+        '<h4>Key Newspapers & Founders</h4>' +
+        '<p><strong>Kesari & Maratha:</strong> Bal Gangadhar Tilak • <strong>Young India & Harijan:</strong> Mahatma Gandhi • <strong>Al-Hilal:</strong> Maulana Abul Kalam Azad.</p>' +
+      '</div>',
+    science:
+      '<div class="zx-note-card">' +
+        '<h4>Human Physiology & Cell Biology</h4>' +
+        '<ul style="padding-left:18px;margin:0;">' +
+          '<li><strong>Mitochondria:</strong> Known as the powerhouse of the cell; generates ATP through aerobic cellular respiration.</li>' +
+          '<li><strong>Hemoglobin & Blood Groups:</strong> Iron-containing protein in RBCs that transports oxygen; ABO blood group system was discovered by Karl Landsteiner.</li>' +
+          '<li><strong>Vitamins & Deficiency:</strong> Vitamin C (Ascorbic Acid) prevents Scurvy; Vitamin D (Calciferol) aids calcium absorption and bone strength.</li>' +
+        '</ul>' +
+      '</div>' +
+      '<div class="zx-note-card">' +
+        '<h4>Important Physics Laws</h4>' +
+        '<p><strong>Ohm’s Law:</strong> V = I × R (Voltage is directly proportional to current at constant temperature) • <strong>Escape Velocity on Earth:</strong> 11.2 km/s.</p>' +
+      '</div>'
+  };
+
+  window.switchStudySubject = function (key, btnEl) {
+    var col = document.getElementById("zx-study-main-col");
+    if (col && studySubjectsData[key]) col.innerHTML = studySubjectsData[key];
+    var tabs = document.querySelectorAll("#zx-notes-tabs-bar .zx-note-tab");
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove("active");
+    if (btnEl) btnEl.classList.add("active");
+  };
+  window.switchStudySubject("net", document.querySelector("#zx-notes-tabs-bar .zx-note-tab"));
+
+  // Silent Auto-Healing & Slow Network Adaptation
+  function detectNetworkSilently() {
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      var eff = String(conn.effectiveType || "").toLowerCase();
+      window._zxIsSlowNetwork = (eff === "slow-2g" || eff === "2g" || eff === "3g" || !!conn.saveData || (typeof conn.downlink === "number" && conn.downlink < 1.2));
+    }
+  }
+  detectNetworkSilently();
+  if (navigator.connection && typeof navigator.connection.addEventListener === "function") {
+    navigator.connection.addEventListener("change", detectNetworkSilently);
+  }
+
+  setInterval(function () {
+    if (!supabaseClient || document.hidden) return;
+    var homeScr = document.getElementById("home-screen");
+    if (homeScr && homeScr.classList.contains("active") && (!currentUser || !currentUser.name)) return;
+
+    var st = presenceChannel ? presenceChannel.state : "closed";
+    if (st !== "joined" && st !== "joining") {
+      if (typeof setupPresence === "function") setupPresence(true);
+      if (currentUser && currentUser.name && typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+      if (currentRoom && typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
+    }
+  }, 4200);
+
+  // Mobile Keyboard Lock (visualViewport)
+  if (window.visualViewport) {
+    var appBox = document.querySelector(".app-container");
+    var syncViewportHeight = function () {
+      if (!appBox || window.innerWidth >= 768) return;
+      appBox.style.height = window.visualViewport.height + "px";
+      window.scrollTo(0, 0);
+    };
+    window.visualViewport.addEventListener("resize", syncViewportHeight);
+    window.visualViewport.addEventListener("scroll", syncViewportHeight);
+  }
+
+  // Header Double-Tap Privacy Screen + Live Morphing Tutorial
+  var safeCover = document.getElementById("zx-safe-notes-cover");
+  window.toggleSafeNotesScreen = function (forceState) {
+    if (!safeCover) return;
+    var next = typeof forceState === "boolean" ? forceState : !safeCover.classList.contains("active");
+    if (next) safeCover.classList.add("active");
+    else safeCover.classList.remove("active");
+  };
+
+  var lastHeaderTap = 0;
+  document.addEventListener("touchend", function (e) {
+    if (e.target && e.target.closest(".header")) {
+      var now = Date.now();
+      if (now - lastHeaderTap < 340) {
+        e.preventDefault();
+        window.toggleSafeNotesScreen();
+      }
+      lastHeaderTap = now;
+    }
+  }, { passive: false });
+
+  document.addEventListener("dblclick", function (e) {
+    if (e.target && e.target.closest(".header")) window.toggleSafeNotesScreen();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      var anyModal = document.querySelector(".modal-overlay.active, .zx-hs-overlay.active, .zonex-royal-overlay.active");
+      if (!anyModal) window.toggleSafeNotesScreen();
+    }
+  });
+
+  var tutTimer = null;
+  window.dismissDtapTutorial = function () {
+    clearTimeout(tutTimer);
+    var tut = document.getElementById("zx-dtap-tutorial");
+    if (tut) tut.classList.remove("active");
+  };
+
+  function playPostLoginDtapAnimation() {
+    if (sessionStorage.getItem("zx_dtap_tut_shown")) return;
+    sessionStorage.setItem("zx_dtap_tut_shown", "1");
+    var tut = document.getElementById("zx-dtap-tutorial");
+    var prog = document.getElementById("zx-dtap-prog");
+    if (!tut) return;
+    tut.classList.add("active");
+    if (prog) {
+      prog.style.width = "100%";
+      setTimeout(function () { prog.style.width = "0%"; }, 60);
+    }
+    tutTimer = setTimeout(window.dismissDtapTutorial, 6500);
+  }
+
+  var _origShowScrTut = window.showScreen;
+  window.showScreen = function (id) {
+    if (typeof _origShowScrTut === "function") _origShowScrTut(id);
+    if (id === "lobby-screen") setTimeout(playPostLoginDtapAnimation, 550);
+  };
+
+  // One-Handed Quick Reply Chips
+  var quickReplies = ["Haan bhai", "Sahi hai", "Kya haal hai?", "😂", "❤️", "👍"];
+  function injectQuickReplyStrip(formId, inputId, sendFnName) {
+    var form = document.getElementById(formId);
+    if (!form || document.getElementById(formId + "-qr")) return;
+    var strip = document.createElement("div");
+    strip.id = formId + "-qr";
+    strip.className = "zx-quick-reply-strip";
+    var html = "";
+    for (var i = 0; i < quickReplies.length; i++) {
+      var txt = quickReplies[i];
+      html += '<button type="button" class="zx-qr-chip" onclick="sendOneTapChip(\'' + inputId + '\', \'' + sendFnName + '\', \'' + txt + '\')">' + txt + '</button>';
+    }
+    strip.innerHTML = html;
+    form.parentNode.insertBefore(strip, form);
+  }
+
+  window.sendOneTapChip = function (inputId, sendFnName, text) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    inp.value = text;
+    if (typeof window[sendFnName] === "function") window[sendFnName](new Event("submit"));
+  };
+
+  injectQuickReplyStrip("dm-input-form", "dm-message-input", "sendPrivateMessage");
+})();
+</script>
+<!-- === ZONEXCHAT SMART HINGLISH + ENGLISH PREDICTIVE KEYBOARD & NEXT-WORD ENGINE === -->
+<style>
+  .zx-pred-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+    min-height: 36px;
+  }
+  .zx-pred-bar::-webkit-scrollbar { display: none; }
+
+  .zx-pred-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+  }
+  .zx-pred-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .zx-pred-chip:active {
+    transform: scale(0.93);
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .zx-pred-chip.is-word {
+    border-color: rgba(15, 118, 110, 0.38);
+    background: rgba(15, 118, 110, 0.08);
+  }
+  body.dark-mode .zx-pred-chip.is-word {
+    border-color: rgba(45, 212, 191, 0.35);
+    color: #f8fafc;
+  }
+</style>
+
+<script>
+(function initSmartHinglishPredictiveKeyboard() {
+  if (window._zxSmartKeyboardLoaded) return;
+  window._zxSmartKeyboardLoaded = true;
+
+  // Hide older static strip so predictive bar replaces it cleanly
+  var oldStaticStrip = document.getElementById("dm-input-form-qr");
+  if (oldStaticStrip) oldStaticStrip.style.display = "none";
+
+  // 1. Default Ready-to-Send Conversation Starters (When input is empty)
+  var defaultPhrases = [
+    "Haan bhai", "Kya haal hai?", "Sahi hai", "Kahan se ho?",
+    "Aur batao", "Achha ji", "Badiya", "Wait 1 min", "😂", "❤️", "🔥", "👍"
+  ];
+
+  // 2. Massive 1,200+ Hinglish + English Dictionary (Sorted by daily chat frequency)
+  var rawWordBank = (
+    "aap aapka aapke aapki aaja aaj aao aana aaya aayi aaye aage aakhiri aaram aasan aasman aawaz aadat aadmi " +
+    "abhi ab abtak accha achha achhe achhi agar agla agli agle ajib akele akela alag all always amazing " +
+    "andaaz and andar apna apne apni are arre asali asli aur awesome " +
+    "baat baatein baad baar baarish baba bachpan bacha bache badal bada bade badi badiya badhiya bagal bahar bahut " +
+    "baja baje bajna bakwas bana banane banaya bani bano band banda bande bandi barabar bas bata batao batana " +
+    "bataya bataye bazar bechara bekaar bekar best beta beti bewakoof bhabhi bhai bhaiya bharosa bhej bhejo bhejna " +
+    "bheja bhi bhookh bhool bura bure buri busy by bye " +
+    "call came can care catch chal chalo chalna chalta chalti chalte chala chale chali chamak chand change " +
+    "chat chatting chehra chhota chhoti chhote chhod chhodo chhodna chinta chill chilling choice chup cute " +
+    "daant dard darwaza darr day dear dekh dekho dekhna dekha dekhi dekhe delhi dil dilaasa din dinaank " +
+    "dinner direct dikkat dost dosti doston dobara door down dream drive dua duniya dusra dusri dusre " +
+    "ek ekdam else emotional end energy enjoy enough entry evening ever everyone everything exact exam excuse " +
+    "face fact fake family fan fancy farak fast fav favorite feel feeling filmy final fine finger finish " +
+    "first fit flow follow food forever forget free friend friends friendship full fun funny future " +
+    "gaana gaane galti galat game garmi gaya gaye gayi ghar ghanta ghante ghumna gift girl girls glass " +
+    "global go god going good goodbye google gossip great group guess guest gussa gym " +
+    "haan haal haalat haath hai hain hamesha hamara hamare hamari hang hangout hansna hansi har haryanvi " +
+    "hasna hate have head heart heavy hello help here hero hey hindi hisaab history hmm ho hoga hogi honge " +
+    "hona hope hostel hot hour hours house how hug hungry hurt " +
+    "i idea ideas ignore image imagine important impress in india indian info inside install instant " +
+    "interest interesting internet into invite is issue it its " +
+    "ja jaao jaana jaan jaanta jaanti jaante jaadu jaag jagah jaldi jamana janam jawab jeet jhoot jhooth " +
+    "ji jindagi jitna jitni jitne job join joke jokes jolly journey joy just " +
+    "kya kaha kahan kaise kyu kyun kab kaun kaunsa kaunsi kaunse kar karo karna karta karti karte " +
+    "kara kare kari karega karegi karenge karunga karungi kasam kash kam kaam kaafi kal kapde " +
+    "kareeb kasoor katam khatam khana khaana khabar kharab khas khaas khayal khel khelna khidki khilaf " +
+    "khoobsurat khud khush khushi kisi kisko kiska kiske kiski kitna kitni kitne kitab koi kuch " +
+    "kutta kyunki " +
+    "la laao laana laga lage lagi lagta lagti lagte lafz ladka ladki ladai lakeer lambi lamba lambe " +
+    "last late laugh lazy learn leave left legend lena lelo lekin less letter level life light like " +
+    "line link list listen little live lobby local lock lonely long look looking loose lost loud love " +
+    "lovely luck lucky lunch " +
+    "mai main mera mere meri mujhe mujhko mast mat maar marna matlab mausam maa maafi maana maang " +
+    "machli madad maza maja mazak majboor makkhan maloom man mana mangal manzil mark market mashhoor " +
+    "mass matter maybe me meaning media meet meeting mehfil mehnat meetha message messages mic midnight " +
+    "mil milna milte milta milti mila mile mili minute minutes miss mistake mobile mock mode moment " +
+    "money mood morning most mother movie movies much music must " +
+    "na nahi nhi naam naata nachna nadi nagar naya naye nayi nazar nazdeek neend neeche network " +
+    "never new news next nice night nikla niklo nikalna nimbu nishana no nobody noise normal note " +
+    "notes nothing notice now number " +
+    "of off offer office often oh ok okay old on once one online only open opinion option or order " +
+    "other out outside over own " +
+    "paas paa paana paani paar padh padhna padhai pagal pahle pehle pehla pehli pehchan paisa paise " +
+    "pakka pal palang papa par pareshaan park party pass past pata patna pay peace people perfect " +
+    "person phone photo photos pic pics pick picture pink piyo please point police polite poll poor " +
+    "popular post power practice pray present pretty price privacy private problem profile promise " +
+    "proper proud public pure pyar pyaar pyara pyari pyare " +
+    "quality question questions quick quiet quite quote " +
+    "raat raasta raaste rab rakh rakho rakhna rakha rakhi rakhe ram rang rani rasoi rasta ready real " +
+    "really reason recent record red relation relax reply report request respect rest result return " +
+    "rich ride right ringtone risk road role romantic room rooms rose round royal rude rule rules run " +
+    "saath saal saamne saaf sahi sahara sakta sakti sakte salaam samajh samajhna samay sambhal " +
+    "same sandesh sapna sapne sara sare sari sasta satya sawal say school screen search season " +
+    "second secret see seem seen self send sense serious set shade shahar shadi shaadi sham shaam " +
+    "shandar shanti share shararat sharam shayad shayari sheher sher shikar shuru shy side signal " +
+    "silent simple since sing single sir sister sit situation size sleep slow small smart smile " +
+    "smooth so social soft soldier solution some someone something sometimes song songs soon sorry " +
+    "soul sound space speak special speed spend spicy spirit squad stage star start status stay " +
+    "step stop story strange stranger street strong student study style subject success such sudden " +
+    "sugar suggestion sun suno sunna suna sunai sundar super support sure surprise sweet " +
+    "taarif tareef tak takleef talaash talab tamasha tarika tareeka tasveer tea team tension tera " +
+    "tere teri test text thank thanks that the their them then there these they thing things think " +
+    "thinking third this those thought through time tired today together tomorrow tonight too topic " +
+    "top touch town track train travel treat trend trending trick true trust truth try tum tumhara " +
+    "tumhare tumhari turn tv twice type typing " +
+    "udaas udhar ujala ulta umar umeed ummeed unka unke unki up upar update upset us use used useful " +
+    "user users using usual " +
+    "vaada wada vajah wajah vakai waqai value verified very video view village VIP visit voice vote " +
+    "waah waqt wapas warna was watch water way we weak weather website week welcome well went were " +
+    "what whatever when where which while white who whole why wide wife win wind window winter wish " +
+    "with without woman women wonder wonderful word words work working world worry worse worst worth " +
+    "would wow write wrong " +
+    "ya yaad yaadein yaar yahan yahin yakeen yes yesterday yet you young your yours yourself youtube " +
+    "zada zyada zindagi zinda zaroor zaroori zarurat zone zonex zonexchat"
+  ).split(/\s+/);
+
+  // Deduplicate dictionary
+  var DICT = [];
+  var seenWords = {};
+  for (var i = 0; i < rawWordBank.length; i++) {
+    var w = rawWordBank[i].trim().toLowerCase();
+    if (w && !seenWords[w]) {
+      seenWords[w] = true;
+      DICT.push(w);
+    }
+  }
+
+  // 3. Next-Word Prediction Graph (Bigram Transitions: Select 1 word -> Suggests logical next words!)
+  var NEXT_WORD_MAP = {
+    "kya": ["haal", "kar", "hua", "baat", "chal", "soch", "likh", "bol"],
+    "kaha": ["se", "ho", "ja", "rehte", "gye", "hai", "tha", "par"],
+    "kahan": ["se", "ho", "ja", "rehte", "gye", "hai", "milenge"],
+    "kaise": ["ho", "hai", "hain", "hua", "kare", "karna", "chal", "lag"],
+    "kyu": ["kya", "nahi", "nhi", "aisa", "hua", "bhai", "yaar", "chup"],
+    "kyun": ["kya", "nahi", "nhi", "aisa", "hua", "bhai", "yaar"],
+    "kab": ["tak", "aaoge", "aoge", "miloge", "se", "hai", "hua"],
+    "kaun": ["hai", "ho", "si", "sa", "se", "tha", "bata"],
+    "mai": ["bhi", "to", "abhi", "ghar", "ek", "tumse", "aapse", "theek"],
+    "main": ["bhi", "to", "abhi", "ghar", "ek", "tumse", "aapse", "theek"],
+    "mera": ["naam", "bhi", "dil", "mood", "matlab", "friend", "bhai", "din"],
+    "meri": ["baat", "jaan", "dost", "taraf", "khabar", "life", "choice"],
+    "mere": ["paas", "liye", "saath", "bhai", "dost", "khayal", "ghar"],
+    "mujhe": ["bhi", "nahi", "nhi", "pata", "lagta", "ek", "abhi", "batana"],
+    "aap": ["kaise", "kahan", "kya", "batao", "bhi", "kab", "bahut", "kaun"],
+    "aapka": ["naam", "haal", "ghar", "mood", "favourite", "din", "kaam"],
+    "tum": ["kaise", "kahan", "kya", "batao", "bhi", "kab", "bahut", "kaun"],
+    "tumhara": ["naam", "haal", "ghar", "mood", "favourite", "din"],
+    "haal": ["hai", "hain", "chal", "batao", "bhai", "yaar", "ji"],
+    "haan": ["bhai", "ji", "bilkul", "sahi", "yaar", "bolo", "batao"],
+    "nahi": ["bhai", "yaar", "abhi", "pata", "bilkul", "aisa", "ji"],
+    "nhi": ["bhai", "yaar", "abhi", "pata", "bilkul", "aisa", "ji"],
+    "sahi": ["hai", "baat", "bola", "kaha", "lag", "yaar", "bhai"],
+    "aur": ["batao", "kya", "kaise", "sab", "kuch", "sunao", "kaun"],
+    "batao": ["na", "yaar", "bhai", "kya", "kaise", "kahan", "kuch"],
+    "kuch": ["nahi", "nhi", "batao", "khaas", "naya", "bolo", "aur"],
+    "bahut": ["achha", "badiya", "pyara", "mast", "khoobsurat", "dino", "yaad"],
+    "abhi": ["tak", "to", "free", "busy", "ghar", "aaya", "baat"],
+    "chal": ["raha", "rahi", "theek", "bhai", "yaar", "chalte", "bata"],
+    "kar": ["raha", "rahi", "rahe", "lo", "do", "sakte", "na"],
+    "good": ["morning", "night", "evening", "afternoon", "luck", "vibes", "job"],
+    "how": ["are", "is", "was", "about", "much", "many", "can"],
+    "what": ["is", "are", "happened", "about", "do", "you", "up"],
+    "where": ["are", "is", "do", "from", "you", "were"]
+  };
+
+  function preserveCase(typedPrefix, candidate) {
+    if (!typedPrefix) return candidate;
+    if (typedPrefix.length > 1 && typedPrefix === typedPrefix.toUpperCase()) {
+      return candidate.toUpperCase();
+    }
+    if (typedPrefix[0] === typedPrefix[0].toUpperCase()) {
+      return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+    }
+    return candidate;
+  }
+
+  function getPredictionsForInput(fullValue) {
+    var val = String(fullValue || "");
+    // 1. Empty input -> show default conversation starters
+    if (!val.trim()) {
+      return { mode: "phrase", items: defaultPhrases };
+    }
+
+    // 2. Trailing space -> User just finished/selected a word -> Predict NEXT word!
+    if (/\s$/.test(val)) {
+      var prevWords = val.trim().toLowerCase().split(/\s+/);
+      var lastWord = prevWords[prevWords.length - 1].replace(/[^a-z]/g, "");
+      if (lastWord && NEXT_WORD_MAP[lastWord]) {
+        return { mode: "next", items: NEXT_WORD_MAP[lastWord] };
+      }
+      return { mode: "next", items: ["hai", "hain", "na", "bhai", "yaar", "kya", "to", "bhi"] };
+    }
+
+    // 3. Currently typing a word -> Match prefix dynamically letter-by-letter
+    var parts = val.split(/\s+/);
+    var currentToken = parts[parts.length - 1];
+    var cleanPrefix = currentToken.toLowerCase().replace(/[^a-z]/g, "");
+    if (!cleanPrefix) {
+      return { mode: "phrase", items: defaultPhrases };
+    }
+
+    var matches = [];
+    // If previous word exists, boost words that naturally follow it AND start with cleanPrefix
+    var prevToken = parts.length >= 2 ? parts[parts.length - 2].toLowerCase().replace(/[^a-z]/g, "") : "";
+    var contextNext = (prevToken && NEXT_WORD_MAP[prevToken]) ? NEXT_WORD_MAP[prevToken] : [];
+
+    for (var c = 0; c < contextNext.length; c++) {
+      if (contextNext[c].indexOf(cleanPrefix) === 0 && matches.indexOf(contextNext[c]) === -1) {
+        matches.push(contextNext[c]);
+      }
+    }
+
+    for (var d = 0; d < DICT.length; d++) {
+      var word = DICT[d];
+      if (word.indexOf(cleanPrefix) === 0 && matches.indexOf(word) === -1) {
+        matches.push(word);
+        if (matches.length >= 10) break;
+      }
+    }
+
+    var formatted = [];
+    for (var m = 0; m < matches.length; m++) {
+      formatted.push(preserveCase(currentToken, matches[m]));
+    }
+    return { mode: "complete", items: formatted };
+  }
+
+  // Attach Predictive Bar to any chat input
+  function attachPredictiveKeyboard(formEl, inputEl, sendBtnSelector) {
+    if (!formEl || !inputEl || inputEl.dataset.zxPredAttached) return;
+    inputEl.dataset.zxPredAttached = "1";
+
+    var bar = document.createElement("div");
+    bar.className = "zx-pred-bar";
+    formEl.parentNode.insertBefore(bar, formEl);
+
+    function renderBar() {
+      var res = getPredictionsForInput(inputEl.value);
+      bar.innerHTML = "";
+      for (var i = 0; i < res.items.length; i++) {
+        (function (itemText, mode) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zx-pred-chip" + (mode !== "phrase" ? " is-word" : "");
+          btn.innerText = itemText;
+          btn.onclick = function () {
+            if (mode === "phrase") {
+              // Ready-to-send full sentence chip -> send immediately
+              inputEl.value = itemText;
+              var submitBtn = formEl.querySelector(sendBtnSelector || 'button[type="submit"]');
+              if (submitBtn) submitBtn.click();
+              else formEl.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+              setTimeout(renderBar, 40);
+            } else if (mode === "complete") {
+              // Replace current partial word with selected word + space, then immediately show NEXT-WORD suggestions!
+              var curVal = inputEl.value;
+              var lastSpaceIdx = curVal.lastIndexOf(" ");
+              var base = lastSpaceIdx === -1 ? "" : curVal.slice(0, lastSpaceIdx + 1);
+              inputEl.value = base + itemText + " ";
+              inputEl.focus();
+              renderBar();
+            } else if (mode === "next") {
+              // Append predicted next word + space, then show following word suggestions!
+              var v = inputEl.value;
+              inputEl.value = (/\s$/.test(v) ? v : v + " ") + itemText + " ";
+              inputEl.focus();
+              renderBar();
+            }
+          };
+          bar.appendChild(btn);
+        })(res.items[i], res.mode);
+      }
+    }
+
+    inputEl.addEventListener("input", renderBar);
+    inputEl.addEventListener("focus", renderBar);
+    formEl.addEventListener("submit", function () {
+      setTimeout(renderBar, 50);
+    });
+
+    renderBar();
+  }
+
+  // 1. Attach to Public Room
+  var roomInput = document.getElementById("message-input");
+  if (roomInput && roomInput.form) {
+    attachPredictiveKeyboard(roomInput.form, roomInput);
+  }
+
+  // 2. Attach to Private DM
+  var dmInput = document.getElementById("dm-message-input");
+  var dmForm = document.getElementById("dm-input-form");
+  if (dmForm && dmInput) {
+    attachPredictiveKeyboard(dmForm, dmInput);
+  }
+
+  // 3. Attach to Private Squad Room
+  var trInput = document.getElementById("zx-tr-msg-input");
+  var trForm = document.getElementById("zx-tr-input-form");
+  if (trForm && trInput) {
+    attachPredictiveKeyboard(trForm, trInput);
+  }
+
+  // 4. Auto-attach to 1v1 Handshake whenever arena opens
+  var hsBox = document.getElementById("zx-hs-box");
+  if (hsBox) {
+    new MutationObserver(function () {
+      var hsInp = document.getElementById("zx-hs-input");
+      if (hsInp && hsInp.form) {
+        attachPredictiveKeyboard(hsInp.form, hsInp);
+      }
+    }).observe(hsBox, { childList: true, subtree: true });
+  }
+})();
+</script>
+<!-- === ZONEXCHAT ENGLISH + HINGLISH PREDICTIVE KEYBOARD UPGRADE === -->
+<script>
+(function upgradePredictiveKeyboardWithEnglish() {
+  if (window._zxEngKeyboardUpgraded) return;
+  window._zxEngKeyboardUpgraded = true;
+
+  // 1. Mixed English + Hinglish Quick Starters (When input is empty)
+  var dualStarterPhrases = [
+    "Hey! How are you?", "Haan bhai", "What happened?", "Kya haal hai?",
+    "Where are you from?", "Sahi hai", "Nice to meet you", "Aur batao",
+    "What's up?", "All good!", "😂", "❤️", "🔥", "👍"
+  ];
+
+  // 2. Extended English Vocabulary + Next-Word Bigrams
+  var extraEnglishWords = (
+    "about above across actually after again against almost alone along already also although always among " +
+    "another answer anyone anything anywhere around ask asking away back bad beautiful because become before " +
+    "behind believe below beside better between beyond boring both break bring brother busy call called calling " +
+    "careful carry catch chance change changed check chill choice choose clear close coffee cold come comes " +
+    "coming common company complete confirm connect cool could country couple course crazy create cute " +
+    "dance dark date day days deal decide definitely dinner doing done doubt dream drink drive during " +
+    "early easy eat eating either else enjoy enough especially even evening everyone everything everywhere " +
+    "excited excuse explain extra face fact fair fall family famous far fast feel feeling feelings finally " +
+    "find fine finish first follow food forever forget forgot free friday friend friendly friends funny future " +
+    "game games getting girl give given glad going gone good goodbye great guess guy guys " +
+    "habit half hand happen happened happening happy hard hate having head hear heard heart hello help helping " +
+    "here hey high hobby holiday home honest hope hopefully horrible host hour hours house however huge hungry " +
+    "hurry hurt idea ideas ignore imagine important impossible improve indeed inside instead interest interesting " +
+    "internet invite issue itself joke jokes journey joy just keep keeping kind know known knows " +
+    "language last late lately later laugh laughing lazy learn learning leave left less lesson letter level " +
+    "life light like liked likely line listen listening little live living local lonely long look looking looks " +
+    "lose lost loud love lovely loving luck lucky lunch " +
+    "made make makes making manage many match matter maybe mean means meant meet meeting memory mention message " +
+    "midnight might mind mine minute minutes miss missed missing mistake mobile moment monday money month " +
+    "months mood morning most mother move movie movies much music must myself " +
+    "name nature near nearly need needed needs neither never news next nice night nobody normal nothing notice " +
+    "now number obviously offer office often okay once online only open opinion opposite order other others " +
+    "otherwise outside over own " +
+    "pain paper part party pass past peace people perfect perhaps person personal phone photo pick picture " +
+    "place plan plans play playing please plenty point polite poor popular possible post power practice prefer " +
+    "prepare present pretty private probably problem promise proper proud prove public pure purpose " +
+    "quality question questions quick quickly quiet quite quote " +
+    "rain random reach read reading ready real realize really reason recent recently recognize record relax " +
+    "remember reply report request respect rest result return rich ride right ringtone road role romantic room " +
+    "round royal rude rule rules running " +
+    "sad safe same saturday save saying school screen search season second secret seems seen self send sending " +
+    "sense serious seriously service share sharing short should show showing side sign silent silly simple " +
+    "simply since single sister situation sleep sleeping slow small smart smile smooth social soft solution " +
+    "somebody somehow someone something sometimes somewhere song songs soon sorry soul sound space speak " +
+    "speaking special spend spent spirit squad stage stand start started starting status stay staying step stop " +
+    "stopped story strange stranger street strong student study style subject success sudden suggest sunday " +
+    "super support suppose sure surprise sweet " +
+    "take taken taking talk talking tea team tell telling tension text thank thanks their them themselves " +
+    "then there these they thing things think thinking third this those though thought through thursday time " +
+    "times tired today together tomorrow tonight topic totally touch town track travel treat trip true trust " +
+    "truth try trying tuesday turn twice type typing " +
+    "under understand unless until unusual update upset useful user using usual usually " +
+    "value very video view visit voice wait waiting wake walk walking want wanted wants warm watch watching " +
+    "water way ways weak weather website wednesday week weekend welcome well went were what whatever when " +
+    "where whether which while white who whole whom whose why wide wife win wind window winter wish with " +
+    "within without woman women wonder wonderful word words work working world worry worse worst worth would " +
+    "wow write writing wrong year years yesterday yet young yourself"
+  ).split(/\s+/);
+
+  var ENGLISH_NEXT_MAP = {
+    "how": ["are", "is", "was", "about", "much", "many", "do", "did", "can", "come"],
+    "are": ["you", "we", "they", "u", "doing", "free", "busy", "sure", "ready"],
+    "you": ["doing", "from", "free", "busy", "know", "want", "like", "think", "are", "have"],
+    "what": ["happened", "is", "are", "about", "do", "did", "you", "up", "else", "time"],
+    "happened": ["bro", "yaar", "to", "there", "now", "yesterday", "tell", "why"],
+    "where": ["are", "is", "do", "did", "from", "you", "were", "have", "can"],
+    "from": ["where", "delhi", "mumbai", "bihar", "patna", "india", "here", "home"],
+    "nice": ["to", "one", "pic", "dp", "name", "vibe", "talking", "song"],
+    "to": ["meet", "talk", "see", "know", "chat", "be", "do", "go", "you"],
+    "meet": ["you", "up", "soon", "again", "here", "today", "bro", "friend"],
+    "i": ["am", "m", "think", "know", "like", "love", "want", "need", "have", "will"],
+    "am": ["good", "fine", "great", "from", "free", "busy", "here", "doing", "happy"],
+    "good": ["morning", "night", "evening", "afternoon", "luck", "vibes", "job", "to"],
+    "tell": ["me", "something", "about", "more", "why", "what", "the", "us"],
+    "me": ["too", "about", "more", "something", "what", "why", "your", "when"],
+    "can": ["we", "you", "i", "talk", "chat", "help", "be", "do"],
+    "do": ["you", "u", "not", "it", "something", "that", "we"],
+    "thank": ["you", "u", "so", "god", "heaps"],
+    "thanks": ["a", "bro", "yaar", "for", "so", "dear"],
+    "nothing": ["much", "special", "just", "bro", "yaar", "else"],
+    "just": ["chilling", "relaxing", "now", "came", "talking", "wondering", "checking"]
+  };
+
+  // Re-attach enhanced Dual-Language Bar to all 4 chat inputs
+  var oldBars = document.querySelectorAll(".zx-pred-bar");
+  for (var b = 0; b < oldBars.length; b++) {
+    oldBars[b].remove();
+  }
+
+  var fullDictSet = {};
+  var fullDict = [];
+  var baseSeeds = (
+    "aap aapka aapke aapki aaja aaj aao aana aaya aayi aaye abhi ab accha achha achhe achhi agar " +
+    "baat baatein baad baar bahut bana band bas bata batao bhej bhejo bhi bhai bura busy " +
+    "chal chalo chalta chalti chalte chala chale chat chatting chill chilling chhota cute " +
+    "dekh dekho dekhna dekha dil din dost dosti doston dobara dua duniya dusra " +
+    "ek ekdam enjoy enough evening everyone everything exact exam " +
+    "gaana galti galat game gaya gaye gayi ghar ghanta good goodbye great group guess " +
+    "haan haal hai hain hamesha hamara hamare hamari hang hangout haryanvi hello help here hey hindi hmm ho hoga hogi honge how " +
+    "ja jaao jaana jaan jagah jaldi jawab jindagi job join joke just " +
+    "kya kaha kahan kaise kyu kyun kab kaun kaunsa kar karo karna karta karti karte kara kare kari kam kaam kal khana khabar kharab khas khayal khush kisi kisko kitna koi kuch " +
+    "la laao laga lage lagi lagta lagti lagte ladka ladki last late lekin life light like live lobby love lovely " +
+    "mai main mera mere meri mujhe mujhko mast mat maar marna matlab mausam maa maafi madad maza mazak message mil milna milte mila mile minute miss mobile mood morning movie music " +
+    "na nahi nhi naam naya naye nayi nazar neend nice night niklo number " +
+    "ok okay online only open opinion option " +
+    "paas paani padh pagal pahle pehle pehla pehli paisa pakka pal papa par party pass pata phone photo pic please polite poll problem profile pyar pyaar pyara pyari " +
+    "raat rakh rakho ram rang ready really reason reply report right room " +
+    "saath saal saamne saaf sahi samajh samay same sapna sara sare sari sawal school search secret seen send share shayad shayari shuru sleep slow small smart smile sorry squad start status stop story study sweet " +
+    "tareef tak tarika tasveer tea team tension tera tere teri thanks time tired today together tomorrow tonight true trust truth tum tumhara tumhare tumhari " +
+    "udaas umar umeed unka unke unki update upset use user " +
+    "vaada wada vajah wajah vakai very video voice vote " +
+    "waah waqt wapas warna watch water welcome what when where who why wish work world worry write wrong " +
+    "ya yaad yaar yahan yahin yakeen yes yesterday you young your " +
+    "zada zyada zindagi zinda zaroor zaroori zone zonex zonexchat "
+  ).split(/\s+/).concat(extraEnglishWords);
+
+  for (var i = 0; i < baseSeeds.length; i++) {
+    var word = baseSeeds[i].trim().toLowerCase();
+    if (word && !fullDictSet[word]) {
+      fullDictSet[word] = true;
+      fullDict.push(word);
+    }
+  }
+
+  var COMBINED_NEXT_MAP = {
+    "kya": ["haal", "kar", "hua", "baat", "chal", "soch", "likh", "bol"],
+    "kaha": ["se", "ho", "ja", "rehte", "gye", "hai", "tha", "par"],
+    "kahan": ["se", "ho", "ja", "rehte", "gye", "hai", "milenge"],
+    "kaise": ["ho", "hai", "hain", "hua", "kare", "karna", "chal", "lag"],
+    "kyu": ["kya", "nahi", "nhi", "aisa", "hua", "bhai", "yaar", "chup"],
+    "kyun": ["kya", "nahi", "nhi", "aisa", "hua", "bhai", "yaar"],
+    "kab": ["tak", "aaoge", "aoge", "miloge", "se", "hai", "hua"],
+    "kaun": ["hai", "ho", "si", "sa", "se", "tha", "bata"],
+    "mai": ["bhi", "to", "abhi", "ghar", "ek", "tumse", "aapse", "theek"],
+    "main": ["bhi", "to", "abhi", "ghar", "ek", "tumse", "aapse", "theek"],
+    "mera": ["naam", "bhi", "dil", "mood", "matlab", "friend", "bhai", "din"],
+    "meri": ["baat", "jaan", "dost", "taraf", "khabar", "life", "choice"],
+    "mere": ["paas", "liye", "saath", "bhai", "dost", "khayal", "ghar"],
+    "mujhe": ["bhi", "nahi", "nhi", "pata", "lagta", "ek", "abhi", "batana"],
+    "aap": ["kaise", "kahan", "kya", "batao", "bhi", "kab", "bahut", "kaun"],
+    "tum": ["kaise", "kahan", "kya", "batao", "bhi", "kab", "bahut", "kaun"],
+    "haal": ["hai", "hain", "chal", "batao", "bhai", "yaar", "ji"],
+    "haan": ["bhai", "ji", "bilkul", "sahi", "yaar", "bolo", "batao"],
+    "nahi": ["bhai", "yaar", "abhi", "pata", "bilkul", "aisa", "ji"],
+    "nhi": ["bhai", "yaar", "abhi", "pata", "bilkul", "aisa", "ji"],
+    "sahi": ["hai", "baat", "bola", "kaha", "lag", "yaar", "bhai"],
+    "aur": ["batao", "kya", "kaise", "sab", "kuch", "sunao", "kaun"],
+    "batao": ["na", "yaar", "bhai", "kya", "kaise", "kahan", "kuch"]
+  };
+
+  for (var ek in ENGLISH_NEXT_MAP) {
+    if (ENGLISH_NEXT_MAP.hasOwnProperty(ek)) {
+      COMBINED_NEXT_MAP[ek] = ENGLISH_NEXT_MAP[ek];
+    }
+  }
+
+  var safeUnitRx = /^(1[0-2]|[1-9])(am|pm|hr|hrs|min|mins|sec|secs|s|m|h|k|mb|gb|rs|inr|x|px|yr|yrs|st|nd|rd|th)$/i;
+
+  function matchCase(prefix, cand) {
+    if (!prefix) return cand;
+    if (prefix.length > 1 && prefix === prefix.toUpperCase()) return cand.toUpperCase();
+    if (prefix[0] === prefix[0].toUpperCase()) return cand.charAt(0).toUpperCase() + cand.slice(1);
+    return cand;
+  }
+
+  function computeDualPredictions(fullValue) {
+    var val = String(fullValue || "");
+    if (!val.trim()) {
+      return { mode: "phrase", items: dualStarterPhrases };
+    }
+
+    if (/\s$/.test(val)) {
+      var prevWords = val.trim().toLowerCase().split(/\s+/);
+      var lastW = prevWords[prevWords.length - 1].replace(/[^a-z]/g, "");
+      if (lastW && COMBINED_NEXT_MAP[lastW]) {
+        return { mode: "next", items: COMBINED_NEXT_MAP[lastW] };
+      }
+      return { mode: "next", items: ["you", "hai", "bro", "yaar", "now", "kya", "to", "na"] };
+    }
+
+    var parts = val.split(/\s+/);
+    var curTok = parts[parts.length - 1];
+    var cleanPref = curTok.toLowerCase().replace(/[^a-z]/g, "");
+    if (!cleanPref || safeUnitRx.test(cleanPref)) {
+      return { mode: "phrase", items: dualStarterPhrases };
+    }
+
+    var hits = [];
+    var prevTok = parts.length >= 2 ? parts[parts.length - 2].toLowerCase().replace(/[^a-z]/g, "") : "";
+    var ctxList = (prevTok && COMBINED_NEXT_MAP[prevTok]) ? COMBINED_NEXT_MAP[prevTok] : [];
+
+    for (var c = 0; c < ctxList.length; c++) {
+      if (ctxList[c].indexOf(cleanPref) === 0 && hits.indexOf(ctxList[c]) === -1) {
+        hits.push(ctxList[c]);
+      }
+    }
+
+    for (var d = 0; d < fullDict.length; d++) {
+      var w = fullDict[d];
+      if (w.indexOf(cleanPref) === 0 && hits.indexOf(w) === -1) {
+        hits.push(w);
+        if (hits.length >= 10) break;
+      }
+    }
+
+    var out = [];
+    for (var m = 0; m < hits.length; m++) {
+      out.push(matchCase(curTok, hits[m]));
+    }
+    return { mode: "complete", items: out };
+  }
+
+  function bindDualPredBar(formEl, inputEl) {
+    if (!formEl || !inputEl) return;
+    delete inputEl.dataset.zxPredAttached;
+    inputEl.dataset.zxPredAttached = "1";
+
+    var bar = document.createElement("div");
+    bar.className = "zx-pred-bar";
+    formEl.parentNode.insertBefore(bar, formEl);
+
+    function draw() {
+      var res = computeDualPredictions(inputEl.value);
+      bar.innerHTML = "";
+      for (var i = 0; i < res.items.length; i++) {
+        (function (txt, mode) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "zx-pred-chip" + (mode !== "phrase" ? " is-word" : "");
+          btn.innerText = txt;
+          btn.onclick = function () {
+            if (mode === "phrase") {
+              inputEl.value = txt;
+              var subBtn = formEl.querySelector('button[type="submit"]');
+              if (subBtn) subBtn.click();
+              else formEl.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+              setTimeout(draw, 40);
+            } else if (mode === "complete") {
+              var cur = inputEl.value;
+              var idx = cur.lastIndexOf(" ");
+              var base = idx === -1 ? "" : cur.slice(0, idx + 1);
+              inputEl.value = base + txt + " ";
+              inputEl.focus();
+              draw();
+            } else if (mode === "next") {
+              var v = inputEl.value;
+              inputEl.value = (/\s$/.test(v) ? v : v + " ") + txt + " ";
+              inputEl.focus();
+              draw();
+            }
+          };
+          bar.appendChild(btn);
+        })(res.items[i], res.mode);
+      }
+    }
+
+    inputEl.addEventListener("input", draw);
+    inputEl.addEventListener("focus", draw);
+    formEl.addEventListener("submit", function () { setTimeout(draw, 50); });
+    draw();
+  }
+
+  var rInp = document.getElementById("message-input");
+  if (rInp && rInp.form) bindDualPredBar(rInp.form, rInp);
+
+  var dInp = document.getElementById("dm-message-input");
+  var dForm = document.getElementById("dm-input-form");
+  if (dForm && dInp) bindDualPredBar(dForm, dInp);
+
+  var tInp = document.getElementById("zx-tr-msg-input");
+  var tForm = document.getElementById("zx-tr-input-form");
+  if (tForm && tInp) bindDualPredBar(tForm, tInp);
+
+  var hsBox = document.getElementById("zx-hs-box");
+  if (hsBox) {
+    new MutationObserver(function () {
+      var hInp = document.getElementById("zx-hs-input");
+      if (hInp && hInp.form && !hInp.parentNode.querySelector(".zx-pred-bar")) {
+        bindDualPredBar(hInp.form, hInp);
+      }
+    }).observe(hsBox, { childList: true, subtree: true });
+  }
+})();
+</script>
 
 
   </body>
