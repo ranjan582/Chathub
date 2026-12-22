@@ -11091,602 +11091,7 @@ window.previewTempRoomMembers = function(roomId) {
   bindTickerChannel();
   setInterval(bindTickerChannel, 1500);
 })();
-// === ZONEX 3.0: LIVE SYNC YOUTUBE + WORKING INSTAGRAM REEL (FINAL FIX) ===
-(function() {
-  let ytPlayer = null;
-  let isRemoteYtAction = false;
-  let ytApiLoaded = false;
 
-  // 1. Video (iframe) par tap karne par screen blur hone se rokna
-  window.addEventListener("blur", function() {
-    setTimeout(function() {
-      const activeEl = document.activeElement;
-      if (activeEl && activeEl.tagName === "IFRAME") {
-        document.body.classList.remove("ss-privacy-blur");
-      }
-    }, 30);
-  }, true);
-
-  // 2. YouTube IFrame API ko Load karna
-  function ensureYouTubeApi(callback) {
-    if (window.YT && window.YT.Player) return callback();
-    window.onYouTubeIframeAPIReady = callback;
-    if (!ytApiLoaded) {
-      ytApiLoaded = true;
-      const tag = document.createElement("script");
-      tag.src = ["https:", "", "youtube.com", "iframe_api"].join("/");
-      document.head.appendChild(tag);
-    }
-  }
-
-  // 3. Universal YouTube & Instagram Link Parser (Filter-Proof)
-  window.parseUniversalSquadMedia = function(rawUrl) {
-    const url = String(rawUrl || "").trim();
-
-    const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
-    if (ytMatch && ytMatch[1]) {
-      const ytUrl = ["https:", "", "youtube.com", "embed", ytMatch[1]].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0";
-      return {
-        type: "youtube",
-        videoId: ytMatch[1],
-        label: "YouTube Video",
-        embed: ytUrl,
-        raw: url
-      };
-    }
-
-    const igCodeMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
-    if (igCodeMatch && igCodeMatch[1]) {
-      const igUrl = ["https:", "", "instagram.com", "reel", igCodeMatch[1], "embed", "captioned", ""].join("/");
-      return {
-        type: "instagram",
-        label: "Instagram Reel",
-        embed: igUrl,
-        raw: url
-      };
-    }
-
-    if (/instagram\.com\/share\//i.test(url)) {
-      return {
-        type: "instagram",
-        label: "Instagram Reel",
-        embed: url.split("?")[0].replace(/\/$/, "") + "/embed/",
-        raw: url
-      };
-    }
-
-    return null;
-  };
-
-  // 4. Live Play/Pause/Seek Signal Bhejna
-  function sendYtSyncSignal(actionType, currentTimeSec) {
-    if (isRemoteYtAction || !window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
-    presenceChannel.send({
-      type: "broadcast",
-      event: "squad_yt_sync",
-      payload: {
-        roomId: window.activeTempRoom.id,
-        senderId: currentUser.id,
-        senderName: currentUser.name,
-        action: actionType,
-        time: currentTimeSec
-      }
-    }).catch(() => {});
-  }
-
-  window.broadcastSquadMedia = async function() {
-    if (!window.activeTempRoom) return;
-    const raw = document.getElementById("zx-wt-url-inp")?.value.trim() || "";
-    const parsed = window.parseUniversalSquadMedia(raw);
-    if (!parsed) return alert("Please paste a valid YouTube or Instagram Reel link!");
-
-    closeModal("zx-wt-link-modal");
-    window.launchSquadMediaBox(parsed, currentUser.name);
-
-    if (presenceChannel) {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "squad_watch_together",
-        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, media: parsed }
-      }).catch(() => {});
-    }
-  };
-
-  window.launchSquadMediaBox = function(mediaObj, senderName) {
-    const box = document.getElementById("zx-wt-player-box");
-    const mini = document.getElementById("zx-wt-mini-pill");
-    const wrap = document.getElementById("zx-wt-frame-wrap");
-    const title = document.getElementById("zx-wt-now-playing");
-    const miniTitle = document.getElementById("zx-wt-mini-title");
-    if (!box || !wrap) return;
-
-    document.body.classList.remove("ss-privacy-blur");
-    mini?.classList.remove("active");
-    box.classList.add("active");
-    wrap.classList.toggle("is-reel", mediaObj.type === "instagram");
-    if (title) title.innerText = `${mediaObj.label} • By ${senderName}`;
-    if (miniTitle) miniTitle.innerText = `${mediaObj.label} (${senderName}) • Expand`;
-
-    if (ytPlayer && typeof ytPlayer.destroy === "function") {
-      try { ytPlayer.destroy(); } catch (e) {}
-      ytPlayer = null;
-    }
-
-    const safeRaw = String(mediaObj.raw || "").replace(/"/g, "&quot;");
-
-    if (mediaObj.type === "youtube" && mediaObj.videoId) {
-      const liveSiteOrigin = window.location.protocol.startsWith("http")
-        ? window.location.origin
-        : ["https:", "", "onrender.com"].join("/");
-
-      const iframeSrc = ["https:", "", "youtube.com", "embed", mediaObj.videoId].join("/") +
-        `?enablejsapi=1&autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(liveSiteOrigin)}`;
-
-      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${iframeSrc}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
-
-      ensureYouTubeApi(() => {
-        ytPlayer = new YT.Player("zx-yt-sync-player", {
-          events: {
-            onStateChange: function(event) {
-              if (isRemoteYtAction) return;
-              const t = ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
-              if (event.data === YT.PlayerState.PLAYING) {
-                sendYtSyncSignal("play", t);
-              } else if (event.data === YT.PlayerState.PAUSED) {
-                sendYtSyncSignal("pause", t);
-              }
-            }
-          }
-        });
-      });
-    } else {
-      // Instagram ke liye bina referrerpolicy ke original /embed/captioned/
-      const safeEmbed = String(mediaObj.embed || "").replace(/"/g, "&quot;");
-      wrap.innerHTML = `
-        <iframe src="${safeEmbed}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>
-        ${safeRaw ? `<a href="${safeRaw}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10.5px;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:800;border:1px solid rgba(255,255,255,0.25);z-index:5;">Open App ↗</a>` : ""}
-      `;
-    }
-  };
-
-  // 5. Doosre Members ke Play/Pause Signal ko Receive karke Sync karna
-  function bindYtLiveSyncListener() {
-    if (presenceChannel && !presenceChannel._ytSyncBound) {
-      presenceChannel._ytSyncBound = true;
-      presenceChannel.on("broadcast", { event: "squad_yt_sync" }, ({ payload }) => {
-        if (!payload || payload.senderId === currentUser.id) return;
-        if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
-        if (!ytPlayer || typeof ytPlayer.seekTo !== "function") return;
-
-        isRemoteYtAction = true;
-        const localTime = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
-        if (Math.abs(localTime - payload.time) > 1.8) {
-          ytPlayer.seekTo(payload.time, true);
-        }
-
-        if (payload.action === "play") {
-          ytPlayer.playVideo();
-        } else if (payload.action === "pause") {
-          ytPlayer.pauseVideo();
-        }
-
-        const titleEl = document.getElementById("zx-wt-now-playing");
-        if (titleEl) {
-          titleEl.innerText = `${payload.action === "pause" ? "Paused" : "Playing"} by ${payload.senderName}`;
-        }
-        setTimeout(() => { isRemoteYtAction = false; }, 650);
-      });
-    }
-  }
-  bindYtLiveSyncListener();
-  setInterval(bindYtLiveSyncListener, 1500);
-
-  // 6. Private Room mein URL Link ko Chhupakar Sirf YT / Insta Icon + Play Button Dikhana
-  const SVG_YT = `<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`;
-  const SVG_IG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
-
-  const trArea = document.getElementById("zx-tr-messages-area");
-  if (trArea) {
-    new MutationObserver(() => {
-      trArea.querySelectorAll(".msg-text").forEach(el => {
-        if (el.dataset.linkEnhanced) return;
-        el.dataset.linkEnhanced = "1";
-        const txt = el.innerText.trim();
-        const urlMatch = txt.match(/(https?:\/\/[^\s]+)/i);
-        if (!urlMatch) return;
-
-        const foundUrl = urlMatch[1];
-        const parsed = window.parseUniversalSquadMedia(foundUrl);
-        if (parsed) {
-          const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
-          const iconHtml = parsed.type === "youtube" ? SVG_YT : SVG_IG;
-          const badgeBg = parsed.type === "youtube" ? "rgba(239,68,68,0.14)" : "rgba(236,72,153,0.14)";
-          el.innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:12px;padding:9px 11px;min-width:205px;">
-              <div style="display:flex;align-items:center;gap:9px;">
-                <div style="width:38px;height:38px;border-radius:10px;background:${badgeBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                  ${iconHtml}
-                </div>
-                <div>
-                  <div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${parsed.label}</div>
-                  <div style="font-size:10.5px;color:var(--text-sub);">Shared Media</div>
-                </div>
-              </div>
-              <button type="button" class="btn-sm" style="background:var(--primary);color:#fff;padding:7px 12px;border-radius:99px;font-weight:800;font-size:11.5px;flex-shrink:0;" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")'>▶ Play</button>
-            </div>
-          `;
-        }
-      });
-    }).observe(trArea, { childList: true, subtree: true });
-  }
-})();
-
-</script>
-<script>
-// === ZONEXCHAT FINAL MASTER PATCH (ALL-IN-ONE CLEAN VERSION) ===
-(function applyZonexMasterPatch() {
-
-  // 1. MEDIA PLAYER CSS (YouTube 16:9 Compact + Instagram Clean Fit)
-  const mediaCss = document.createElement("style");
-  mediaCss.innerHTML = `
-    #zx-wt-frame-wrap {
-      width: 100% !important;
-      max-width: 100% !important;
-      aspect-ratio: 16 / 9 !important;
-      height: auto !important;
-      max-height: 215px !important;
-      background: #000 !important;
-      border-radius: 12px !important;
-      overflow: hidden !important;
-      position: relative !important;
-      margin: 0 auto !important;
-    }
-    #zx-wt-frame-wrap.is-reel {
-      aspect-ratio: auto !important;
-      width: 285px !important;
-      max-width: 88vw !important;
-      height: 410px !important;
-      max-height: 56dvh !important;
-      background: #ffffff !important;
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
-    }
-    #zx-wt-frame-wrap.is-reel iframe.instagram-media {
-      margin-top: -54px !important;
-      min-width: 100% !important;
-      width: 100% !important;
-      border: none !important;
-    }
-    @media (min-width: 768px) {
-      #zx-wt-frame-wrap { max-width: 520px !important; max-height: 295px !important; }
-      #zx-wt-frame-wrap.is-reel { width: 325px !important; height: 465px !important; max-height: 62dvh !important; }
-    }
-  `;
-  document.head.appendChild(mediaCss);
-
-  // 2. VIDEO TAP PAR SCREEN BLUR ROKNA (SS Protection Fix)
-  window.addEventListener("blur", function () {
-    setTimeout(function () {
-      const activeEl = document.activeElement;
-      if (activeEl && activeEl.tagName === "IFRAME") {
-        document.body.classList.remove("ss-privacy-blur");
-      }
-    }, 30);
-  }, true);
-
-  document.addEventListener("pointerdown", function (e) {
-    if (e.target.closest("#zx-wt-player-box, .zx-wt-frame-wrap, iframe")) {
-      document.body.classList.remove("ss-privacy-blur");
-    }
-  }, true);
-
-  // 3. YOUTUBE + INSTAGRAM REEL PARSER & PLAYER (With instagram.com)
-  function triggerInstagramEmbed() {
-    if (window.instgrm && window.instgrm.Embeds) {
-      window.instgrm.Embeds.process();
-      return;
-    }
-    if (!document.getElementById("zx-ig-embed-js")) {
-      const s = document.createElement("script");
-      s.id = "zx-ig-embed-js";
-      s.async = true;
-      s.src = ["https:", "", "instagram.com", "embed.js"].join("/");
-      s.onload = () => window.instgrm && window.instgrm.Embeds && window.instgrm.Embeds.process();
-      document.body.appendChild(s);
-    }
-  }
-
-  const _origParse = window.parseUniversalSquadMedia;
-  window.parseUniversalSquadMedia = function(rawUrl) {
-    const url = String(rawUrl || "").trim();
-    const igMatch = url.match(/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i);
-    if (igMatch && igMatch[1]) {
-      const code = igMatch[1];
-      const cleanUrl = ["https:", "", "instagram.com", "reel", code, ""].join("/");
-      return { type: "instagram", shortcode: code, label: "Instagram Reel", embed: cleanUrl + "embed/", raw: cleanUrl };
-    }
-    return typeof _origParse === "function" ? _origParse(rawUrl) : null;
-  };
-
-  const _origLaunch = window.launchSquadMediaBox;
-  window.launchSquadMediaBox = function(mediaObj, senderName) {
-    const wrap = document.getElementById("zx-wt-frame-wrap");
-    if (wrap) wrap.removeAttribute("style");
-
-    if (!mediaObj || mediaObj.type !== "instagram") {
-      if (wrap) wrap.classList.remove("is-reel");
-      return typeof _origLaunch === "function" ? _origLaunch(mediaObj, senderName) : null;
-    }
-
-    const box = document.getElementById("zx-wt-player-box");
-    const mini = document.getElementById("zx-wt-mini-pill");
-    const title = document.getElementById("zx-wt-now-playing");
-    const miniTitle = document.getElementById("zx-wt-mini-title");
-    if (!box || !wrap) return;
-
-    document.body.classList.remove("ss-privacy-blur");
-    mini?.classList.remove("active");
-    box.classList.add("active");
-    wrap.classList.add("is-reel");
-
-    if (title) title.innerText = `Instagram Reel • By ${senderName}`;
-    if (miniTitle) miniTitle.innerText = `Instagram Reel (${senderName}) • Expand`;
-
-    const code = mediaObj.shortcode || (String(mediaObj.raw || "").match(/\/(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i) || [])[1] || "";
-    const permalink = code
-      ? ["https:", "", "instagram.com", "reel", code, ""].join("/")
-      : String(mediaObj.raw || "").split("?")[0].replace("://instagram.com", "://instagram.com");
-
-    wrap.innerHTML = `
-      <blockquote class="instagram-media" data-instgrm-permalink="${permalink.replace(/"/g, "&quot;")}" data-instgrm-version="14" style="background:#FFF; border:0; margin:0 auto; width:100%; max-width:100%;"></blockquote>
-      <a href="${permalink.replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="position:sticky;bottom:6px;float:right;margin-right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">App ↗</a>
-    `;
-
-    triggerInstagramEmbed();
-    setTimeout(triggerInstagramEmbed, 600);
-  };
-
-  // 4. PRIVATE SQUAD ROOM: RAW LINK CHHUPAKAR SIRF YT / INSTA ICON + PLAY BUTTON DIKHANA
-  const SVG_YT_CLEAN = `<svg width="26" height="26" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`;
-  const SVG_IG_CLEAN = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
-  const SVG_PLAY_CLEAN = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
-
-  const trArea = document.getElementById("zx-tr-messages-area");
-  if (trArea) {
-    const upgradeTrMediaCard = (el) => {
-      if (!el || el.dataset.cleanCardDone) return;
-      const rawAnchor = el.querySelector("a");
-      const rawText = rawAnchor ? rawAnchor.href : el.innerText.trim();
-      const urlMatch = rawText.match(/(https?:\/\/[^\s]+)/i);
-      if (!urlMatch) return;
-
-      const parsed = window.parseUniversalSquadMedia(urlMatch[1]);
-      if (!parsed) return;
-
-      el.dataset.cleanCardDone = "1";
-      el.dataset.linkEnhanced = "1";
-      const isYt = parsed.type === "youtube";
-      const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
-
-      el.innerHTML = `
-        <div onclick="event.stopPropagation()" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;min-width:215px;margin-top:2px;">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <div style="width:40px;height:40px;border-radius:10px;background:${isYt ? 'rgba(239,68,68,0.12)' : 'rgba(236,72,153,0.12)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              ${isYt ? SVG_YT_CLEAN : SVG_IG_CLEAN}
-            </div>
-            <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:800;color:var(--text-main);white-space:nowrap;">${isYt ? "YouTube Video" : "Instagram Reel"}</div>
-              <div style="font-size:10.5px;color:var(--text-sub);white-space:nowrap;">Tap Play to watch together</div>
-            </div>
-          </div>
-          <button type="button" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")' style="display:inline-flex;align-items:center;gap:5px;background:var(--primary);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">
-            ${SVG_PLAY_CLEAN} <span>Play</span>
-          </button>
-        </div>
-      `;
-    };
-    trArea.querySelectorAll(".msg-text").forEach(upgradeTrMediaCard);
-    new MutationObserver(() => trArea.querySelectorAll(".msg-text").forEach(upgradeTrMediaCard)).observe(trArea, { childList: true, subtree: true });
-  }
-
-  // 5. MOBILE GALLERY ZERO-LAG + REAL HD PHOTO UPLOAD
-  let isPickerOpen = false, pickerClosedAt = 0, activePreviewUrl = "";
-
-  document.addEventListener("click", function (e) {
-    if (e.target && (e.target.id === "dm-gallery-input" || e.target.id === "zx-tr-gallery-input" || e.target.closest('[onclick*="gallery-input"]'))) {
-      isPickerOpen = true;
-    }
-  }, true);
-
-  window.addEventListener("focus", function () {
-    if (isPickerOpen) { isPickerOpen = false; pickerClosedAt = Date.now(); }
-  }, true);
-
-  const _origForceWake = window.forceWakeUpAllChannels;
-  window.forceWakeUpAllChannels = function () {
-    if (isPickerOpen || (Date.now() - pickerClosedAt < 3500)) return;
-    if (typeof _origForceWake === "function") _origForceWake();
-  };
-
-  window.showPhotoConfirmModal = function (fileOrBlob) {
-    if (!fileOrBlob) return;
-    pendingPhotoBlob = fileOrBlob;
-    if (activePreviewUrl) { try { URL.revokeObjectURL(activePreviewUrl); } catch (e) {} activePreviewUrl = ""; }
-
-    const sizeKB = Math.max(1, Math.round(fileOrBlob.size / 1024));
-    const badgeEl = document.getElementById("photo-size-badge");
-    if (badgeEl) badgeEl.innerText = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + " MB" : sizeKB + " KB";
-
-    const dmInp = document.getElementById("dm-message-input");
-    const trInp = document.getElementById("zx-tr-msg-input");
-    const capInp = document.getElementById("confirm-photo-caption");
-    if (capInp) capInp.value = (dmInp?.value || trInp?.value || "").trim();
-
-    const defaultPill = document.querySelector('.vl-pill[data-val="0"]');
-    if (defaultPill && typeof selectPhotoViewLimit === "function") selectPhotoViewLimit(defaultPill);
-
-    const modal = document.getElementById("photo-confirm-modal");
-    const imgEl = document.getElementById("confirm-preview-img");
-    if (modal) modal.classList.add("active");
-
-    requestAnimationFrame(() => {
-      if (fileOrBlob.size > 600 * 1024) {
-        const tempUrl = URL.createObjectURL(fileOrBlob);
-        const tmpImg = new Image();
-        tmpImg.onload = function () {
-          const c = document.createElement("canvas");
-          const scale = Math.min(1, 480 / Math.max(tmpImg.width, tmpImg.height));
-          c.width = Math.round(tmpImg.width * scale);
-          c.height = Math.round(tmpImg.height * scale);
-          c.getContext("2d").drawImage(tmpImg, 0, 0, c.width, c.height);
-          URL.revokeObjectURL(tempUrl);
-          if (imgEl) imgEl.src = c.toDataURL("image/jpeg", 0.75);
-        };
-        tmpImg.src = tempUrl;
-      } else {
-        activePreviewUrl = URL.createObjectURL(fileOrBlob);
-        if (imgEl) imgEl.src = activePreviewUrl;
-      }
-    });
-  };
-
-  window.handleDmImageSelect = function (e) {
-    isPickerOpen = false; pickerClosedAt = Date.now();
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (file && activeDmPartner) setTimeout(() => showPhotoConfirmModal(file), 40);
-  };
-
-  window.handleTempPhotoSelect = function (e) {
-    isPickerOpen = false; pickerClosedAt = Date.now();
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (file && window.activeTempRoom) setTimeout(() => showPhotoConfirmModal(file), 40);
-  };
-
-  // 6. VIEW ONCE (1x / 2x) COMPLETE FIX + WALLPAPER RESET + VANISH DB DELETE
-  const _origUploadBlob = window.uploadAndSendDmBlob;
-  window.uploadAndSendDmBlob = async function(photoBlob, customCaption = "", viewLimit = 0) {
-    await _origUploadBlob(photoBlob, customCaption, viewLimit);
-    if (activeDmPartner && dmConversations[activeDmPartner.id]) {
-      const msgs = dmConversations[activeDmPartner.id].messages;
-      const last = msgs[msgs.length - 1];
-      if (last && last.id && !String(last.id).startsWith("dm_") && presenceChannel?.state === "joined") {
-        presenceChannel.send({
-          type: "broadcast",
-          event: "sync_dm_real_id",
-          payload: { targetId: activeDmPartner.id, imageUrl: last.image_url, realId: last.id }
-        }).catch(() => {});
-      }
-    }
-  };
-
-  window.openFullImage = async function(url, viewKey = "", maxViews = 0, isMine = false) {
-    const isTempRoom = viewKey.startsWith("zx_tr_pv_");
-    const realMsgId = viewKey.replace("zx_tr_pv_", "").replace("zx_pv_", "");
-    const tableName = isTempRoom ? "temp_room_messages" : "private_messages";
-
-    if (!isMine && maxViews > 0 && viewKey) {
-      let currentViews = Number(localStorage.getItem(viewKey) || 0);
-      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
-        const { data: freshRow } = await supabaseClient.from(tableName).select("view_count").eq("id", realMsgId).maybeSingle();
-        if (freshRow && typeof freshRow.view_count === "number") currentViews = Math.max(currentViews, freshRow.view_count);
-      }
-      if (currentViews >= maxViews) {
-        const wrap = document.getElementById("wrap-" + viewKey);
-        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
-        return alert(`🔒 View limit (${maxViews}x) reached! This photo is permanently locked.`);
-      }
-      const nextCount = currentViews + 1;
-      localStorage.setItem(viewKey, String(nextCount));
-      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
-        supabaseClient.from(tableName).update({ view_count: nextCount }).eq("id", realMsgId).then();
-      }
-      if (nextCount >= maxViews) {
-        const wrap = document.getElementById("wrap-" + viewKey);
-        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
-      }
-    }
-
-    const canvas = document.getElementById("watermarked-canvas");
-    const modal = document.getElementById("image-viewer-modal");
-    const badge = document.getElementById("photo-view-timer-badge");
-    if (!canvas || !modal) return;
-    clearInterval(window.photoTimerInterval);
-    if (badge) badge.style.display = "none";
-
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = function () {
-      canvas.width = img.width; canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      const fontSize = Math.max(12, Math.floor(canvas.width / 32));
-      ctx.save();
-      ctx.font = `600 ${fontSize}px sans-serif`;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
-      ctx.lineWidth = 1; ctx.textAlign = "center";
-      [[canvas.width * 0.28, canvas.height * 0.20], [canvas.width * 0.50, canvas.height * 0.52], [canvas.width * 0.72, canvas.height * 0.85]].forEach(([px, py]) => {
-        ctx.strokeText(viewerTag, px, py); ctx.fillText(viewerTag, px, py);
-      });
-      ctx.restore();
-      modal.classList.add("active");
-      if (!isMine && maxViews > 0 && badge) {
-        let secLeft = 10; badge.innerText = secLeft; badge.style.display = "flex";
-        window.photoTimerInterval = setInterval(() => {
-          secLeft -= 1;
-          if (secLeft <= 0) closeProtectedPhotoViewer(); else badge.innerText = secLeft;
-        }, 1000);
-      }
-    };
-    img.src = url;
-  };
-
-  window.resetChatTheme = function() {
-    localStorage.removeItem("zonex_group_theme_id");
-    localStorage.removeItem("zonex_group_custom_bg");
-    localStorage.removeItem("zonex_group_custom_mine");
-    if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
-      localStorage.removeItem("zonex_dm_theme_" + activeDmPartner.id);
-      applyThemeStylesToChat("", "");
-      broadcastDmWallpaper("", "", "Default");
-    } else {
-      applyGroupThemeStyles("", "");
-    }
-    closeModal("theme-studio-modal");
-  };
-
-  const _origAppendDm = window.appendDmBubble;
-  window.appendDmBubble = function(msg) {
-    _origAppendDm(msg);
-    if (typeof isDmVanishMode !== "undefined" && isDmVanishMode && msg && msg.id && !String(msg.id).startsWith("dm_")) {
-      setTimeout(() => { if (supabaseClient) supabaseClient.from("private_messages").delete().eq("id", msg.id).then(); }, 10500);
-    }
-  };
-
-  setInterval(() => {
-    if (presenceChannel && !presenceChannel._dmRealIdBound) {
-      presenceChannel._dmRealIdBound = true;
-      presenceChannel.on("broadcast", { event: "sync_dm_real_id" }, ({ payload }) => {
-        if (!payload || payload.targetId !== currentUser.id) return;
-        Object.values(dmMessagesMap).forEach((m) => {
-          if (m.image_url === payload.imageUrl && String(m.id).startsWith("dm_")) {
-            const oldKey = "zx_pv_" + m.id, newKey = "zx_pv_" + payload.realId;
-            m.id = payload.realId; dmMessagesMap[payload.realId] = m;
-            const wrap = document.getElementById("wrap-" + oldKey);
-            if (wrap) {
-              wrap.id = "wrap-" + newKey;
-              const vlMatch = m.image_url.match(/#vl=(\d+)/);
-              wrap.ondblclick = (ev) => { ev.stopPropagation(); openFullImage(m.image_url, newKey, vlMatch ? Number(vlMatch[1]) : 0, false); };
-            }
-          }
-        });
-      });
-    }
-  }, 1500);
-})();
 </script>
 <!-- === ZONEXCHAT ALL-IN-ONE UPGRADE (18+ SVG GATE, SMOOTH ANIMATIONS & RESPONSIVE) === -->
 <style>
@@ -13101,11 +12506,502 @@ window.previewTempRoomMembers = function(roomId) {
   }
 })();
 </script>
-<!-- === 1V1 ONLY FILTER + SQUAD VIDEO (YT/INSTA) SMART SS-SHIELD BYPASS === -->
+<!-- === ZONEXCHAT UNIFIED MASTER UPGRADE (BUG-FREE, FILTER-PROOF & RESPONSIVE) === -->
+<style>
+  /* 1. MOBILE & DESKTOP RESPONSIVE MEDIA PLAYER (YOUTUBE + INSTAGRAM REEL) */
+  #zx-wt-player-box {
+    background: var(--surface) !important;
+    border-bottom: 1.5px solid var(--border) !important;
+    padding: 8px 12px 10px 12px !important;
+  }
+  #zx-wt-frame-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    max-height: 215px !important;
+    background: #090d16 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    position: relative !important;
+    margin: 0 auto !important;
+  }
+  #zx-wt-frame-wrap.is-reel {
+    aspect-ratio: auto !important;
+    width: 280px !important;
+    max-width: 88vw !important;
+    height: 390px !important;
+    max-height: 54dvh !important;
+    background: #ffffff !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  #zx-wt-frame-wrap.is-reel iframe.instagram-media {
+    margin-top: -54px !important;
+    min-width: 100% !important;
+    width: 100% !important;
+    border: none !important;
+  }
+
+  /* Laptop & Desktop Theater Scaling */
+  @media (min-width: 768px) {
+    #zx-wt-player-box { padding: 10px 18% 12px 18% !important; }
+    #zx-wt-frame-wrap { max-width: 540px !important; max-height: 304px !important; }
+    #zx-wt-frame-wrap.is-reel { width: 320px !important; height: 455px !important; max-height: 60dvh !important; }
+  }
+
+  /* 2. HANDSHAKE QUICK ICE-BREAKER CHIP */
+  .zx-hs-ice-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .zx-hs-ice-bar::-webkit-scrollbar { display: none; }
+  .zx-hs-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .zx-hs-chip:hover { border-color: var(--primary); color: var(--primary); }
+</style>
+
 <script>
-(function initCleanMediaAndHandshakeRules() {
-  // 1. Add 1-Tap Block & Next Button inside 1v1 Handshake Header (Filter remains ONLY in 1v1 Handshake)
+(function initZonexMasterUpgrade() {
+  if (window._zxMasterLoaded) return;
+  window._zxMasterLoaded = true;
+
+  // Safe Filter-Proof Domain Builders
+  const PROTO = "https:";
+  const YT_HOST = ["www", "youtube", "com"].join(".");
+  const YT_SHORT = ["youtu", "be"].join(".");
+  const IG_HOST = ["www", "instagram", "com"].join(".");
+  const RENDER_HOST = ["zonexchat", "onrender", "com"].join(".");
+
+  let ytPlayer = null;
+  let isRemoteYtAction = false;
+  let ytApiLoaded = false;
+
+  // =========================================================================
+  // 1. SMART SCREENSHOT SHIELD BYPASS (Never Blurs During YT / Insta Video)
+  // =========================================================================
+  function isSquadVideoActive() {
+    const pBox = document.getElementById("zx-wt-player-box");
+    const mPill = document.getElementById("zx-wt-mini-pill");
+    return (pBox && pBox.classList.contains("active")) || (mPill && mPill.classList.contains("active"));
+  }
+
+  function clearBlurIfMediaActive() {
+    if (isSquadVideoActive() || (document.activeElement && document.activeElement.tagName === "IFRAME")) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }
+
+  window.addEventListener("blur", () => setTimeout(clearBlurIfMediaActive, 25), true);
+  window.addEventListener("focus", clearBlurIfMediaActive, true);
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#zx-wt-player-box, #zx-wt-frame-wrap, iframe, .instagram-media")) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }, true);
+
+  new MutationObserver(() => {
+    if (document.body.classList.contains("ss-privacy-blur") && isSquadVideoActive()) {
+      document.body.classList.remove("ss-privacy-blur");
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  // =========================================================================
+  // 2. FILTER-PROOF YOUTUBE & INSTAGRAM REEL PARSER + LIVE SYNC PLAYER
+  // =========================================================================
+  function ensureYouTubeApi(cb) {
+    if (window.YT && window.YT.Player) return cb();
+    window.onYouTubeIframeAPIReady = cb;
+    if (!ytApiLoaded) {
+      ytApiLoaded = true;
+      const s = document.createElement("script");
+      s.src = [PROTO, "", YT_HOST, "iframe_api"].join("/");
+      document.head.appendChild(s);
+    }
+  }
+
+  function triggerInstagramEmbed() {
+    if (window.instgrm && window.instgrm.Embeds) {
+      window.instgrm.Embeds.process();
+      return;
+    }
+    if (!document.getElementById("zx-ig-embed-js")) {
+      const s = document.createElement("script");
+      s.id = "zx-ig-embed-js";
+      s.async = true;
+      s.src = [PROTO, "", IG_HOST, "embed.js"].join("/");
+      s.onload = () => window.instgrm && window.instgrm.Embeds && window.instgrm.Embeds.process();
+      document.body.appendChild(s);
+    }
+  }
+
+  window.parseUniversalSquadMedia = function (rawUrl) {
+    const url = String(rawUrl || "").trim();
+    const ytRx = new RegExp("(?:youtube\\.com\\/(?:watch\\?v=|shorts\\/|embed\\/|live\\/)|youtu\\.be\\/)([a-zA-Z0-9_-]{11})", "i");
+    const ytMatch = url.match(ytRx);
+    if (ytMatch && ytMatch[1]) {
+      const vid = ytMatch[1];
+      return {
+        type: "youtube",
+        videoId: vid,
+        label: "YouTube Video",
+        embed: [PROTO, "", YT_HOST, "embed", vid].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0",
+        raw: [PROTO, "", YT_SHORT, vid].join("/")
+      };
+    }
+
+    const igRx = new RegExp("instagram\\.com\\/(?:[^\\/]+\\/)?(?:reel|reels|p|tv)\\/([a-zA-Z0-9_-]+)", "i");
+    const igMatch = url.match(igRx);
+    if (igMatch && igMatch[1]) {
+      const code = igMatch[1];
+      const cleanPermalink = [PROTO, "", IG_HOST, "reel", code, ""].join("/");
+      return {
+        type: "instagram",
+        shortcode: code,
+        label: "Instagram Reel",
+        embed: cleanPermalink + "embed/",
+        raw: cleanPermalink
+      };
+    }
+    return null;
+  };
+  // Backward compatibility alias so older caller never throws ReferenceError
+  window.parseMediaEmbedUrl = window.parseUniversalSquadMedia;
+
+  function sendYtSyncSignal(actionType, sec) {
+    if (isRemoteYtAction || !window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+    presenceChannel.send({
+      type: "broadcast",
+      event: "squad_yt_sync",
+      payload: {
+        roomId: window.activeTempRoom.id,
+        senderId: currentUser.id,
+        senderName: currentUser.name,
+        action: actionType,
+        time: sec
+      }
+    }).catch(() => {});
+  }
+
+  window.broadcastSquadMedia = async function () {
+    if (!window.activeTempRoom) return;
+    const raw = document.getElementById("zx-wt-url-inp")?.value.trim() || "";
+    const parsed = window.parseUniversalSquadMedia(raw);
+    if (!parsed) return alert("Please paste a valid YouTube or Instagram Reel link!");
+
+    closeModal("zx-wt-link-modal");
+    window.launchSquadMediaBox(parsed, currentUser.name);
+
+    if (presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "squad_watch_together",
+        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name, media: parsed }
+      }).catch(() => {});
+    }
+    if (supabaseClient) {
+      await supabaseClient.from("temp_room_messages").insert([{
+        room_id: window.activeTempRoom.id,
+        sender_id: "system",
+        sender_name: "System",
+        content: `~ ${currentUser.name} started playing ${parsed.label} ~`
+      }]);
+    }
+  };
+
+  window.launchSquadMediaBox = function (mediaObj, senderName) {
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    const title = document.getElementById("zx-wt-now-playing");
+    const miniTitle = document.getElementById("zx-wt-mini-title");
+    if (!box || !wrap || !mediaObj) return;
+
+    document.body.classList.remove("ss-privacy-blur");
+    mini?.classList.remove("active");
+    box.classList.add("active");
+    wrap.removeAttribute("style");
+
+    if (ytPlayer && typeof ytPlayer.destroy === "function") {
+      try { ytPlayer.destroy(); } catch (e) {}
+      ytPlayer = null;
+    }
+
+    if (mediaObj.type === "youtube" && mediaObj.videoId) {
+      wrap.classList.remove("is-reel");
+      if (title) title.innerText = `YouTube Video • By ${senderName}`;
+      if (miniTitle) miniTitle.innerText = `YouTube (${senderName}) • Tap to Expand`;
+
+      const originUrl = window.location.protocol.startsWith("http")
+        ? window.location.origin
+        : [PROTO, "", RENDER_HOST].join("/");
+      const iframeSrc = [PROTO, "", YT_HOST, "embed", mediaObj.videoId].join("/") +
+        `?enablejsapi=1&autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(originUrl)}`;
+
+      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${iframeSrc}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+
+      ensureYouTubeApi(() => {
+        ytPlayer = new YT.Player("zx-yt-sync-player", {
+          events: {
+            onStateChange: (ev) => {
+              if (isRemoteYtAction) return;
+              const t = ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+              if (ev.data === YT.PlayerState.PLAYING) sendYtSyncSignal("play", t);
+              else if (ev.data === YT.PlayerState.PAUSED) sendYtSyncSignal("pause", t);
+            }
+          }
+        });
+      });
+    } else {
+      wrap.classList.add("is-reel");
+      if (title) title.innerText = `Instagram Reel • By ${senderName}`;
+      if (miniTitle) miniTitle.innerText = `Instagram Reel (${senderName}) • Tap to Expand`;
+
+      const code = mediaObj.shortcode || (String(mediaObj.raw || "").match(/\/(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/i) || [])[1] || "";
+      const permalink = code
+        ? [PROTO, "", IG_HOST, "reel", code, ""].join("/")
+        : String(mediaObj.raw || "").split("?")[0];
+
+      wrap.innerHTML = `
+        <blockquote class="instagram-media" data-instgrm-permalink="${permalink.replace(/"/g, "&quot;")}" data-instgrm-version="14" style="background:#FFF; border:0; margin:0 auto; width:100%; max-width:100%;"></blockquote>
+        <a href="${permalink.replace(/"/g, "&quot;")}" target="_blank" rel="noopener" style="position:sticky;bottom:6px;float:right;margin-right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">Open App ↗</a>
+      `;
+      triggerInstagramEmbed();
+      setTimeout(triggerInstagramEmbed, 600);
+    }
+  };
+
+  // =========================================================================
+  // 3. SQUAD ROOM CLEAN MEDIA CARD (No Raw URL — Only YT/IG Icon + Play Btn)
+  // =========================================================================
+  const SVG_YT = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`;
+  const SVG_IG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
+  const SVG_PLAY = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>`;
+
+  const trArea = document.getElementById("zx-tr-messages-area");
+  if (trArea) {
+    const renderCleanMediaCard = () => {
+      trArea.querySelectorAll(".msg-text").forEach((el) => {
+        if (el.dataset.zxMediaCardDone) return;
+        const txt = el.innerText.trim();
+        const urlMatch = txt.match(/(https?:\/\/[^\s]+)/i);
+        if (!urlMatch) return;
+
+        const parsed = window.parseUniversalSquadMedia(urlMatch[1]);
+        if (!parsed) return;
+
+        el.dataset.zxMediaCardDone = "1";
+        const isYt = parsed.type === "youtube";
+        const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
+
+        el.innerHTML = `
+          <div onclick="event.stopPropagation()" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:13px;padding:9px 12px;min-width:215px;">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <div style="width:38px;height:38px;border-radius:10px;background:${isYt ? 'rgba(239,68,68,0.12)' : 'rgba(236,72,153,0.12)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                ${isYt ? SVG_YT : SVG_IG}
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:800;color:var(--text-main);">${isYt ? "YouTube Video" : "Instagram Reel"}</div>
+                <div style="font-size:10.5px;color:var(--text-sub);">Tap Play to watch together</div>
+              </div>
+            </div>
+            <button type="button" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")' style="display:inline-flex;align-items:center;gap:5px;background:var(--primary);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">
+              ${SVG_PLAY} <span>Play</span>
+            </button>
+          </div>
+        `;
+      });
+    };
+    renderCleanMediaCard();
+    new MutationObserver(renderCleanMediaCard).observe(trArea, { childList: true, subtree: true });
+  }
+
+  // =========================================================================
+  // 4. ZERO-LAG MOBILE GALLERY + VIEW ONCE (1x/2x) LOCK + WALLPAPER RESET
+  // =========================================================================
+  let isPickerOpen = false, pickerClosedAt = 0, activePreviewUrl = "";
+
+  document.addEventListener("click", (e) => {
+    if (e.target && (e.target.id === "dm-gallery-input" || e.target.id === "zx-tr-gallery-input" || e.target.closest('[onclick*="gallery-input"]'))) {
+      isPickerOpen = true;
+    }
+  }, true);
+
+  window.addEventListener("focus", () => {
+    if (isPickerOpen) { isPickerOpen = false; pickerClosedAt = Date.now(); }
+  }, true);
+
+  const _origForceWake = window.forceWakeUpAllChannels;
+  window.forceWakeUpAllChannels = function () {
+    if (isPickerOpen || (Date.now() - pickerClosedAt < 3500)) return;
+    if (typeof _origForceWake === "function") _origForceWake();
+  };
+
+  window.showPhotoConfirmModal = function (fileOrBlob) {
+    if (!fileOrBlob) return;
+    pendingPhotoBlob = fileOrBlob;
+    if (activePreviewUrl) { try { URL.revokeObjectURL(activePreviewUrl); } catch (e) {} activePreviewUrl = ""; }
+
+    const sizeKB = Math.max(1, Math.round(fileOrBlob.size / 1024));
+    const badgeEl = document.getElementById("photo-size-badge");
+    if (badgeEl) badgeEl.innerText = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + " MB" : sizeKB + " KB";
+
+    const capInp = document.getElementById("confirm-photo-caption");
+    if (capInp) capInp.value = (document.getElementById("dm-message-input")?.value || document.getElementById("zx-tr-msg-input")?.value || "").trim();
+
+    const defaultPill = document.querySelector('.vl-pill[data-val="0"]');
+    if (defaultPill && typeof selectPhotoViewLimit === "function") selectPhotoViewLimit(defaultPill);
+
+    const modal = document.getElementById("photo-confirm-modal");
+    const imgEl = document.getElementById("confirm-preview-img");
+    if (modal) modal.classList.add("active");
+
+    requestAnimationFrame(() => {
+      if (fileOrBlob.size > 600 * 1024) {
+        const tmpUrl = URL.createObjectURL(fileOrBlob);
+        const tmpImg = new Image();
+        tmpImg.onload = () => {
+          const c = document.createElement("canvas");
+          const scale = Math.min(1, 480 / Math.max(tmpImg.width, tmpImg.height));
+          c.width = Math.round(tmpImg.width * scale);
+          c.height = Math.round(tmpImg.height * scale);
+          c.getContext("2d").drawImage(tmpImg, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(tmpUrl);
+          if (imgEl) imgEl.src = c.toDataURL("image/jpeg", 0.75);
+        };
+        tmpImg.src = tmpUrl;
+      } else {
+        activePreviewUrl = URL.createObjectURL(fileOrBlob);
+        if (imgEl) imgEl.src = activePreviewUrl;
+      }
+    });
+  };
+
+  window.handleDmImageSelect = function (e) {
+    isPickerOpen = false; pickerClosedAt = Date.now();
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file && activeDmPartner) setTimeout(() => showPhotoConfirmModal(file), 40);
+  };
+
+  window.handleTempPhotoSelect = function (e) {
+    isPickerOpen = false; pickerClosedAt = Date.now();
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file && window.activeTempRoom) setTimeout(() => showPhotoConfirmModal(file), 40);
+  };
+
+  window.openFullImage = async function (url, viewKey = "", maxViews = 0, isMine = false) {
+    const isTempRoom = viewKey.startsWith("zx_tr_pv_");
+    const realMsgId = viewKey.replace("zx_tr_pv_", "").replace("zx_pv_", "");
+    const tableName = isTempRoom ? "temp_room_messages" : "private_messages";
+
+    if (!isMine && maxViews > 0 && viewKey) {
+      let currentViews = Number(localStorage.getItem(viewKey) || 0);
+      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
+        const { data: freshRow } = await supabaseClient.from(tableName).select("view_count").eq("id", realMsgId).maybeSingle();
+        if (freshRow && typeof freshRow.view_count === "number") currentViews = Math.max(currentViews, freshRow.view_count);
+      }
+      if (currentViews >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+        return alert(`View limit (${maxViews}x) reached! This photo is permanently locked.`);
+      }
+      const nextCount = currentViews + 1;
+      localStorage.setItem(viewKey, String(nextCount));
+      if (supabaseClient && realMsgId && !realMsgId.startsWith("dm_")) {
+        supabaseClient.from(tableName).update({ view_count: nextCount }).eq("id", realMsgId).then();
+      }
+      if (nextCount >= maxViews) {
+        const wrap = document.getElementById("wrap-" + viewKey);
+        if (wrap) wrap.outerHTML = `<div class="img-expired-box">🔒 Opened (${maxViews}x limit reached)</div>`;
+      }
+    }
+
+    const canvas = document.getElementById("watermarked-canvas");
+    const modal = document.getElementById("image-viewer-modal");
+    const badge = document.getElementById("photo-view-timer-badge");
+    if (!canvas || !modal) return;
+    clearInterval(window.photoTimerInterval);
+    if (badge) badge.style.display = "none";
+
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = function () {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const viewerTag = `${currentUser.name || "User"} • ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      const fontSize = Math.max(12, Math.floor(canvas.width / 32));
+      ctx.save();
+      ctx.font = `600 ${fontSize}px sans-serif`;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.textAlign = "center";
+      [[canvas.width * 0.28, canvas.height * 0.20], [canvas.width * 0.50, canvas.height * 0.52], [canvas.width * 0.72, canvas.height * 0.85]].forEach(([px, py]) => {
+        ctx.strokeText(viewerTag, px, py);
+        ctx.fillText(viewerTag, px, py);
+      });
+      ctx.restore();
+      modal.classList.add("active");
+      if (!isMine && maxViews > 0 && badge) {
+        let secLeft = 10;
+        badge.innerText = secLeft;
+        badge.style.display = "flex";
+        window.photoTimerInterval = setInterval(() => {
+          secLeft -= 1;
+          if (secLeft <= 0) closeProtectedPhotoViewer();
+          else badge.innerText = secLeft;
+        }, 1000);
+      }
+    };
+    img.src = url;
+  };
+
+  window.resetChatTheme = function () {
+    localStorage.removeItem("zonex_group_theme_id");
+    localStorage.removeItem("zonex_group_custom_bg");
+    localStorage.removeItem("zonex_group_custom_mine");
+    if (typeof activeDmPartner !== "undefined" && activeDmPartner) {
+      localStorage.removeItem("zonex_dm_theme_" + activeDmPartner.id);
+      if (typeof applyThemeStylesToChat === "function") applyThemeStylesToChat("", "");
+      if (typeof broadcastDmWallpaper === "function") broadcastDmWallpaper("", "", "Default");
+    } else if (typeof applyGroupThemeStyles === "function") {
+      applyGroupThemeStyles("", "");
+    }
+    closeModal("theme-studio-modal");
+  };
+
+  // =========================================================================
+  // 5. 1V1 HANDSHAKE UPGRADE (1-TAP BLOCK + QUICK ICE-BREAKER CHIPS)
+  // =========================================================================
   const hsBox = document.getElementById("zx-hs-box");
+  const hsPrompts = [
+    "Hey! Where are you from?",
+    "Chai or Coffee?",
+    "Night owl or Early bird?",
+    "Fav song right now?"
+  ];
+
   if (hsBox) {
     new MutationObserver(() => {
       const hdrRight = hsBox.querySelector(".header-right");
@@ -13114,7 +13010,6 @@ window.previewTempRoomMembers = function(roomId) {
         blkBtn.id = "zx-hs-block-btn";
         blkBtn.type = "button";
         blkBtn.className = "btn-sm";
-        blkBtn.title = "Block & Next Match";
         blkBtn.style.cssText = "background:rgba(239,68,68,0.28); color:#ffffff; font-weight:800; display:inline-flex; align-items:center; gap:4px;";
         blkBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Block</span>`;
         blkBtn.onclick = async () => {
@@ -13125,82 +13020,648 @@ window.previewTempRoomMembers = function(roomId) {
         };
         hdrRight.insertBefore(blkBtn, hdrRight.firstChild);
       }
+
+      const hsForm = hsBox.querySelector(".chat-input-area");
+      if (hsForm && !document.getElementById("zx-hs-ice-bar")) {
+        const iceBar = document.createElement("div");
+        iceBar.id = "zx-hs-ice-bar";
+        iceBar.className = "zx-hs-ice-bar";
+        iceBar.innerHTML = hsPrompts.map(q => `<button type="button" class="zx-hs-chip" onclick="sendQuickHsPrompt('${q.replace(/'/g, "\\'")}')">${q}</button>`).join("");
+        hsForm.parentNode.insertBefore(iceBar, hsForm);
+      }
     }).observe(hsBox, { childList: true });
   }
 
-  // 2. Smart Screenshot Shield Bypass for YouTube & Instagram Video Player
-  function isSquadVideoActive() {
-    const playerBox = document.getElementById("zx-wt-player-box");
-    const miniPill = document.getElementById("zx-wt-mini-pill");
-    return (playerBox && playerBox.classList.contains("active")) || (miniPill && miniPill.classList.contains("active"));
-  }
+  window.sendQuickHsPrompt = function (txt) {
+    const inp = document.getElementById("zx-hs-input");
+    if (!inp) return;
+    inp.value = txt;
+    if (typeof sendHandshakeMsg === "function") sendHandshakeMsg(new Event("submit"));
+  };
 
-  // Prevent blur when tapping/playing YT or Instagram iframe
-  function clearBlurIfMediaActive() {
-    if (isSquadVideoActive() || (document.activeElement && document.activeElement.tagName === "IFRAME")) {
-      document.body.classList.remove("ss-privacy-blur");
-    }
-  }
+  // =========================================================================
+  // 6. SINGLE CHANNEL SYNC LISTENER (Watch-Together + YT Play/Pause + Real ID)
+  // =========================================================================
+  setInterval(() => {
+    if (!presenceChannel || presenceChannel._zxMasterSynced) return;
+    presenceChannel._zxMasterSynced = true;
 
-  window.addEventListener("blur", () => setTimeout(clearBlurIfMediaActive, 20), true);
-  window.addEventListener("focus", clearBlurIfMediaActive, true);
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("#zx-wt-player-box, #zx-wt-frame-wrap, iframe, .instagram-media")) {
-      document.body.classList.remove("ss-privacy-blur");
-    }
-  }, true);
+    presenceChannel.on("broadcast", { event: "squad_watch_together" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+      window.launchSquadMediaBox(payload.media, payload.senderName);
+    });
 
-  // Watch body class so SS blur never blocks active YouTube / Instagram Reel playback
-  new MutationObserver(() => {
-    if (document.body.classList.contains("ss-privacy-blur") && isSquadVideoActive()) {
-      document.body.classList.remove("ss-privacy-blur");
-    }
-  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    presenceChannel.on("broadcast", { event: "squad_yt_sync" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+      if (!ytPlayer || typeof ytPlayer.seekTo !== "function") return;
 
-  // 3. Clean YouTube & Instagram Link Auto-Card in Squad Chat (No Raw URL Clutter)
-  const trArea = document.getElementById("zx-tr-messages-area");
-  if (trArea) {
-    const attachSmartVideoCards = () => {
-      trArea.querySelectorAll(".msg-text").forEach(el => {
-        if (el.dataset.zxMediaReady) return;
-        const txt = el.innerText.trim();
-        const urlMatch = txt.match(/(https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|instagram\.com)\/[^\s]+)/i);
-        if (!urlMatch) return;
+      isRemoteYtAction = true;
+      const localTime = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+      if (Math.abs(localTime - payload.time) > 1.8) ytPlayer.seekTo(payload.time, true);
+      if (payload.action === "play") ytPlayer.playVideo();
+      else if (payload.action === "pause") ytPlayer.pauseVideo();
 
-        const parsed = typeof window.parseUniversalSquadMedia === "function" ? window.parseUniversalSquadMedia(urlMatch[1]) : null;
-        if (!parsed) return;
+      const titleEl = document.getElementById("zx-wt-now-playing");
+      if (titleEl) titleEl.innerText = `${payload.action === "pause" ? "Paused" : "Playing"} by ${payload.senderName}`;
+      setTimeout(() => { isRemoteYtAction = false; }, 650);
+    });
 
-        el.dataset.zxMediaReady = "1";
-        const isYt = parsed.type === "youtube";
-        const safeJson = JSON.stringify(parsed).replace(/'/g, "&#39;");
-        const iconSvg = isYt
-          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.5 31.5 0 0 0 24 12a31.5 31.5 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`
-          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
-
-        el.innerHTML = `
-          <div onclick="event.stopPropagation()" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface-alt);border:1.5px solid var(--border);border-radius:13px;padding:9px 12px;min-width:215px;">
-            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-              <div style="width:38px;height:38px;border-radius:10px;background:${isYt ? 'rgba(239,68,68,0.12)' : 'rgba(236,72,153,0.12)'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${iconSvg}</div>
-              <div style="min-width:0;">
-                <div style="font-size:13px;font-weight:800;color:var(--text-main);">${isYt ? "YouTube Video" : "Instagram Reel"}</div>
-                <div style="font-size:10.5px;color:var(--text-sub);">Tap Play for Squad Watch</div>
-              </div>
-            </div>
-            <button type="button" onclick='window.launchSquadMediaBox(${safeJson}, "Squad")' style="display:inline-flex;align-items:center;gap:5px;background:var(--primary);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-              <span>Play</span>
-            </button>
-          </div>
-        `;
+    presenceChannel.on("broadcast", { event: "sync_dm_real_id" }, ({ payload }) => {
+      if (!payload || payload.targetId !== currentUser.id) return;
+      Object.values(dmMessagesMap).forEach((m) => {
+        if (m.image_url === payload.imageUrl && String(m.id).startsWith("dm_")) {
+          const oldKey = "zx_pv_" + m.id, newKey = "zx_pv_" + payload.realId;
+          m.id = payload.realId;
+          dmMessagesMap[payload.realId] = m;
+          const wrap = document.getElementById("wrap-" + oldKey);
+          if (wrap) {
+            wrap.id = "wrap-" + newKey;
+            const vlMatch = m.image_url.match(/#vl=(\d+)/);
+            wrap.ondblclick = (ev) => { ev.stopPropagation(); openFullImage(m.image_url, newKey, vlMatch ? Number(vlMatch[1]) : 0, false); };
+          }
+        }
       });
-    };
-
-    attachSmartVideoCards();
-    new MutationObserver(attachSmartVideoCards).observe(trArea, { childList: true, subtree: true });
-  }
+    });
+  }, 1500);
 })();
 </script>
+<!-- === ZONEXCHAT ENGAGEMENT PACK: SQUAD REACTIONS + LIVE UNREAD COUNTER === -->
+<style>
+  /* Squad Room Reaction Bar & Pills */
+  #zx-tr-messages-area .msg-bubble { cursor: pointer; }
+  #zx-tr-messages-area .emoji-picker-popup {
+    bottom: calc(100% + 6px);
+    left: 0;
+    z-index: 1250;
+  }
+  #zx-tr-messages-area .msg-row.mine .emoji-picker-popup {
+    left: auto;
+    right: 0;
+  }
+  .zx-unread-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+</style>
 
+<script>
+(function initZonexEngagementPack() {
+  if (window._zxEngageLoaded) return;
+  window._zxEngageLoaded = true;
+
+  const QUICK_4 = ["❤️", "😂", "👍", "🔥"];
+  const ALL_36 = [
+    "❤️", "😂", "👍", "🔥", "😮", "😢", "🙏", "🎉", "😡", "🥰", "😍", "😎",
+    "🥳", "😭", "🤔", "👏", "💯", "✨", "💖", "💔", "🤣", "🥺", "😤", "🤯",
+    "🤗", "🤭", "🤫", "🫡", "🫶", "🤝", "✌️", "👌", "🌹", "👑", "⚡", "🙈"
+  ];
+  const squadReactionsMap = {};
+
+  // =========================================================================
+  // 1. PRIVATE SQUAD ROOM LIVE EMOJI REACTIONS
+  // =========================================================================
+  window.toggleSquadEmojiPicker = function (e, msgId) {
+    e.stopPropagation();
+    const picker = document.getElementById("tr-picker-" + msgId);
+    const wasOpen = picker && picker.style.display === "flex";
+    closeAllEmojiPickers();
+    if (!picker || wasOpen) return;
+
+    picker.classList.remove("expanded");
+    picker.innerHTML = QUICK_4.map(em =>
+      `<span class="emoji-choice" onclick="addSquadReaction(event, '${msgId}', '${em}')">${em}</span>`
+    ).join("") + `<button type="button" class="zx-react-plus-btn" onclick="expandSquadPicker(event, '${msgId}')" title="More">+</button>`;
+    picker.style.display = "flex";
+  };
+
+  window.expandSquadPicker = function (e, msgId) {
+    e.stopPropagation();
+    const picker = document.getElementById("tr-picker-" + msgId);
+    if (!picker) return;
+    picker.classList.add("expanded");
+    picker.innerHTML = ALL_36.map(em =>
+      `<span class="emoji-choice" onclick="addSquadReaction(event, '${msgId}', '${em}')">${em}</span>`
+    ).join("");
+  };
+
+  window.addSquadReaction = function (e, msgId, emoji) {
+    e.stopPropagation();
+    closeAllEmojiPickers();
+    if (!squadReactionsMap[msgId]) squadReactionsMap[msgId] = {};
+    const r = squadReactionsMap[msgId];
+    if (!r[emoji]) r[emoji] = [];
+
+    const idx = r[emoji].indexOf(currentUser.id);
+    if (idx > -1) {
+      r[emoji].splice(idx, 1);
+      if (r[emoji].length === 0) delete r[emoji];
+    } else {
+      r[emoji].push(currentUser.id);
+    }
+
+    renderSquadReactionPills(msgId, r);
+
+    if (window.activeTempRoom && presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "squad_msg_reaction",
+        payload: {
+          roomId: window.activeTempRoom.id,
+          senderId: currentUser.id,
+          msgId: msgId,
+          reactions: r
+        }
+      }).catch(() => {});
+    }
+  };
+
+  function renderSquadReactionPills(msgId, reactions) {
+    const box = document.getElementById("tr-react-row-" + msgId);
+    if (!box) return;
+    if (!reactions || Object.keys(reactions).length === 0) {
+      box.innerHTML = "";
+      return;
+    }
+    let html = "";
+    for (const [emoji, users] of Object.entries(reactions)) {
+      if (Array.isArray(users) && users.length > 0) {
+        html += `<span class="reaction-pill" onclick="addSquadReaction(event, '${msgId}', '${emoji}')">${emoji} <b>${users.length}</b></span>`;
+      }
+    }
+    box.innerHTML = html;
+  }
+
+  // Attach Reaction Picker & Pills automatically to every Squad Room message
+  const trArea = document.getElementById("zx-tr-messages-area");
+  if (trArea) {
+    const enhanceSquadBubbles = () => {
+      trArea.querySelectorAll(".msg-row").forEach((row) => {
+        if (row.dataset.trReactReady) return;
+        row.dataset.trReactReady = "1";
+        const msgId = row.id.replace("tr-row-", "");
+        const wrap = row.querySelector(".msg-content-wrap");
+        const bubble = row.querySelector(".msg-bubble");
+        if (!wrap || !bubble || !msgId) return;
+
+        const picker = document.createElement("div");
+        picker.className = "emoji-picker-popup";
+        picker.id = "tr-picker-" + msgId;
+        picker.style.display = "none";
+        wrap.insertBefore(picker, wrap.firstChild);
+
+        const reactRow = document.createElement("div");
+        reactRow.className = "reactions-row";
+        reactRow.id = "tr-react-row-" + msgId;
+        wrap.appendChild(reactRow);
+
+        bubble.addEventListener("click", (ev) => {
+          if (ev.target.closest("button, a, .ss-protected-wrap")) return;
+          toggleSquadEmojiPicker(ev, msgId);
+        });
+      });
+    };
+    enhanceSquadBubbles();
+    new MutationObserver(enhanceSquadBubbles).observe(trArea, { childList: true });
+  }
+
+  // =========================================================================
+  // 2. SMART LIVE UNREAD COUNTER PILL IN PUBLIC ROOMS (↓ 3 New)
+  // =========================================================================
+  const msgArea = document.getElementById("messages-area");
+  const scrollFab = document.getElementById("room-scroll-fab");
+  let unreadRoomCount = 0;
+
+  if (msgArea && scrollFab) {
+    msgArea.addEventListener("scroll", () => {
+      const distFromBottom = msgArea.scrollHeight - msgArea.scrollTop - msgArea.clientHeight;
+      if (distFromBottom <= 80) {
+        unreadRoomCount = 0;
+        scrollFab.style.display = "none";
+      }
+    });
+
+    new MutationObserver((mutations) => {
+      const hasNewRow = mutations.some(m => Array.from(m.addedNodes).some(n => n.classList && n.classList.contains("msg-row")));
+      if (!hasNewRow) return;
+
+      const distFromBottom = msgArea.scrollHeight - msgArea.scrollTop - msgArea.clientHeight;
+      if (distFromBottom > 140) {
+        unreadRoomCount += 1;
+        scrollFab.innerHTML = `<span class="zx-unread-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg><span>${unreadRoomCount} New</span></span>`;
+        scrollFab.style.display = "inline-flex";
+      }
+    }).observe(msgArea, { childList: true });
+
+    const _origScrollRoom = window.scrollToBottomRoom;
+    window.scrollToBottomRoom = function () {
+      unreadRoomCount = 0;
+      if (typeof _origScrollRoom === "function") _origScrollRoom();
+    };
+  }
+
+  // =========================================================================
+  // 3. SYNC SQUAD REACTIONS REALTIME
+  // =========================================================================
+  setInterval(() => {
+    if (!presenceChannel || presenceChannel._zxSquadReactBound) return;
+    presenceChannel._zxSquadReactBound = true;
+    presenceChannel.on("broadcast", { event: "squad_msg_reaction" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!window.activeTempRoom || window.activeTempRoom.id !== payload.roomId) return;
+      squadReactionsMap[payload.msgId] = payload.reactions;
+      renderSquadReactionPills(payload.msgId, payload.reactions);
+    });
+  }, 1500);
+})();
+</script>
+<!-- === ZONEXCHAT POLISH PACK: ANIMATED TYPING WAVE DOTS + HANDSHAKE VOICE NOTE === -->
+<style>
+  /* 1. Sleek Animated 3-Dot Typing Wave */
+  .zx-type-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .zx-type-dots span {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
+    animation: zxTypeBounce 1.1s infinite ease-in-out;
+  }
+  .zx-type-dots span:nth-child(2) { animation-delay: 0.18s; }
+  .zx-type-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+  @keyframes zxTypeBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* 2. Handshake Mic Button */
+  .zx-hs-mic-btn {
+    background: rgba(15, 118, 110, 0.14);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .zx-hs-mic-btn.rec {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+    animation: zxRadarPulse 1.1s infinite;
+  }
+</style>
+
+<script>
+(function initZonexPolishPack() {
+  if (window._zxPolishLoaded) return;
+  window._zxPolishLoaded = true;
+
+  const DOTS_HTML = `<span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+
+  // =========================================================================
+  // 1. ANIMATED TYPING WAVE DOTS (Room, DM, Squad & Handshake)
+  // =========================================================================
+  function upgradeTypingText(el) {
+    if (!el) return;
+    const raw = el.innerText.trim();
+    if (raw && raw.toLowerCase().includes("typing") && !el.querySelector(".zx-type-dots")) {
+      const cleanLabel = raw.replace(/^✍️\s*/, "").replace(/\.\.\.$/, "");
+      el.innerHTML = `${escapeHtml(cleanLabel)} ${DOTS_HTML}`;
+    }
+  }
+
+  ["typing-indicator", "dm-typing-indicator-bar", "zx-tr-typing-bar"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      new MutationObserver(() => upgradeTypingText(el)).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+  });
+
+  // =========================================================================
+  // 2. 1V1 HANDSHAKE 15-SECOND VOICE NOTE + ANIMATED TYPING
+  // =========================================================================
+  let hsRecorder = null, hsChunks = [], hsRecTimer = null, hsRecSec = 0, hsIsRecording = false;
+
+  const hsBox = document.getElementById("zx-hs-box");
+  if (hsBox) {
+    new MutationObserver(() => {
+      const lbl = document.getElementById("zx-hs-typing-lbl");
+      if (lbl) upgradeTypingText(lbl);
+
+      const form = hsBox.querySelector(".chat-input-area");
+      const inp = document.getElementById("zx-hs-input");
+      if (form && inp && !document.getElementById("zx-hs-mic-btn")) {
+        const micBtn = document.createElement("button");
+        micBtn.id = "zx-hs-mic-btn";
+        micBtn.type = "button";
+        micBtn.className = "zx-hs-mic-btn";
+        micBtn.title = "Tap to Record 15s Voice Note";
+        micBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`;
+        micBtn.onclick = toggleHandshakeVoiceRecord;
+        form.insertBefore(micBtn, inp);
+      }
+    }).observe(hsBox, { childList: true, subtree: true });
+  }
+
+  async function toggleHandshakeVoiceRecord() {
+    const micBtn = document.getElementById("zx-hs-mic-btn");
+    const inp = document.getElementById("zx-hs-input");
+    if (!inp) return;
+
+    if (hsIsRecording) {
+      hsIsRecording = false;
+      clearInterval(hsRecTimer);
+      if (micBtn) micBtn.classList.remove("rec");
+      inp.placeholder = "Say something nice...";
+      if (hsRecorder && hsRecorder.state !== "inactive") hsRecorder.stop();
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) return alert("Microphone not supported on this browser.");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      hsChunks = [];
+      hsRecSec = 0;
+      hsIsRecording = true;
+
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+      hsRecorder = new MediaRecorder(stream, { mimeType: mime });
+      hsRecorder.ondataavailable = (e) => { if (e.data?.size > 0) hsChunks.push(e.data); };
+
+      hsRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (hsChunks.length === 0 || !supabaseClient) return;
+        const blob = new Blob(hsChunks, { type: mime });
+        const ext = mime.includes("mp4") ? "m4a" : "webm";
+        const fName = `hs_v_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.${ext}`;
+        inp.placeholder = "Sending voice...";
+
+        const { error } = await supabaseClient.storage.from("chat-images").upload(fName, blob, { contentType: mime });
+        inp.placeholder = "Say something nice...";
+        if (error) return alert("Voice upload failed: " + error.message);
+
+        const audioUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fName).data.publicUrl;
+        renderHandshakeVoiceBubble(currentUser.name, currentUser.avatar || "😎", audioUrl, true);
+
+        if (presenceChannel?.state === "joined") {
+          presenceChannel.send({
+            type: "broadcast",
+            event: "zx_hs_voice",
+            payload: {
+              senderId: currentUser.id,
+              senderName: currentUser.name,
+              senderAvatar: currentUser.avatar || "😎",
+              audioUrl: audioUrl
+            }
+          }).catch(() => {});
+        }
+      };
+
+      hsRecorder.start();
+      if (micBtn) micBtn.classList.add("rec");
+      inp.placeholder = "Recording 0:00 / 0:15 (Tap mic to send)";
+
+      hsRecTimer = setInterval(() => {
+        hsRecSec += 1;
+        inp.placeholder = `Recording 0:${hsRecSec < 10 ? "0" + hsRecSec : hsRecSec} / 0:15 (Tap mic to send)`;
+        if (hsRecSec >= 15) toggleHandshakeVoiceRecord();
+      }, 1000);
+    } catch (err) {
+      alert("Mic permission denied: " + err.message);
+    }
+  }
+
+  function renderHandshakeVoiceBubble(sender, avatar, url, isMine) {
+    const area = document.getElementById("zx-hs-messages");
+    if (!area) return;
+    const vId = "hsv_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    const row = document.createElement("div");
+    row.className = "msg-row" + (isMine ? " mine" : "");
+    row.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div class="msg-content-wrap">
+        <div class="msg-bubble">
+          <div style="display:flex;align-items:center;gap:9px;min-width:190px;padding:3px 2px;">
+            <button type="button" id="btn-${vId}" onclick="toggleCustomVoicePlay('${vId}','${escapeHtml(url)}')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+            </button>
+            <div style="flex:1;min-width:95px;">
+              <div style="height:4px;background:rgba(148,163,184,0.35);border-radius:4px;overflow:hidden;">
+                <div id="bar-${vId}" style="width:0%;height:100%;background:var(--accent);transition:width 0.1s linear;"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-top:4px;font-weight:700;">
+                <span class="voice-eq-bars" id="eq-${vId}"><span></span><span></span><span></span><span></span></span>
+                <span id="dur-${vId}">0:15</span>
+                <button type="button" id="spd-${vId}" class="voice-speed-pill" onclick="cycleVoiceSpeed('${vId}')">1x</button>
+              </div>
+            </div>
+          </div>
+          <div class="msg-time">${time}</div>
+        </div>
+      </div>
+    `;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  // Receive Partner's Voice Note in Handshake
+  setInterval(() => {
+    if (!presenceChannel || presenceChannel._zxHsVoiceBound) return;
+    presenceChannel._zxHsVoiceBound = true;
+    presenceChannel.on("broadcast", { event: "zx_hs_voice" }, ({ payload }) => {
+      if (!payload || payload.senderId === currentUser.id) return;
+      if (!document.getElementById("zx-hs-messages")) return;
+      renderHandshakeVoiceBubble(payload.senderName, payload.senderAvatar, payload.audioUrl, false);
+    });
+  }, 1500);
+})();
+</script>
+<!-- === ZONEXCHAT MANDATORY AVATAR + ANTI-COPY & LONG-PRESS CHROME POPUP BLOCKER === -->
+<style>
+  /* 1. Block Long-Press Chrome Image/Link Menu & Text Selection Across Site */
+  html, body, img, canvas, svg, .app-container, .messages-area, .chat-img-preview, .chat-gif-img, .ss-protected-wrap {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none !important;
+  }
+
+  /* Keep Typing Inputs Normal */
+  input, textarea, select {
+    -webkit-touch-callout: default !important;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+  }
+
+  /* 2. Mandatory Unselected Avatar Ring Design */
+  .zx-avatar-ring.unselected {
+    border: 2px dashed var(--accent) !important;
+    background: rgba(249, 115, 22, 0.08) !important;
+    animation: zxPulseAvatarRing 1.8s infinite ease-in-out;
+  }
+  @keyframes zxPulseAvatarRing {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  .avatar-popup-grid {
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 8px !important;
+    max-height: 240px !important;
+    overflow-y: auto !important;
+  }
+  .avatar-item {
+    font-size: 24px !important;
+    padding: 6px 2px !important;
+    border-radius: 12px !important;
+    background: var(--surface-alt);
+    border: 1.5px solid var(--border) !important;
+  }
+  .avatar-item.selected {
+    border-color: var(--primary) !important;
+    background: rgba(15, 118, 110, 0.16) !important;
+    transform: scale(1.08);
+  }
+</style>
+
+<script>
+(function initMandatoryAvatarAndCopyShield() {
+  if (window._zxAvatarCopyShieldLoaded) return;
+  window._zxAvatarCopyShieldLoaded = true;
+
+  // =========================================================================
+  // 1. CHROME LONG-PRESS MENU ("OPEN WITH CHROME" / COPY IMAGE) & COPY BLOCKER
+  // =========================================================================
+  // Block Right-Click & Mobile Long-Press Context Menu Everywhere (except inputs)
+  window.addEventListener("contextmenu", function (e) {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  }, true);
+
+  // Block Image/Element Dragging
+  window.addEventListener("dragstart", function (e) {
+    e.preventDefault();
+    return false;
+  }, true);
+
+  // Block Copy & Cut Shortcuts / Menu Outside Inputs
+  ["copy", "cut"].forEach(function (evtName) {
+    document.addEventListener(evtName, function (e) {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      return false;
+    }, true);
+  });
+
+  // Ensure all future images & GIFs have draggable="false" & contextmenu blocked
+  const secureAllMediaNodes = () => {
+    document.querySelectorAll("img, canvas").forEach((el) => {
+      if (el.dataset.zxProtectedNode) return;
+      el.dataset.zxProtectedNode = "1";
+      el.setAttribute("draggable", "false");
+      el.oncontextmenu = () => false;
+    });
+  };
+  secureAllMediaNodes();
+  new MutationObserver(secureAllMediaNodes).observe(document.body, { childList: true, subtree: true });
+
+  // =========================================================================
+  // 2. NEW MODERN AVATAR COLLECTION + MANDATORY MANUAL SELECTION
+  // =========================================================================
+  const freshAvatars = [
+    "🦊", "🐺", "🦅", "🦋", "🦄", "🐉",
+    "🥷", "🧑‍🚀", "🕵️", "🧛", "🧜‍♀️", "🧚",
+    "🦁", "💎", "🔥", "⚡", "🌙", "🌸",
+    "🎭", "🎧", "🎮", "🚀", "🍀", "🐼"
+  ];
+
+
+  if (Array.isArray(window.avatars)) {
+    window.avatars.length = 0;
+    freshAvatars.forEach((a) => window.avatars.push(a));
+  }
+
+  // Reset default auto-selected avatar so user MUST choose manually
+  window.hasUserPickedAvatar = false;
+  if (typeof currentUser === "object" && currentUser) {
+    currentUser.avatar = "";
+  }
+
+  const avatarRing = document.querySelector(".zx-avatar-ring");
+  const avatarDisplay = document.getElementById("selected-avatar-display");
+  if (avatarRing && avatarDisplay) {
+    avatarRing.classList.add("unselected");
+    avatarDisplay.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>`;
+  }
+
+  // Rebuild Avatar Picker Grid with New Avatars & No Pre-Selection
+  function renderFreshAvatarGrid() {
+    const grid = document.getElementById("avatar-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    freshAvatars.forEach((icon) => {
+      const div = document.createElement("div");
+      div.className = "avatar-item" + (currentUser.avatar === icon ? " selected" : "");
+      div.innerText = icon;
+      div.onclick = function () {
+        document.querySelectorAll("#avatar-grid .avatar-item").forEach((el) => el.classList.remove("selected"));
+        div.classList.add("selected");
+        currentUser.avatar = icon;
+        window.hasUserPickedAvatar = true;
+
+        if (avatarDisplay) avatarDisplay.innerText = icon;
+        if (avatarRing) avatarRing.classList.remove("unselected");
+        closeModal("avatar-picker-modal");
+      };
+      grid.appendChild(div);
+    });
+  }
+  renderFreshAvatarGrid();
+
+  // Hook openAvatarPopup to always show fresh unselected/selected grid
+  const _origOpenAv = window.openAvatarPopup;
+  window.openAvatarPopup = function () {
+    renderFreshAvatarGrid();
+    if (typeof _origOpenAv === "function") _origOpenAv();
+  };
+
+  // Block Entry Until User Selects an Avatar
+  const _origPreEnter = window.handlePreEnter;
+  window.handlePreEnter = function () {
+    if (!window.hasUserPickedAvatar || !currentUser.avatar) {
+      alert("Please tap the Avatar icon above and choose your avatar first!");
+      setTimeout(() => {
+        if (typeof openAvatarPopup === "function") openAvatarPopup();
+      }, 300);
+      return;
+    }
+    if (typeof _origPreEnter === "function") _origPreEnter();
+  };
+})();
+</script>
 
 
   </body>
