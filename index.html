@@ -1989,22 +1989,41 @@
         if (ipBan) { alert(`You have been globally banned by the Admin! Reason: ${ipBan.reason}`); logout(); }
       }
 
-      // === UNIFIED RECONNECT-SAFE REALTIME PRESENCE & BROADCAST ENGINE ===
+            // === ROCK-SOLID BACKGROUND-TAB ALIVE & ZERO-FLICKER PRESENCE ENGINE ===
       let lastChannelCreateTime = 0, presenceRenderTimer = null;
+      let userHeartbeatCache = {};
+      const PRESENCE_HOLD_MS = 18000;
 
-      (function startRocketHeartbeat() {
-        const workerCode = `setInterval(() => { postMessage("ping"); }, 6000);`;
+      (function startBackgroundAliveWorker() {
+        const workerCode = `setInterval(() => { postMessage("tick"); }, 4000);`;
         try {
           const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" })));
           worker.onmessage = () => {
             if (!supabaseClient) return;
             const st = presenceChannel ? presenceChannel.state : "closed";
             if (st === "joined") {
-              if (currentUser.name) syncPresence(false);
-              presenceChannel.send({ type: "broadcast", event: "heartbeat", payload: { id: currentUser.id || "guest", t: Date.now() } }).catch(() => {});
-            } else if (st === "joining") {
-              if (Date.now() - lastChannelCreateTime > 12000) forceWakeUpAllChannels();
-            } else {
+              if (currentUser.name) {
+                syncPresence(true);
+                presenceChannel.send({
+                  type: "broadcast",
+                  event: "alive_pulse",
+                  payload: {
+                    user: {
+                      id: currentUser.id,
+                      name: currentUser.name,
+                      avatar: currentUser.avatar,
+                      isReserved: currentUser.isReserved,
+                      isAdmin: currentUser.isAdmin,
+                      isMod: !!currentUser.isMod,
+                      modLevel: Number(currentUser.modLevel || 1),
+                      room: currentRoom || currentUser.currentRoom || "lobby",
+                      blockedList: blockedDmUserIds
+                    },
+                    t: Date.now()
+                  }
+                }).catch(() => {});
+              }
+            } else if (st !== "joining" || (Date.now() - lastChannelCreateTime > 10000)) {
               forceWakeUpAllChannels();
             }
           };
@@ -2028,14 +2047,31 @@
             if (currentRoom) resubscribeRoomMessages(currentRoom);
           }
         } finally {
-          setTimeout(() => { isReconnecting = false; }, 3500);
+          setTimeout(() => { isReconnecting = false; }, 2500);
         }
       }
 
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") forceWakeUpAllChannels();
+        if (document.visibilityState === "visible") {
+          if (presenceChannel && presenceChannel.state === "joined" && currentUser.name) {
+            syncPresence(true);
+          } else {
+            forceWakeUpAllChannels();
+          }
+        }
+      });
+      window.addEventListener("focus", () => {
+        if (presenceChannel && presenceChannel.state === "joined" && currentUser.name) syncPresence(true);
+        else ensureLiveConnection();
       });
       window.addEventListener("online", () => forceWakeUpAllChannels());
+
+      setInterval(() => {
+        if (presenceChannel && presenceChannel.state === "joined") {
+          processPresenceState();
+        }
+      }, 3000);
+
 
       // Single Master Event Binder for PresenceChannel (Runs on EVERY fresh channel creation!)
       function attachAllPresenceBroadcasts(ch) {
@@ -2044,16 +2080,19 @@
           clearTimeout(presenceRenderTimer);
           presenceRenderTimer = setTimeout(() => processPresenceState(), 100);
         })
-        .on("presence", { event: "leave" }, ({ leftPresences }) => {
-          leftPresences.forEach((u) => {
-            if (roomTypingMap[u.id]) { delete roomTypingMap[u.id]; updateRoomTypingUI(); }
-            if (u.room && u.room !== "lobby" && roomUserHistory[u.room]?.[u.id]) {
-              roomUserHistory[u.room][u.id].isOnline = false;
-              roomUserHistory[u.room][u.id].offlineAt = new Date().toISOString();
-              if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
-            }
-          });
-        })
+             .on("presence", { event: "leave" }, ({ leftPresences }) => {
+        leftPresences.forEach((u) => {
+          if (roomTypingMap[u.id]) { delete roomTypingMap[u.id]; updateRoomTypingUI(); }
+        });
+        clearTimeout(presenceRenderTimer);
+        presenceRenderTimer = setTimeout(() => processPresenceState(), 250);
+      })
+      .on("broadcast", { event: "alive_pulse" }, ({ payload }) => {
+        if (payload && payload.user && payload.user.id) {
+          userHeartbeatCache[payload.user.id] = { userObj: payload.user, lastSeenMs: Date.now() };
+        }
+      })
+
         .on("broadcast", { event: "typing_signal" }, ({ payload }) => {
           if (!payload || payload.senderId === currentUser.id) return;
           if (payload.type === "room" && payload.room === currentRoom) {
@@ -2384,20 +2423,41 @@
       return { counts, totalOnline: uniqueUsers.size };
     }
 
-    let prevLobbySnap = "", prevRoomCountVal = "";
+        let prevLobbySnap = "", prevRoomCountVal = "";
     function processPresenceState() {
       if (!presenceChannel) return;
+      const nowMs = Date.now();
       const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
+
+      // Fresh presence users ko cache mein update karein
+      raw.forEach((u) => {
+        if (u && u.id) {
+          userHeartbeatCache[u.id] = { userObj: u, lastSeenMs: nowMs };
+        }
+      });
+
+      // 18-second grace period ke andar wale sabhi users ko merged rakhna (Zero Flicker)
       const map = new Map();
-      raw.forEach((u) => map.set(u.id, u));
+      Object.keys(userHeartbeatCache).forEach((uid) => {
+        const entry = userHeartbeatCache[uid];
+        if (entry && (nowMs - entry.lastSeenMs) <= PRESENCE_HOLD_MS) {
+          map.set(uid, entry.userObj);
+        } else {
+          delete userHeartbeatCache[uid];
+        }
+      });
+
       if (currentUser.name) {
-        map.set(currentUser.id, {
+        const meObj = {
           id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
           isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
           isMod: !!currentUser.isMod, modLevel: Number(currentUser.modLevel || 1),
           room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
-        });
+        };
+        userHeartbeatCache[currentUser.id] = { userObj: meObj, lastSeenMs: nowMs };
+        map.set(currentUser.id, meObj);
       }
+
       allOnlineUsers = Array.from(map.values());
       allOnlineUsers.forEach((u) => {
         if (u && u.id && u.avatar && typeof syncUserAvatarFootprint === "function") {
@@ -2405,7 +2465,33 @@
         }
       });
 
-      updateRoomUserTracking(allOnlineUsers);
+      // Room history update bina baar-baar offline flicker ke
+      const nowIso = new Date().toISOString();
+      const activeByRoom = {}, currentUserRooms = {};
+      rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
+      allOnlineUsers.forEach((u) => {
+        currentUserRooms[u.id] = u.room || "lobby";
+        if (u.room && u.room !== "lobby") {
+          if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
+          activeByRoom[u.room].add(u.id);
+          const existing = roomUserHistory[u.room][u.id];
+          roomUserHistory[u.room][u.id] = {
+            id: u.id, name: u.name, avatar: u.avatar, isAdmin: u.isAdmin, isMod: !!u.isMod, modLevel: u.modLevel || 1,
+            isReserved: u.isReserved, isOnline: true, offlineAt: existing ? existing.offlineAt : nowIso
+          };
+        }
+      });
+      for (const roomId of Object.keys(roomUserHistory)) {
+        const activeSet = activeByRoom[roomId] || new Set();
+        for (const userId of Object.keys(roomUserHistory[roomId])) {
+          const record = roomUserHistory[roomId][userId];
+          if (!activeSet.has(userId) && record.isOnline && currentUserRooms[userId] !== roomId) {
+            record.isOnline = false;
+            record.offlineAt = nowIso;
+          }
+        }
+      }
+
       const { counts, totalOnline } = getExactRoomCounts();
       const totalEl = document.getElementById("total-online-text");
       if (totalEl && totalEl.innerText !== `${totalOnline} online`) {
@@ -2429,6 +2515,7 @@
       if (document.getElementById("quick-room-modal").classList.contains("active")) renderQuickRoomList();
       if (activeDmPartner) updateDmBlockUI();
     }
+
 
 
       // === PUBLIC ROOM MESSAGING, @MENTIONS & REACTIONS ===
