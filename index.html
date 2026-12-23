@@ -2135,12 +2135,23 @@
             }
           }
         })
-        .on("broadcast", { event: "unsend_room_msg" }, ({ payload }) => {
-          if (payload && payload.room === currentRoom && payload.msgId) {
-            document.getElementById("msg-row-" + payload.msgId)?.remove();
-            delete roomMessagesMap[payload.msgId];
-          }
-        })
+              .on("broadcast", { event: "unsend_room_msg" }, ({ payload }) => {
+        if (!payload || payload.room !== currentRoom) return;
+        if (payload.msgId) {
+          document.getElementById("msg-row-" + payload.msgId)?.remove();
+          delete roomMessagesMap[payload.msgId];
+        }
+        if (payload.username && payload.content) {
+          Object.keys(roomMessagesMap).forEach((k) => {
+            const m = roomMessagesMap[k];
+            if (m && m.username === payload.username && m.content === payload.content) {
+              document.getElementById("msg-row-" + k)?.remove();
+              delete roomMessagesMap[k];
+            }
+          });
+        }
+      })
+
         .on("broadcast", { event: "room_live_poll" }, ({ payload }) => {
           if (payload && typeof handleRoomPollBroadcast === "function") handleRoomPollBroadcast(payload);
         })
@@ -2324,81 +2335,101 @@
         });
       }
 
-      function updateRoomUserTracking(users) {
-        const now = new Date().toISOString();
-        const activeByRoom = {}, currentUserRooms = {};
-        rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
-        users.forEach((u) => {
-          currentUserRooms[u.id] = u.room || "lobby";
-          if (u.room && u.room !== "lobby") {
-            if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
-            activeByRoom[u.room].add(u.id);
-            const existing = roomUserHistory[u.room][u.id];
-            roomUserHistory[u.room][u.id] = {
-              id: u.id, name: u.name, avatar: u.avatar, isAdmin: u.isAdmin, isMod: !!u.isMod, modLevel: u.modLevel || 1,
-              isReserved: u.isReserved, isOnline: true, offlineAt: existing ? existing.offlineAt : now
-            };
+          let lastPresenceGraceMap = {};
+    function updateRoomUserTracking(users) {
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      const activeByRoom = {}, currentUserRooms = {};
+      rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
+
+      users.forEach((u) => {
+        if (!u || !u.id) return;
+        lastPresenceGraceMap[u.id] = nowMs;
+        currentUserRooms[u.id] = u.room || "lobby";
+        if (u.room && u.room !== "lobby") {
+          if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
+          activeByRoom[u.room].add(u.id);
+          const existing = roomUserHistory[u.room][u.id];
+          roomUserHistory[u.room][u.id] = {
+            id: u.id, name: u.name, avatar: u.avatar, isAdmin: u.isAdmin, isMod: !!u.isMod, modLevel: u.modLevel || 1,
+            isReserved: u.isReserved, isOnline: true, offlineAt: existing ? existing.offlineAt : nowIso
+          };
+        }
+      });
+
+      for (const roomId of Object.keys(roomUserHistory)) {
+        const activeSet = activeByRoom[roomId] || new Set();
+        for (const userId of Object.keys(roomUserHistory[roomId])) {
+          const record = roomUserHistory[roomId][userId];
+          const recentlySeen = (nowMs - (lastPresenceGraceMap[userId] || 0)) < 4500;
+          if (!activeSet.has(userId) && record.isOnline && currentUserRooms[userId] !== roomId && !recentlySeen) {
+            record.isOnline = false;
+            record.offlineAt = nowIso;
           }
+        }
+      }
+    }
+
+    function getExactRoomCounts() {
+      const counts = {}, uniqueUsers = new Map();
+      allOnlineUsers.forEach((u) => { if (u && u.id && u.name) uniqueUsers.set(u.id, u); });
+      if (currentUser.name && currentUser.id) {
+        uniqueUsers.set(currentUser.id, {
+          id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
+          isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
+          room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
         });
-        for (const roomId of Object.keys(roomUserHistory)) {
-          const activeSet = activeByRoom[roomId] || new Set();
-          for (const userId of Object.keys(roomUserHistory[roomId])) {
-            const record = roomUserHistory[roomId][userId];
-            if (!activeSet.has(userId) && record.isOnline && currentUserRooms[userId] !== roomId) {
-              record.isOnline = false;
-              record.offlineAt = now;
-            }
-          }
-        }
       }
+      uniqueUsers.forEach((u) => { if (u.room && u.room !== "lobby") counts[u.room] = (counts[u.room] || 0) + 1; });
+      return { counts, totalOnline: uniqueUsers.size };
+    }
 
-      function getExactRoomCounts() {
-        const counts = {}, uniqueUsers = new Map();
-        allOnlineUsers.forEach((u) => { if (u && u.id && u.name) uniqueUsers.set(u.id, u); });
-        if (currentUser.name && currentUser.id) {
-          uniqueUsers.set(currentUser.id, {
-            id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
-            isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
-            room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
-          });
-        }
-        uniqueUsers.forEach((u) => { if (u.room && u.room !== "lobby") counts[u.room] = (counts[u.room] || 0) + 1; });
-        return { counts, totalOnline: uniqueUsers.size };
-      }
-
-      function processPresenceState() {
-        if (!presenceChannel) return;
-        const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
-        const map = new Map();
-        raw.forEach((u) => map.set(u.id, u));
-        if (currentUser.name) {
-          map.set(currentUser.id, {
-            id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
-            isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
-            isMod: !!currentUser.isMod, modLevel: currentUser.modLevel || 1,
-            room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
-          });
-        }
-        allOnlineUsers = Array.from(map.values());
-        allOnlineUsers.forEach((u) => {
-          if (u && u.id && u.avatar && typeof syncUserAvatarFootprint === "function") {
-            syncUserAvatarFootprint(u.id, u.avatar);
-          }
+    let prevLobbySnap = "", prevRoomCountVal = "";
+    function processPresenceState() {
+      if (!presenceChannel) return;
+      const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
+      const map = new Map();
+      raw.forEach((u) => map.set(u.id, u));
+      if (currentUser.name) {
+        map.set(currentUser.id, {
+          id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
+          isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
+          isMod: !!currentUser.isMod, modLevel: Number(currentUser.modLevel || 1),
+          room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
         });
-
-        updateRoomUserTracking(allOnlineUsers);
-        const { counts, totalOnline } = getExactRoomCounts();
-        const totalEl = document.getElementById("total-online-text");
-        if (totalEl) totalEl.innerText = `${totalOnline} online`;
-        if (document.getElementById("lobby-screen").classList.contains("active")) renderRoomCards(counts);
-        if (currentRoom) {
-          const cntEl = document.getElementById("room-online-count");
-          if (cntEl) cntEl.innerText = counts[currentRoom] || 0;
-          if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
-        }
-        if (document.getElementById("quick-room-modal").classList.contains("active")) renderQuickRoomList();
-        if (activeDmPartner) updateDmBlockUI();
       }
+      allOnlineUsers = Array.from(map.values());
+      allOnlineUsers.forEach((u) => {
+        if (u && u.id && u.avatar && typeof syncUserAvatarFootprint === "function") {
+          syncUserAvatarFootprint(u.id, u.avatar);
+        }
+      });
+
+      updateRoomUserTracking(allOnlineUsers);
+      const { counts, totalOnline } = getExactRoomCounts();
+      const totalEl = document.getElementById("total-online-text");
+      if (totalEl && totalEl.innerText !== `${totalOnline} online`) {
+        totalEl.innerText = `${totalOnline} online`;
+      }
+
+      const lobbySnap = JSON.stringify({ counts, hot: Array.from(hotRoomsSet), cat: activeLobbyCategory });
+      if (document.getElementById("lobby-screen").classList.contains("active") && lobbySnap !== prevLobbySnap) {
+        prevLobbySnap = lobbySnap;
+        renderRoomCards(counts);
+      }
+      if (currentRoom) {
+        const cntEl = document.getElementById("room-online-count");
+        const newCnt = String(counts[currentRoom] || 0);
+        if (cntEl && prevRoomCountVal !== newCnt) {
+          prevRoomCountVal = newCnt;
+          cntEl.innerText = newCnt;
+        }
+        if (document.getElementById("active-users-modal").classList.contains("active")) renderActiveUsersList();
+      }
+      if (document.getElementById("quick-room-modal").classList.contains("active")) renderQuickRoomList();
+      if (activeDmPartner) updateDmBlockUI();
+    }
+
 
       // === PUBLIC ROOM MESSAGING, @MENTIONS & REACTIONS ===
       let roomTypingMap = {}, unreadRoomCount = 0;
@@ -5084,23 +5115,38 @@
         syncTempRoomsFromDB();
       }
 
-      async function openTempRoomMembersModal() {
-        if (!window.activeTempRoom) return;
-        document.getElementById("zx-tr-members-modal").classList.add("active");
-        const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", window.activeTempRoom.id).maybeSingle();
-        if (!room) return;
-        const isHost = room.host_id === currentUser.id, members = room.members || [], reqs = room.pending_requests || [];
-        let html = "";
-        if (isHost && reqs.length) {
-          html += `<div class="section-label">Join Requests (${reqs.length})</div>` + reqs.map((rq) =>
-            `<div class="user-list-item"><span>${rq.avatar || "🦊"} <b>${escapeHtml(rq.name)}</b></span><div style="display:flex;gap:5px;"><button class="dm-btn" style="background:#10b981;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button><button class="dm-btn" style="background:#ef4444;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">Reject</button></div></div>`
-          ).join("");
-        }
-        html += `<div class="section-label">Squad Members (${members.length})</div>` + members.map((m) =>
-          `<div class="user-list-item"><span>${m.avatar || "🦊"} <b>${escapeHtml(m.name)}</b> ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</span></div>`
+          async function openTempRoomMembersModal() {
+      if (!window.activeTempRoom) return;
+      document.getElementById("zx-tr-members-modal").classList.add("active");
+      const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", window.activeTempRoom.id).maybeSingle();
+      if (!room) return;
+      const isHost = room.host_id === currentUser.id, members = room.members || [], reqs = room.pending_requests || [];
+      const liveIds = new Set((allOnlineUsers || []).map((u) => u.id));
+      liveIds.add(currentUser.id);
+
+      let html = "";
+      if (isHost && reqs.length) {
+        html += `<div class="section-label">Join Requests (${reqs.length})</div>` + reqs.map((rq) =>
+          `<div class="user-list-item"><span>${rq.avatar || "🦊"} <b>${escapeHtml(rq.name)}</b></span><div style="display:flex;gap:5px;"><button class="dm-btn" style="background:#10b981;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button><button class="dm-btn" style="background:#ef4444;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">Reject</button></div></div>`
         ).join("");
-        document.getElementById("zx-tr-members-body").innerHTML = html;
       }
+      html += `<div class="section-label">Squad Members (${members.length}/${room.max_members})</div>` + members.map((m) => {
+        const isOnline = liveIds.has(m.id);
+        const statusHtml = isOnline
+          ? `<span class="zx-status-badge live"><span class="zx-pulse-ring"></span>Live Now</span>`
+          : `<span class="zx-status-badge offline">Offline</span>`;
+        return `<div class="user-list-item">
+          <div style="display:flex;align-items:center;gap:9px;">
+            <span style="font-size:21px;">${m.avatar || "🦊"}</span>
+            <div>
+              <div style="font-weight:800;font-size:13.5px;">${escapeHtml(m.name)} ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</div>
+              <div style="margin-top:2px;">${statusHtml}</div>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+      document.getElementById("zx-tr-members-body").innerHTML = html;
+    }
 
       async function handleTempJoinDecision(roomId, userId, approve) {
         const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
@@ -5292,60 +5338,111 @@
         area.appendChild(row); area.scrollTop = area.scrollHeight;
       }
 
-      // 30s Deactivate Voting Logic
-      let activeSquadVote = null, squadVoteInterval = null;
-      function deactivateTempRoomByHost() {
-        const room = window.activeTempRoom;
-        if (!room || room.host_id !== currentUser.id) return;
-        if (presenceChannel?.state === "joined") {
-          presenceChannel.send({ type: "broadcast", event: "temp_room_close_vote", payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name } }).catch(() => {});
+       // 30s Deactivate Voting Logic with Minimize/Hide Pill
+    let activeSquadVote = null, squadVoteInterval = null, isSquadVoteMinimized = false;
+
+    window.minimizeSquadVotePopup = function () {
+      isSquadVoteMinimized = true;
+      closeModal("zx-deact-vote-modal");
+      let pill = document.getElementById("zx-squad-vote-minipill");
+      if (!pill) {
+        pill = document.createElement("div");
+        pill.id = "zx-squad-vote-minipill";
+        pill.style.cssText = "position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#ef4444;color:#fff;padding:6px 14px;border-radius:99px;font-size:11.5px;font-weight:800;z-index:1360;cursor:pointer;box-shadow:0 6px 18px rgba(239,68,68,0.45);";
+        pill.onclick = () => {
+          isSquadVoteMinimized = false;
+          pill.style.display = "none";
+          document.getElementById("zx-deact-vote-modal")?.classList.add("active");
+        };
+        document.body.appendChild(pill);
+      }
+      pill.innerText = `Room Close Vote (${activeSquadVote ? activeSquadVote.sec : 30}s) • Tap to View`;
+      pill.style.display = "inline-flex";
+    };
+
+    function deactivateTempRoomByHost() {
+      const room = window.activeTempRoom;
+      if (!room || room.host_id !== currentUser.id) return;
+      if (activeSquadVote && activeSquadVote.roomId === room.id) {
+        isSquadVoteMinimized = false;
+        document.getElementById("zx-deact-vote-modal")?.classList.add("active");
+        return;
+      }
+      if (presenceChannel?.state === "joined") {
+        presenceChannel.send({ type: "broadcast", event: "temp_room_close_vote", payload: { action: "start", roomId: room.id, roomName: room.name, hostName: currentUser.name } }).catch(() => {});
+      }
+      startSquadVoteTimer(room.id, room.name, currentUser.name, true);
+    }
+
+    function startSquadVoteTimer(roomId, roomName, hostName, isHost) {
+      clearInterval(squadVoteInterval);
+      isSquadVoteMinimized = false;
+      activeSquadVote = { roomId, keep: [], close: [], sec: 30 };
+
+      const modalCard = document.querySelector("#zx-deact-vote-modal .warning-card");
+      if (modalCard && !document.getElementById("zx-vote-hide-btn")) {
+        const hideBtn = document.createElement("button");
+        hideBtn.id = "zx-vote-hide-btn";
+        hideBtn.type = "button";
+        hideBtn.innerText = "Hide & Chat While Voting";
+        hideBtn.style.cssText = "width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-size:12px;font-weight:700;cursor:pointer;";
+        hideBtn.onclick = window.minimizeSquadVotePopup;
+        modalCard.appendChild(hideBtn);
+      }
+
+      document.getElementById("zx-vote-title").innerText = `${hostName} requested to close "${roomName}"`;
+      document.getElementById("zx-deact-vote-modal").classList.add("active");
+
+      squadVoteInterval = setInterval(async () => {
+        activeSquadVote.sec--;
+        const left = Math.max(0, activeSquadVote.sec);
+        document.getElementById("zx-vote-timer-text").innerText = `DEACTIVATION VOTE • ${left}s`;
+        const pill = document.getElementById("zx-squad-vote-minipill");
+        if (pill && pill.style.display !== "none") {
+          pill.innerText = `Room Close Vote (${left}s) • Tap to View`;
         }
-        startSquadVoteTimer(room.id, room.name, currentUser.name, true);
-      }
-
-      function startSquadVoteTimer(roomId, roomName, hostName, isHost) {
-        clearInterval(squadVoteInterval);
-        activeSquadVote = { roomId, keep: [], close: [], sec: 30 };
-        document.getElementById("zx-vote-title").innerText = `${hostName} requested to close "${roomName}"`;
-        document.getElementById("zx-deact-vote-modal").classList.add("active");
-        squadVoteInterval = setInterval(async () => {
-          activeSquadVote.sec--;
-          document.getElementById("zx-vote-timer-text").innerText = `DEACTIVATION VOTE • ${Math.max(0, activeSquadVote.sec)}s`;
-          if (activeSquadVote.sec <= 0) {
-            clearInterval(squadVoteInterval);
-            closeModal("zx-deact-vote-modal");
-            const shouldClose = activeSquadVote.close.length >= activeSquadVote.keep.length;
-            if (isHost && shouldClose && supabaseClient) {
-              await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
-              closeTempRoomChat(); syncTempRoomsFromDB();
-            }
+        if (!window.activeTempRoom || window.activeTempRoom.id !== roomId) {
+          closeModal("zx-deact-vote-modal");
+          if (pill) pill.style.display = "none";
+        }
+        if (activeSquadVote.sec <= 0) {
+          clearInterval(squadVoteInterval);
+          closeModal("zx-deact-vote-modal");
+          if (pill) pill.style.display = "none";
+          const shouldClose = activeSquadVote.close.length >= activeSquadVote.keep.length;
+          activeSquadVote = null;
+          if (isHost && shouldClose && supabaseClient) {
+            await supabaseClient.from("temp_rooms").update({ status: "closed" }).eq("id", roomId);
+            closeTempRoomChat(); syncTempRoomsFromDB();
           }
-        }, 1000);
-      }
+        }
+      }, 1000);
+    }
 
-      function castTempRoomCloseVote(choice) {
-        if (!activeSquadVote) return;
-        activeSquadVote.keep = activeSquadVote.keep.filter((id) => id !== currentUser.id);
-        activeSquadVote.close = activeSquadVote.close.filter((id) => id !== currentUser.id);
-        activeSquadVote[choice].push(currentUser.id);
+    function castTempRoomCloseVote(choice) {
+      if (!activeSquadVote) return;
+      activeSquadVote.keep = activeSquadVote.keep.filter((id) => id !== currentUser.id);
+      activeSquadVote.close = activeSquadVote.close.filter((id) => id !== currentUser.id);
+      activeSquadVote[choice].push(currentUser.id);
+      document.getElementById("zx-count-keep").innerText = String(activeSquadVote.keep.length);
+      document.getElementById("zx-count-close").innerText = String(activeSquadVote.close.length);
+      if (presenceChannel?.state === "joined") {
+        presenceChannel.send({ type: "broadcast", event: "temp_room_close_vote", payload: { action: "vote", roomId: activeSquadVote.roomId, userId: currentUser.id, choice } }).catch(() => {});
+      }
+      setTimeout(() => window.minimizeSquadVotePopup(), 350);
+    }
+
+    function handleSquadVoteBroadcast(p) {
+      if (window.activeTempRoom?.id !== p.roomId) return;
+      if (p.action === "start" && !activeSquadVote) startSquadVoteTimer(p.roomId, p.roomName, p.hostName, false);
+      else if (p.action === "vote" && activeSquadVote) {
+        activeSquadVote.keep = activeSquadVote.keep.filter((id) => id !== p.userId);
+        activeSquadVote.close = activeSquadVote.close.filter((id) => id !== p.userId);
+        activeSquadVote[p.choice].push(p.userId);
         document.getElementById("zx-count-keep").innerText = String(activeSquadVote.keep.length);
         document.getElementById("zx-count-close").innerText = String(activeSquadVote.close.length);
-        if (presenceChannel?.state === "joined") {
-          presenceChannel.send({ type: "broadcast", event: "temp_room_close_vote", payload: { action: "vote", roomId: activeSquadVote.roomId, userId: currentUser.id, choice } }).catch(() => {});
-        }
       }
-
-      function handleSquadVoteBroadcast(p) {
-        if (window.activeTempRoom?.id !== p.roomId) return;
-        if (p.action === "start") startSquadVoteTimer(p.roomId, p.roomName, p.hostName, false);
-        else if (p.action === "vote" && activeSquadVote) {
-          activeSquadVote.keep = activeSquadVote.keep.filter((id) => id !== p.userId);
-          activeSquadVote.close = activeSquadVote.close.filter((id) => id !== p.userId);
-          activeSquadVote[p.choice].push(p.userId);
-          document.getElementById("zx-count-keep").innerText = String(activeSquadVote.keep.length);
-          document.getElementById("zx-count-close").innerText = String(activeSquadVote.close.length);
-        }
-      }
+    }
 
       function sendSquadTypingSignal() {
         if (window.activeTempRoom && presenceChannel?.state === "joined") {
@@ -5942,111 +6039,170 @@
         if (m) openModControlPanel(m.username, "", msgId);
       });
 
-      async function triggerModDeleteMsg() {
-        if (!modTargetData.msgId || !currentRoom) return;
-        const reason = document.getElementById("zx-mod-reason-inp").value.trim() || "Inappropriate message";
-        const { data: res } = await supabaseClient.rpc("execute_mod_action", {
-          p_mod_name: currentUser.name, p_target_user: modTargetData.name, p_target_user_id: modTargetData.userId,
-          p_action_type: "DELETE_MSG", p_duration_mins: 0, p_reason: reason, p_room: currentRoom
-        });
-        if (!res || !res.success) return alert(res?.error || "Action blocked!");
-        if (presenceChannel?.state === "joined") presenceChannel.send({ type: "broadcast", event: "unsend_room_msg", payload: { room: currentRoom, msgId: modTargetData.msgId } }).catch(() => {});
-        if (!String(modTargetData.msgId).startsWith("msg_")) await supabaseClient.from("messages").delete().eq("id", modTargetData.msgId);
-        document.getElementById("msg-row-" + modTargetData.msgId)?.remove();
-        closeModal("zx-mod-control-modal");
-        alert("Message removed and logged.");
-      }
 
-      async function triggerModAction(actionType, durationMins) {
-        const reason = document.getElementById("zx-mod-reason-inp").value.trim() || "Follow community rules";
-        const { data: res, error } = await supabaseClient.rpc("execute_mod_action", {
-          p_mod_name: currentUser.name, p_target_user: modTargetData.name, p_target_user_id: modTargetData.userId,
-          p_action_type: actionType, p_duration_mins: durationMins, p_reason: reason, p_room: currentRoom || "lobby"
-        });
-        if (error || !res || !res.success) return alert(res?.error || error?.message || "Action failed!");
-        closeModal("zx-mod-control-modal");
-        if (presenceChannel?.state === "joined") {
-          presenceChannel.send({
-            type: "broadcast", event: "mod_action_event",
-            payload: { actionId: res.action_id, modName: currentUser.name, targetUser: modTargetData.name, targetUserId: modTargetData.userId, actionType, durationMins: res.duration_mins, expiresAt: res.expires_at, reason, room: currentRoom || "lobby" }
-          }).catch(() => {});
-        }
-        alert(`${actionType} applied to ${modTargetData.name}`);
-      }
+    
+    async function triggerModDeleteMsg() {
+      if (!modTargetData.msgId || !currentRoom) return;
+      const reason = document.getElementById("zx-mod-reason-inp").value.trim() || "Inappropriate message";
+      const targetMsg = roomMessagesMap[modTargetData.msgId];
 
-      function enforceModMuteTimer(expiresIso) {
-        const endMs = new Date(expiresIso).getTime();
-        clearInterval(modMuteInterval);
-        function tick() {
-          const leftMs = endMs - Date.now();
-          const rInp = document.getElementById("message-input"), rBtn = document.getElementById("send-btn"), popupTimer = document.getElementById("zx-umn-timer");
-          if (leftMs > 0) {
-            const totalSec = Math.ceil(leftMs / 1000), m = Math.floor(totalSec / 60), s = totalSec % 60;
-            const fmt = `${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`;
-            if (popupTimer) popupTimer.innerText = fmt;
-            if (rInp) { rInp.disabled = true; rInp.placeholder = `Muted by Mod (${fmt} left)...`; }
-            if (rBtn) rBtn.disabled = true;
-          } else {
-            clearInterval(modMuteInterval);
-            document.getElementById("zx-umn-timer-wrap").style.display = "none";
-            if (rInp) { rInp.disabled = false; rInp.placeholder = "Type your message..."; }
-            if (rBtn) rBtn.disabled = false;
+      const { data: res } = await supabaseClient.rpc("execute_mod_action", {
+        p_mod_name: currentUser.name,
+        p_target_user: modTargetData.name,
+        p_target_user_id: modTargetData.userId,
+        p_action_type: "DELETE_MSG",
+        p_duration_mins: 0,
+        p_reason: reason,
+        p_room: currentRoom
+      });
+      if (!res || !res.success) return alert(res?.error || "Action blocked!");
+
+      if (presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "unsend_room_msg",
+          payload: {
+            room: currentRoom,
+            msgId: modTargetData.msgId,
+            username: targetMsg ? targetMsg.username : "",
+            content: targetMsg ? targetMsg.content : ""
           }
-        }
-        tick();
-        modMuteInterval = setInterval(tick, 1000);
+        }).catch(() => {});
       }
 
-      async function checkActiveModMuteOnLoad() {
-        if (!supabaseClient || !currentUser.name) return;
-        const { data } = await supabaseClient.from("mod_actions").select("*").ilike("target_user", currentUser.name.trim()).eq("action_type", "MUTE").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (data && data.expires_at) enforceModMuteTimer(data.expires_at);
+      // Database se permanently delete karein (UUID ho ya temp msg_ ID)
+      if (!String(modTargetData.msgId).startsWith("msg_") && !String(modTargetData.msgId).startsWith("temp_")) {
+        await supabaseClient.from("messages").delete().eq("id", modTargetData.msgId);
+      }
+      if (targetMsg && targetMsg.username && targetMsg.content) {
+        await supabaseClient
+          .from("messages")
+          .delete()
+          .eq("room", currentRoom)
+          .eq("username", targetMsg.username)
+          .eq("content", targetMsg.content);
       }
 
-      async function submitUserModComplaint() {
-        if (!activeModActionId) return;
-        const inp = document.getElementById("zx-umn-comp-inp"), btn = document.getElementById("zx-umn-comp-send");
-        const txt = inp?.value.trim();
-        if (!txt) return alert("Please write your complaint message!");
-        btn.disabled = true;
-        const { data: res } = await supabaseClient.rpc("submit_mod_complaint", { p_action_id: activeModActionId, p_target_user: currentUser.name, p_complaint: txt });
-        btn.disabled = false;
-        if (!res || !res.success) return alert(res?.error || "Could not submit complaint.");
-        document.getElementById("zx-umn-complain-box").innerHTML = `<div style="font-size:11px; color:#10b981; font-weight:700;">Complaint sent directly to Admin ✓</div>`;
-      }
+      document.getElementById("msg-row-" + modTargetData.msgId)?.remove();
+      delete roomMessagesMap[modTargetData.msgId];
+      closeModal("zx-mod-control-modal");
+      alert("Message permanently deleted!");
+    }
 
-      function handleIncomingModAction(p) {
-        if (!p) return;
-        if (currentRoom && p.room === currentRoom) {
-          const msgArea = document.getElementById("messages-area");
-          if (msgArea) {
-            const line = document.createElement("div"); line.className = "zx-sys-mod-line";
-            line.innerText = `Mod ${p.modName} ${p.actionType === "MUTE" ? `muted ${p.targetUser} (${p.durationMins}m)` : (p.actionType === "KICK" ? `kicked ${p.targetUser}` : `warned ${p.targetUser}`)} • ${p.reason}`;
-            msgArea.appendChild(line); msgArea.scrollTop = msgArea.scrollHeight;
+    async function triggerModAction(actionType, durationMins) {
+      const reason = document.getElementById("zx-mod-reason-inp").value.trim() || "Follow community rules";
+      const { data: res, error } = await supabaseClient.rpc("execute_mod_action", {
+        p_mod_name: currentUser.name, p_target_user: modTargetData.name, p_target_user_id: modTargetData.userId,
+        p_action_type: actionType, p_duration_mins: durationMins, p_reason: reason, p_room: currentRoom || "lobby"
+      });
+      if (error || !res || !res.success) return alert(res?.error || error?.message || "Action failed!");
+      closeModal("zx-mod-control-modal");
+      if (presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast", event: "mod_action_event",
+          payload: {
+            actionId: res.action_id, modName: currentUser.name,
+            targetUser: modTargetData.name, targetUserId: modTargetData.userId,
+            actionType, durationMins: res.duration_mins, expiresAt: res.expires_at,
+            reason, room: currentRoom || "lobby"
           }
-        }
-        const isMe = (p.targetUserId && p.targetUserId === currentUser.id) || (p.targetUser && currentUser.name && p.targetUser.toLowerCase() === currentUser.name.toLowerCase());
-        if (!isMe) return;
+        }).catch(() => {});
+      }
+      alert(`${actionType} applied to ${modTargetData.name}`);
+    }
 
-        activeModActionId = p.actionId;
-        document.getElementById("zx-umn-comp-form").style.display = "none";
-        document.getElementById("zx-umn-comp-inp").value = "";
-        const timerWrap = document.getElementById("zx-umn-timer-wrap");
-        if (p.actionType === "MUTE") {
-          document.getElementById("zx-umn-title").innerText = `Muted by Mod ${p.modName}`;
-          document.getElementById("zx-umn-desc").innerText = `You are muted for ${p.durationMins} minutes. Reason: ${p.reason}`;
-          timerWrap.style.display = "block"; enforceModMuteTimer(p.expiresAt);
-        } else if (p.actionType === "KICK") {
-          document.getElementById("zx-umn-title").innerText = `Kicked by Mod ${p.modName}`;
-          document.getElementById("zx-umn-desc").innerText = `Mod ${p.modName} removed you from the room. Reason: ${p.reason}`;
-          timerWrap.style.display = "none"; if (currentRoom) backToLobby();
+    function enforceModMuteTimer(expiresIso) {
+      const endMs = new Date(expiresIso).getTime();
+      window._zxModMutedUntilMs = endMs;
+      clearInterval(modMuteInterval);
+      function tick() {
+        const leftMs = endMs - Date.now();
+        const rInp = document.getElementById("message-input"), rBtn = document.getElementById("send-btn");
+        const dInp = document.getElementById("dm-message-input"), dBtn = document.getElementById("dm-send-btn");
+        const popupTimer = document.getElementById("zx-umn-timer");
+
+        if (leftMs > 0) {
+          const totalSec = Math.ceil(leftMs / 1000), m = Math.floor(totalSec / 60), s = totalSec % 60;
+          const fmt = `${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`;
+          if (popupTimer) popupTimer.innerText = fmt;
+          if (rInp) { rInp.disabled = true; rInp.placeholder = `Muted by Mod (${fmt} left)...`; }
+          if (rBtn) { rBtn.disabled = true; rBtn.style.opacity = "0.5"; }
+          if (dInp) { dInp.disabled = true; dInp.placeholder = `Muted by Mod (${fmt} left)...`; }
+          if (dBtn) { dBtn.disabled = true; dBtn.style.opacity = "0.5"; }
         } else {
-          document.getElementById("zx-umn-title").innerText = `Warning from Mod ${p.modName}`;
-          document.getElementById("zx-umn-desc").innerText = `Reason: ${p.reason}`;
-          timerWrap.style.display = "none";
+          clearInterval(modMuteInterval);
+          window._zxModMutedUntilMs = 0;
+          document.getElementById("zx-umn-timer-wrap").style.display = "none";
+          if (rInp) { rInp.disabled = false; rInp.placeholder = "Type your message..."; }
+          if (rBtn) { rBtn.disabled = false; rBtn.style.opacity = "1"; }
+          if (dInp) { dInp.disabled = false; dInp.placeholder = "Type a message..."; }
+          if (dBtn) { dBtn.disabled = false; dBtn.style.opacity = "1"; }
         }
+      }
+      tick();
+      modMuteInterval = setInterval(tick, 1000);
+    }
+
+    async function checkActiveModMuteOnLoad() {
+      if (!supabaseClient || !currentUser.name) return;
+      const { data } = await supabaseClient.from("mod_actions").select("*").ilike("target_user", currentUser.name.trim()).eq("action_type", "MUTE").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (data && data.expires_at) {
+        document.getElementById("zx-umn-title").innerText = `Muted by Mod ${data.mod_name || "Moderator"}`;
+        document.getElementById("zx-umn-desc").innerText = `Reason: ${data.reason || "Rules violation"}`;
+        document.getElementById("zx-umn-timer-wrap").style.display = "block";
+        enforceModMuteTimer(data.expires_at);
         document.getElementById("zx-user-mod-notice-modal").classList.add("active");
       }
+    }
+
+    async function submitUserModComplaint() {
+      if (!activeModActionId) return;
+      const inp = document.getElementById("zx-umn-comp-inp"), btn = document.getElementById("zx-umn-comp-send");
+      const txt = inp?.value.trim();
+      if (!txt) return alert("Please write your complaint message!");
+      btn.disabled = true;
+      const { data: res } = await supabaseClient.rpc("submit_mod_complaint", { p_action_id: activeModActionId, p_target_user: currentUser.name, p_complaint: txt });
+      btn.disabled = false;
+      if (!res || !res.success) return alert(res?.error || "Could not submit complaint.");
+      document.getElementById("zx-umn-complain-box").innerHTML = `<div style="font-size:11px; color:#10b981; font-weight:700;">Complaint sent directly to Admin ✓</div>`;
+    }
+
+    function handleIncomingModAction(p) {
+      if (!p) return;
+      if (currentRoom && p.room === currentRoom) {
+        const msgArea = document.getElementById("messages-area");
+        if (msgArea) {
+          const line = document.createElement("div"); line.className = "zx-sys-mod-line";
+          line.innerText = `Mod ${p.modName} ${p.actionType === "MUTE" ? `muted ${p.targetUser} (${p.durationMins}m)` : (p.actionType === "KICK" ? `kicked ${p.targetUser}` : `warned ${p.targetUser}`)} • ${p.reason}`;
+          msgArea.appendChild(line); msgArea.scrollTop = msgArea.scrollHeight;
+        }
+      }
+      const cleanMyName = (currentUser.name || "").trim().toLowerCase();
+      const cleanTarget = (p.targetUser || "").trim().toLowerCase();
+      const isMe = (p.targetUserId && p.targetUserId === currentUser.id) || (cleanTarget && cleanMyName && cleanTarget === cleanMyName);
+      if (!isMe) return;
+
+      activeModActionId = p.actionId;
+      document.getElementById("zx-umn-comp-form").style.display = "none";
+      document.getElementById("zx-umn-comp-inp").value = "";
+      const timerWrap = document.getElementById("zx-umn-timer-wrap");
+      if (p.actionType === "MUTE") {
+        document.getElementById("zx-umn-title").innerText = `Muted by Mod ${p.modName}`;
+        document.getElementById("zx-umn-desc").innerText = `You are muted for ${p.durationMins} minutes. Reason: ${p.reason}`;
+        timerWrap.style.display = "block";
+        enforceModMuteTimer(p.expiresAt);
+      } else if (p.actionType === "KICK") {
+        document.getElementById("zx-umn-title").innerText = `Kicked by Mod ${p.modName}`;
+        document.getElementById("zx-umn-desc").innerText = `Mod ${p.modName} removed you from the room. Reason: ${p.reason}`;
+        timerWrap.style.display = "none";
+        if (currentRoom) backToLobby();
+      } else {
+        document.getElementById("zx-umn-title").innerText = `Warning from Mod ${p.modName}`;
+        document.getElementById("zx-umn-desc").innerText = `Reason: ${p.reason}`;
+        timerWrap.style.display = "none";
+      }
+      document.getElementById("zx-user-mod-notice-modal").classList.add("active");
+    }
 
       // === 3. STUDYHUB DOUBLE-TAP PRIVACY COVER & SWIPE-TO-REPLY ===
       const studyNotesData = {
@@ -6824,6 +6980,3 @@
 
   </body>
 </html>
-
-
-          
