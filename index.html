@@ -1827,27 +1827,33 @@
         return cachedHardwareId;
       }
 
-      let pendingEnterAfterPolicy = false, currentAuthMode = "guest";
-      function handlePreEnter() {
-        const nameInput = document.getElementById("username-input").value.trim();
-        const passInput = document.getElementById("password-input").value.trim();
-        if (!nameInput) return alert("Please enter your username!");
-        if (window.ZONEX_SAFE && window.ZONEX_SAFE.regexList.some((rx) => { rx.lastIndex = 0; return rx.test(nameInput) || rx.test(window.ZONEX_SAFE.normalizeLeet(nameInput)); })) {
-          return alert("This username contains inappropriate words. Please choose a clean nickname!");
-        }
-        if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) return alert("Please enter your password!");
-        if (currentAuthMode === "register" && passInput.length < 4) return alert("Password must be at least 4 characters long!");
+          let pendingEnterAfterPolicy = false, currentAuthMode = "guest";
+    function handlePreEnter() {
+      const nameInput = document.getElementById("username-input").value.trim();
+      const passInput = document.getElementById("password-input").value.trim();
+      if (!nameInput) return alert("Please enter your username!");
 
-        if (currentAuthMode === "login" && !currentUser.avatar) {
-          currentUser.avatar = "🦊";
-        } else if (!window.hasUserPickedAvatar || !currentUser.avatar) {
-          alert("Please tap the Avatar icon above and choose your avatar first!");
-          setTimeout(() => openAvatarPopup(), 250);
-          return;
-        }
-        pendingEnterAfterPolicy = true;
-        document.getElementById("age-policy-modal").classList.add("active");
+      if (!/^[a-zA-Z0-9_ ]{2,20}$/.test(nameInput) || !/[a-zA-Z]/.test(nameInput)) {
+        return alert("Fancy fonts and special symbols are not allowed! Use only normal English letters (A-Z), numbers (0-9), or underscore (_).");
       }
+
+      if (window.ZONEX_SAFE && window.ZONEX_SAFE.regexList.some((rx) => { rx.lastIndex = 0; return rx.test(nameInput) || rx.test(window.ZONEX_SAFE.normalizeLeet(nameInput)); })) {
+        return alert("This username contains inappropriate words. Please choose a clean nickname!");
+      }
+      if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) return alert("Please enter your password!");
+      if (currentAuthMode === "register" && passInput.length < 4) return alert("Password must be at least 4 characters long!");
+
+      if (currentAuthMode === "login" && !currentUser.avatar) {
+        currentUser.avatar = "🦊";
+      } else if (!window.hasUserPickedAvatar || !currentUser.avatar) {
+        alert("Please tap the Avatar icon above and choose your avatar first!");
+        setTimeout(() => openAvatarPopup(), 250);
+        return;
+      }
+      pendingEnterAfterPolicy = true;
+      document.getElementById("age-policy-modal").classList.add("active");
+    }
+
 
       function closePolicyModal() { pendingEnterAfterPolicy = false; closeModal("age-policy-modal"); }
       function reopenPolicy(e) { e.preventDefault(); document.getElementById("age-policy-modal").classList.add("active"); }
@@ -4161,7 +4167,7 @@
         localStorage.setItem("zonex_global_site_theme", id);
       }
 
-      function applyUserChatControl() {
+            function applyUserChatControl() {
         const fontSize = localStorage.getItem("zonex_cc_fontsize") || "14";
         const designId = localStorage.getItem("zonex_cc_design") || "default";
         const famId = localStorage.getItem("zonex_cc_fontfamily") || "default";
@@ -4169,8 +4175,15 @@
         const fObj = window.ZONEX_FONT_STYLES.find((x) => x.id === famId);
 
         let styleTag = document.getElementById("zonex-user-chat-control-css");
-        if (!styleTag) { styleTag = document.createElement("style"); styleTag.id = "zonex-user-chat-control-css"; document.head.appendChild(styleTag); }
-        const fontCss = `.msg-text:not(.jumbo-emoji){font-size:${fontSize}px!important;line-height:1.45!important;${fObj && fObj.id !== "default" ? `font-family:\${fObj.family}!important;font-style:fObj.style!important;font-weight:{fObj.weight}!important;` : ""}}`;
+        if (!styleTag) {
+          styleTag = document.createElement("style");
+          styleTag.id = "zonex-user-chat-control-css";
+          document.head.appendChild(styleTag);
+        }
+        const extraFont = (fObj && fObj.id !== "default")
+          ? `font-family:${fObj.family}!important;font-style:${fObj.style}!important;font-weight:${fObj.weight}!important;`
+          : "";
+        const fontCss = `.msg-text:not(.jumbo-emoji){font-size:${fontSize}px!important;line-height:1.45!important;${extraFont}}`;
         styleTag.innerHTML = fontCss + (designObj ? designObj.css : "");
       }
 
@@ -4405,9 +4418,10 @@
                 </div>
                 <input type="range" id="cc-font-slider" min="11" max="22" step="1" value="14" oninput="previewChatFontSize(this.value)" style="width:100%; accent-color:var(--accent);" />
               </div>
-              <select id="cc-font-family-select" onchange="selectUserFontFamily(this.value)" style="width:100%; padding:9px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13px; font-weight:700; margin-bottom:10px;">
-                ${window.ZONEX_FONT_STYLES.map((f) => `<option value="f.id">{f.name}</option>`).join("")}
-              </select>
+                          <select id="cc-font-family-select" onchange="selectUserFontFamily(this.value)" style="width:100%; padding:9px 10px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13px; font-weight:700; margin-bottom:10px;">
+              ${window.ZONEX_FONT_STYLES.map((f) => `<option value="${f.id}">${f.name}</option>`).join("")}
+            </select>
+
               <div id="cc-design-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:7px; max-height:210px; overflow-y:auto; margin-bottom:12px;"></div>
               <div style="display:flex; gap:8px;">
                 <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:35%; margin-top:0;" onclick="resetChatControlStyle()">Reset</button>
@@ -4698,11 +4712,16 @@
       }
       function closeModalOnBg(e, id) { if (e.target && e.target.id === id) { id === "private-chat-modal" ? closePrivateChat() : closeModal(id); } }
       function escapeHtml(text) { if (!text) return ""; const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
-      function shareSite() {
-        const siteUrl = ["https:", "", "onrender.com"].join("/");
-        if (navigator.share) navigator.share({ title: "ZonexChat", text: "Join me on ZonexChat!", url: siteUrl });
-        else { navigator.clipboard.writeText(siteUrl); alert("Link copied to clipboard!"); }
+          function shareSite() {
+      const siteUrl = "https://onrender.com";
+      if (navigator.share) {
+        navigator.share({ title: "ZonexChat", text: "Join me on ZonexChat!", url: siteUrl });
+      } else {
+        navigator.clipboard.writeText(siteUrl);
+        alert("Link copied to clipboard!");
       }
+    }
+
       let deferredPwaPrompt = null;
       window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPwaPrompt = e; });
       async function triggerPwaInstall() {
@@ -5206,11 +5225,26 @@
               });
             }
           }, 900);
-        } else {
-          wrap.classList.add("is-reel");
-          wrap.innerHTML = `<iframe src="${mediaObj.embed}" allow="autoplay; encrypted-media" allowfullscreen style="width:100%;height:100%;border:none;"></iframe>`;
+            } else {
+        wrap.classList.add("is-reel");
+        const cleanReel = String(mediaObj.raw || "").split("?")[0];
+        wrap.innerHTML = `
+          <blockquote class="instagram-media" data-instgrm-permalink="${cleanReel}" data-instgrm-version="14" style="background:#FFF; border:0; margin:0 auto; width:100%; max-width:100%;"></blockquote>
+          <a href="${cleanReel}" target="_blank" rel="noopener" style="position:sticky;bottom:6px;float:right;margin-right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">Open App ↗</a>
+        `;
+        if (window.instgrm && window.instgrm.Embeds) {
+          window.instgrm.Embeds.process();
+        } else if (!document.getElementById("zx-ig-embed-js")) {
+          const s = document.createElement("script");
+          s.id = "zx-ig-embed-js";
+          s.async = true;
+          s.src = "https://instagram.com";
+          s.onload = () => window.instgrm && window.instgrm.Embeds && window.instgrm.Embeds.process();
+          document.body.appendChild(s);
         }
       }
+    }
+
 
       function handleSquadYtSyncBroadcast(payload) {
         if (payload.senderId === currentUser.id || window.activeTempRoom?.id !== payload.roomId || !ytPlayer) return;
@@ -6573,294 +6607,218 @@
         }
       })();
     </script>
-    <style>
-      /* 1. 2D SVG ANIMATED TYPING INDICATOR WAVE */
-      .zx-typing-pill-2d {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--primary);
-        font-size: 11.5px;
-        font-weight: 800;
-        font-style: normal;
-      }
-      body.dark-mode .zx-typing-pill-2d { color: #2dd4bf; }
-      .zx-type-dots {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-      }
-      .zx-type-dots span {
-        width: 4.5px;
-        height: 4.5px;
-        border-radius: 50%;
-        background: currentColor;
-        animation: zxWaveDot 1s infinite ease-in-out;
-      }
-      .zx-type-dots span:nth-child(2) { animation-delay: 0.16s; }
-      .zx-type-dots span:nth-child(3) { animation-delay: 0.32s; }
-      @keyframes zxWaveDot {
-        0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
-        40% { transform: translateY(-4px); opacity: 1; }
-      }
+      <style>
+    .zx-typing-pill-2d {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    body.dark-mode .zx-typing-pill-2d { color: #2dd4bf; }
+    .zx-type-dots { display: inline-flex; align-items: center; gap: 3px; }
+    .zx-type-dots span {
+      width: 4.5px; height: 4.5px; border-radius: 50%;
+      background: currentColor; animation: zxWaveDot 1s infinite ease-in-out;
+    }
+    .zx-type-dots span:nth-child(2) { animation-delay: 0.16s; }
+    .zx-type-dots span:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes zxWaveDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+  </style>
 
-      /* 2. ZERO-FLICKER SMOOTH LIST TRANSITION */
-      #active-users-list, #room-list {
-        will-change: contents;
-        contain: layout style;
-      }
-    </style>
+  <script>
+    (function initRocketSpeedMasterFix() {
+      if (window._zxRocketMasterFixed) return;
+      window._zxRocketMasterFixed = true;
 
+      const SVG_PEN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+      const DOTS_2D = `<span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+
+      window.updateRoomTypingUI = function () {
+        const bar = document.getElementById("typing-indicator");
+        if (!bar || !currentRoom) return;
+        const names = Object.values(roomTypingMap || {});
+        if (names.length === 0) {
+          bar.innerHTML = "";
+        } else {
+          const label = names.length === 1 ? `${escapeHtml(names[0])} is typing` : `${escapeHtml(names.join(", "))} are typing`;
+          bar.innerHTML = `<span class="zx-typing-pill-2d">${SVG_PEN}<span>${label}</span>${DOTS_2D}</span>`;
+        }
+      };
+
+      window.showDmPartnerTyping = function (partnerName) {
+        const dmBar = document.getElementById("dm-typing-indicator-bar");
+        if (!dmBar) return;
+        dmBar.innerHTML = `<span class="zx-typing-pill-2d" style="color:#ff5c5c;">${SVG_PEN}<span>${escapeHtml(partnerName)} is typing</span>${DOTS_2D}</span>`;
+        dmBar.style.display = "block";
+        clearTimeout(window._dmTypeClearT);
+        window._dmTypeClearT = setTimeout(() => {
+          dmBar.style.display = "none";
+          dmBar.innerHTML = "";
+        }, 1600);
+      };
+
+      window.markDmAsSeen = async function (partnerId) {
+        if (!currentUser.id || !partnerId) return;
+        if (presenceChannel && presenceChannel.state === "joined") {
+          presenceChannel.send({
+            type: "broadcast",
+            event: "dm_seen_ack",
+            payload: { readerId: currentUser.id, senderId: partnerId }
+          }).catch(() => {});
+        }
+        if (supabaseClient) {
+          supabaseClient.from("private_messages")
+            .update({ is_seen: true })
+            .eq("sender_id", partnerId)
+            .eq("receiver_id", currentUser.id)
+            .eq("is_seen", false)
+            .then();
+        }
+      };
+
+      setInterval(() => {
+        if (!presenceChannel || presenceChannel._zxRocketBound) return;
+        presenceChannel._zxRocketBound = true;
+        presenceChannel.on("broadcast", { event: "dm_seen_ack" }, ({ payload }) => {
+          if (!payload || payload.senderId !== currentUser.id) return;
+          document.querySelectorAll("#dm-messages-area .dm-seen-dot").forEach((dot) => {
+            dot.classList.add("seen");
+            dot.title = "Seen";
+          });
+          const conv = dmConversations[payload.readerId];
+          if (conv && Array.isArray(conv.messages)) {
+            conv.messages.forEach((m) => { if (m.sender_id === currentUser.id) m.is_seen = true; });
+          }
+        });
+      }, 1000);
+    })();
+  </script>
     <script>
-      // === ROCKET-SPEED REALTIME ENGINE + ANTI-FLICKER + 2D SVG TYPING & ICONS ===
-      (function initRocketSpeedMasterFix() {
-        if (window._zxRocketMasterFixed) return;
-        window._zxRocketMasterFixed = true;
+      (function initSquadReactionsAndTutorial() {
+        if (window._zxSquadReactTutDone) return;
+        window._zxSquadReactTutDone = true;
 
-        const SVG_PEN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
-        const DOTS_2D = `<span class="zx-type-dots"><span></span><span></span><span></span></span>`;
-
-        // 1. 2D SVG Animated Typing UI (Public Room, Private DM & Squad)
-        window.updateRoomTypingUI = function () {
-          const bar = document.getElementById("typing-indicator");
-          if (!bar || !currentRoom) return;
-          const names = Object.values(roomTypingMap || {});
-          if (names.length === 0) {
-            bar.innerHTML = "";
-          } else {
-            const label = names.length === 1 ? `${escapeHtml(names[0])} is typing` : `${escapeHtml(names.join(", "))} are typing`;
-            bar.innerHTML = `<span class="zx-typing-pill-2d">${SVG_PEN}<span>${label}</span>${DOTS_2D}</span>`;
-          }
-        };
-
-        window.showDmPartnerTyping = function (partnerName) {
-          const dmBar = document.getElementById("dm-typing-indicator-bar");
-          if (!dmBar) return;
-          dmBar.innerHTML = `<span class="zx-typing-pill-2d" style="color:#ff5c5c;">${SVG_PEN}<span>${escapeHtml(partnerName)} is typing</span>${DOTS_2D}</span>`;
-          dmBar.style.display = "block";
-          clearTimeout(window._dmTypeClearT);
-          window._dmTypeClearT = setTimeout(() => {
-            dmBar.style.display = "none";
-            dmBar.innerHTML = "";
-          }, 1600);
-        };
-
-        // 2. Rocket-Speed Typing Signal Sender (Zero Delay)
-        let lastRoomTypeAt = 0;
-        window.handleTyping = function () {
-          if (typeof checkMentionAutocomplete === "function") checkMentionAutocomplete();
-          if (!currentRoom || !presenceChannel) return;
-          const now = Date.now();
-          if (now - lastRoomTypeAt > 550) {
-            lastRoomTypeAt = now;
-            presenceChannel.send({
-              type: "broadcast",
-              event: "typing_signal",
-              payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: true }
-            }).catch(() => {});
-          }
-          clearTimeout(typingTimeout);
-          typingTimeout = setTimeout(() => {
-            lastRoomTypeAt = 0;
-            if (presenceChannel) {
-              presenceChannel.send({
-                type: "broadcast",
-                event: "typing_signal",
-                payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
-              }).catch(() => {});
-            }
-          }, 1300);
-        };
-
-        let lastDmTypeAt = 0;
-        window.handleDmTyping = function () {
-          if (!activeDmPartner || !presenceChannel) return;
-          const now = Date.now();
-          if (now - lastDmTypeAt > 550) {
-            lastDmTypeAt = now;
-            presenceChannel.send({
-              type: "broadcast",
-              event: "typing_signal",
-              payload: { type: "dm", senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, isTyping: true }
-            }).catch(() => {});
-          }
-        };
-
-        // 3. Rocket-Speed Public Room Send & Instant Receive (Bypasses laggy checks)
-        const _origSendRoomRocket = window.sendMessage;
-        window.sendMessage = function (e) {
-          if (e) e.preventDefault();
-          const inp = document.getElementById("message-input");
-          const text = inp ? inp.value.trim() : "";
-          if (!text) return;
-
-          if (typeof _origSendRoomRocket === "function") _origSendRoomRocket(e);
-
-          // Force immediate broadcast even if flag lagged
-          const latestKeys = Object.keys(roomMessagesMap || {});
-          const lastMsg = latestKeys.length ? roomMessagesMap[latestKeys[latestKeys.length - 1]] : null;
-          if (lastMsg && presenceChannel && currentRoom) {
-            presenceChannel.send({
-              type: "broadcast",
-              event: "instant_room_msg",
-              payload: { room: currentRoom, senderId: currentUser.id, msg: lastMsg }
-            }).catch(() => {});
-            presenceChannel.send({
-              type: "broadcast",
-              event: "typing_signal",
-              payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
-            }).catch(() => {});
-          }
-        };
-
-        // 4. Rocket-Speed DM Send, Instant Receive & 50ms Blue Seen Sync
-        const _origSendDmRocket = window.sendPrivateMessage;
-        window.sendPrivateMessage = function (e) {
-          if (e) e.preventDefault();
-          if (!activeDmPartner) return;
-          const inp = document.getElementById("dm-message-input");
-          const text = inp ? inp.value.trim() : "";
-          if (!text) return;
-
-          if (typeof _origSendDmRocket === "function") _origSendDmRocket(e);
-
-          const conv = dmConversations[activeDmPartner.id];
-          const lastDm = conv && conv.messages.length ? conv.messages[conv.messages.length - 1] : null;
-          if (lastDm && presenceChannel) {
-            presenceChannel.send({
-              type: "broadcast",
-              event: "instant_dm_msg",
-              payload: { targetId: activeDmPartner.id, msg: lastDm }
-            }).catch(() => {});
-          }
-        };
-
-        window.markDmAsSeen = async function (partnerId) {
-          if (!currentUser.id || !partnerId) return;
-          // Instant broadcast to partner so their blue seen dot lights up in 50ms!
-          if (presenceChannel) {
-            presenceChannel.send({
-              type: "broadcast",
-              event: "dm_seen_ack",
-              payload: { readerId: currentUser.id, senderId: partnerId }
-            }).catch(() => {});
-          }
-          if (supabaseClient) {
-            supabaseClient.from("private_messages")
-              .update({ is_seen: true })
-              .eq("sender_id", partnerId)
-              .eq("receiver_id", currentUser.id)
-              .eq("is_seen", false)
-              .then();
-          }
-        };
-
-        // 5. Anti-Flicker Presence & Active Users List (No Jhilmilahat / Flashing!)
-        let lastActiveListHash = "";
-        const _origRenderActiveUsers = window.renderActiveUsersList;
-        window.renderActiveUsersList = function () {
-          const listEl = document.getElementById("active-users-list");
-          const searchInp = listEl?.querySelector("input");
-          // If user is typing in search box, don't overwrite DOM
-          if (searchInp && document.activeElement === searchInp) return;
-
-          const curRoomHist = roomUserHistory[currentRoom] || {};
-          const snapHash = JSON.stringify(
-            Object.values(curRoomHist).map((u) => [u.id, u.name, u.avatar, u.isOnline, u.isMod, u.isAdmin])
-          );
-          if (snapHash === lastActiveListHash && listEl && listEl.children.length > 1) return;
-          lastActiveListHash = snapHash;
-
-          if (typeof _origRenderActiveUsers === "function") _origRenderActiveUsers();
-        };
-
-        // Reset hash whenever Active Users modal opens fresh
-        const _origOpenActiveModal = window.openActiveUsersModal;
-        window.openActiveUsersModal = function () {
-          lastActiveListHash = "";
-          if (typeof _origOpenActiveModal === "function") _origOpenActiveModal();
-        };
-
-        let lastLobbyCountsHash = "";
-        const _origProcessPresence = window.processPresenceState;
-        window.processPresenceState = function () {
-          if (!presenceChannel) return;
-          const raw = Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name);
-          const map = new Map();
-          raw.forEach((u) => map.set(u.id, u));
-          if (currentUser.name) {
-            map.set(currentUser.id, {
-              id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar,
-              isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
-              isMod: !!currentUser.isMod, modLevel: Number(currentUser.modLevel || 1),
-              room: currentRoom || currentUser.currentRoom || "lobby", blockedList: blockedDmUserIds
-            });
-          }
-          allOnlineUsers = Array.from(map.values());
-          if (typeof updateRoomUserTracking === "function") updateRoomUserTracking(allOnlineUsers);
-
-          const { counts, totalOnline } = getExactRoomCounts();
-          const totalEl = document.getElementById("total-online-text");
-          if (totalEl && totalEl.innerText !== `${totalOnline} online`) {
-            totalEl.innerText = `${totalOnline} online`;
-          }
-
-          // Only re-render lobby cards if counts or hot rooms actually changed
-          const lobbyHash = JSON.stringify({ counts, hot: Array.from(hotRoomsSet), cat: activeLobbyCategory });
-          if (document.getElementById("lobby-screen")?.classList.contains("active") && lobbyHash !== lastLobbyCountsHash) {
-            lastLobbyCountsHash = lobbyHash;
-            renderRoomCards(counts);
-          }
-
-          if (currentRoom) {
-            const cntEl = document.getElementById("room-online-count");
-            const newCnt = String(counts[currentRoom] || 0);
-            if (cntEl && cntEl.innerText !== newCnt) cntEl.innerText = newCnt;
-            if (document.getElementById("active-users-modal")?.classList.contains("active")) {
-              renderActiveUsersList();
-            }
-          }
-          if (activeDmPartner && typeof updateDmBlockUI === "function") updateDmBlockUI();
-        };
-
-        // 6. Bind Realtime Seen-Ack & Guaranteed Broadcast Receiver on Channel
-        setInterval(() => {
-          if (!presenceChannel || presenceChannel._zxRocketBound) return;
-          presenceChannel._zxRocketBound = true;
-
-          presenceChannel.on("broadcast", { event: "dm_seen_ack" }, ({ payload }) => {
-            if (!payload || payload.senderId !== currentUser.id) return;
-            document.querySelectorAll("#dm-messages-area .dm-seen-dot").forEach((dot) => {
-              dot.classList.add("seen");
-              dot.title = "Seen";
-            });
-            const conv = dmConversations[payload.readerId];
-            if (conv && Array.isArray(conv.messages)) {
-              conv.messages.forEach((m) => { if (m.sender_id === currentUser.id) m.is_seen = true; });
-            }
+        // 1. Live Fancy-Font Input Blocker (Paste & Type Protection)
+        const uInp = document.getElementById("username-input");
+        if (uInp) {
+          uInp.addEventListener("input", function () {
+            const cleaned = this.value.replace(/[^a-zA-Z0-9_ ]/g, "");
+            if (this.value !== cleaned) this.value = cleaned;
           });
-        }, 800);
+        }
 
-        // 7. Upgrade All Remaining Header & Tray Icons to Crisp 2D SVG
-        const S = {
-          msg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
-          users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-          gear: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-          moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
-          sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`
+        // 2. Private Squad Room Live Emoji Reactions (4 Quick + 36 Expandable)
+        const squadReacts = {};
+        window.toggleSquadEmojiPicker = function (e, msgId) {
+          e.stopPropagation();
+          const picker = document.getElementById("tr-picker-" + msgId);
+          const wasOpen = picker && picker.style.display === "flex";
+          closeAllEmojiPickers();
+          if (!picker || wasOpen) return;
+
+          picker.classList.remove("expanded");
+          picker.innerHTML = QUICK_4_EMOJIS.map((em) =>
+            `<span class="emoji-choice" onclick="addSquadReaction(event, '${msgId}', '${em}')">${em}</span>`
+          ).join("") + `<button type="button" class="zx-react-plus-btn" onclick="expandSquadPicker(event, '${msgId}')">+</button>`;
+          picker.style.display = "flex";
         };
 
-        const _origApplyTheme2d = window.applyTheme;
-        window.applyTheme = function (isDark) {
-          if (typeof _origApplyTheme2d === "function") _origApplyTheme2d(isDark);
-          document.querySelectorAll('button[title="Theme"]').forEach((b) => {
-            b.innerHTML = isDark ? S.sun : S.moon;
-          });
+        window.expandSquadPicker = function (e, msgId) {
+          e.stopPropagation();
+          const picker = document.getElementById("tr-picker-" + msgId);
+          if (!picker) return;
+          picker.classList.add("expanded");
+          picker.innerHTML = ALL_36_EMOJIS.map((em) =>
+            `<span class="emoji-choice" onclick="addSquadReaction(event, '${msgId}', '${em}')">${em}</span>`
+          ).join("");
         };
-        window.applyTheme(document.body.classList.contains("dark-mode"));
 
-        // Force immediate channel wake-up on start
-        if (typeof setupPresence === "function") setupPresence(true);
+        window.addSquadReaction = function (e, msgId, emoji) {
+          e.stopPropagation();
+          closeAllEmojiPickers();
+          if (!squadReacts[msgId]) squadReacts[msgId] = {};
+          const r = squadReacts[msgId];
+          if (!r[emoji]) r[emoji] = [];
+          const idx = r[emoji].indexOf(currentUser.id);
+          if (idx > -1) { r[emoji].splice(idx, 1); if (!r[emoji].length) delete r[emoji]; }
+          else r[emoji].push(currentUser.id);
+
+          renderSquadPills(msgId, r);
+          if (window.activeTempRoom && presenceChannel && presenceChannel.state === "joined") {
+            presenceChannel.send({
+              type: "broadcast",
+              event: "squad_msg_reaction",
+              payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, msgId, reactions: r }
+            }).catch(() => {});
+          }
+        };
+
+        function renderSquadPills(msgId, reactions) {
+          const box = document.getElementById("tr-react-row-" + msgId);
+          if (!box) return;
+          if (!reactions || !Object.keys(reactions).length) { box.innerHTML = ""; return; }
+          box.innerHTML = Object.entries(reactions)
+            .filter(([, u]) => Array.isArray(u) && u.length > 0)
+            .map(([em, u]) => `<span class="reaction-pill" onclick="addSquadReaction(event, '${msgId}', '${em}')">${em} <b>${u.length}</b></span>`)
+            .join("");
+        }
+
+        window.handleSquadReactionBroadcast = function (payload) {
+          if (!payload || payload.senderId === currentUser.id || window.activeTempRoom?.id !== payload.roomId) return;
+          squadReacts[payload.msgId] = payload.reactions;
+          renderSquadPills(payload.msgId, payload.reactions);
+        };
+
+        const trArea = document.getElementById("zx-tr-messages-area");
+        if (trArea) {
+          const bindTrBubbles = () => {
+            trArea.querySelectorAll(".msg-row").forEach((row) => {
+              if (row.dataset.trReactReady) return;
+              row.dataset.trReactReady = "1";
+              const msgId = row.id.replace("tr-row-", "");
+              const wrap = row.querySelector(".msg-content-wrap");
+              const bubble = row.querySelector(".msg-bubble");
+              if (!wrap || !bubble || !msgId) return;
+
+              const picker = document.createElement("div");
+              picker.className = "emoji-picker-popup";
+              picker.id = "tr-picker-" + msgId;
+              picker.style.display = "none";
+              wrap.insertBefore(picker, wrap.firstChild);
+
+              const rRow = document.createElement("div");
+              rRow.className = "reactions-row";
+              rRow.id = "tr-react-row-" + msgId;
+              wrap.appendChild(rRow);
+
+              bubble.addEventListener("click", (ev) => {
+                if (ev.target.closest("button, a, .ss-protected-wrap")) return;
+                toggleSquadEmojiPicker(ev, msgId);
+              });
+            });
+          };
+          bindTrBubbles();
+          new MutationObserver(bindTrBubbles).observe(trArea, { childList: true });
+        }
+
+        // 3. Post-Login StudyHub Double-Tap Toast Hint
+        const _origShowScr = window.showScreen;
+        window.showScreen = function (id) {
+          if (typeof _origShowScr === "function") _origShowScr(id);
+          if (id === "lobby-screen" && !sessionStorage.getItem("zx_dtap_hint_done")) {
+            sessionStorage.setItem("zx_dtap_hint_done", "1");
+            const tip = document.createElement("div");
+            tip.style.cssText = "position:fixed;top:64px;left:50%;transform:translateX(-50%);background:#0f172a;color:#f8fafc;border:1.5px solid #38bdf8;padding:9px 16px;border-radius:99px;font-size:12px;font-weight:800;z-index:999990;box-shadow:0 10px 25px rgba(0,0,0,0.5);white-space:nowrap;";
+            tip.innerText = "Tip: Double-tap top header anytime for StudyHub Notes";
+            document.body.appendChild(tip);
+            setTimeout(() => { tip.style.opacity = "0"; tip.style.transition = "0.3s"; setTimeout(() => tip.remove(), 320); }, 4500);
+          }
+        };
       })();
     </script>
 
