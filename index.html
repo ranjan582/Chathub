@@ -7748,6 +7748,185 @@
   };
 })();
 </script>
+<!-- === ZONEXCHAT SLEEK SINGLE-LINE HEADER CAPSULE FIX === -->
+<style>
+  /* 1. कैप्सूल के अंदर सब कुछ एक सीधी लाइन में रखें (टूटे नहीं) */
+  .zx-live-sub-row {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    margin-top: 3px !important;
+  }
+
+  #total-online-text {
+    white-space: nowrap !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+
+  /* 2. बाईं तरफ के अजीब बड़े हरे गोले को छोटा और परफेक्ट गोल बनाएं */
+  .zx-live-sub-row .zx-pulse-ring {
+    width: 7px !important;
+    height: 7px !important;
+    min-width: 7px !important;
+    max-width: 7px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 3. LIVE / Reconnecting बैज को स्लीक और कॉम्पैक्ट बनाएं */
+  .zx-conn-badge {
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    padding: 1.5px 6px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    border-radius: 6px !important;
+  }
+</style>
+<!-- === ZONEXCHAT ULTRA-CLEAN INLINE RECONNECTING FIX (NO OVERLAP) === -->
+<style>
+  /* बड़े लाल बैनर और एक्स्ट्रा कैप्सूल बैज को हमेशा के लिए छुपा दें */
+  #zx-reconn-banner,
+  #lobby-conn-pill,
+  #chat-conn-pill {
+    display: none !important;
+  }
+
+  /* जब रीकनेक्ट हो रहा हो तो हरा डॉट पीला/नारंगी हो जाए */
+  .zx-live-sub-row.is-reconnecting .zx-pulse-ring {
+    background: #f59e0b !important;
+  }
+  .zx-live-sub-row.is-reconnecting .zx-pulse-ring::after {
+    border-color: #f59e0b !important;
+  }
+  .zx-live-sub-row.is-reconnecting #total-online-text {
+    color: #fde68a !important;
+  }
+</style>
+
+<script>
+(function cleanInlineReconnectingUI() {
+  window.updateConnStatusUI = function (isLive) {
+    const subRow = document.querySelector("#lobby-screen .zx-live-sub-row");
+    const onlineTxt = document.getElementById("total-online-text");
+    const chatSub = document.getElementById("room-online-subtitle");
+
+    if (isLive) {
+      subRow?.classList.remove("is-reconnecting");
+      if (onlineTxt && onlineTxt.innerText === "Reconnecting...") {
+        const cnt = (typeof getExactRoomCounts === "function") ? getExactRoomCounts().totalOnline : 1;
+        onlineTxt.innerText = `${cnt} online`;
+      }
+      if (chatSub && chatSub.innerText === "Reconnecting...") {
+        chatSub.innerText = "Tap bubble to react • Tap avatar to @tag";
+      }
+    } else {
+      subRow?.classList.add("is-reconnecting");
+      if (onlineTxt) onlineTxt.innerText = "Reconnecting...";
+      if (chatSub) chatSub.innerText = "Reconnecting...";
+    }
+  };
+})();
+</script>
+<!-- === ZONEXCHAT PERMANENT ANTI-RECONNECT LOOP FIX === -->
+<script>
+(function stopSelfDisconnectLoop() {
+  if (window._zxAntiLoopInstalled) return;
+  window._zxAntiLoopInstalled = true;
+
+  let lastRebuildTime = 0;
+
+  // 1. setupPresence को ओवरराइट करें ताकि यह जुड़े हुए चैनल को कभी न तोड़े
+  const _origSetupPresence = window.setupPresence;
+  window.setupPresence = function (forceRebuild = false) {
+    if (!supabaseClient) return;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+
+    // अगर चैनल पहले से जुड़ा है (joined) या जुड़ रहा है (joining), तो उसे बिल्कुल न छेड़ें!
+    if (st === "joined" || st === "joining") {
+      return;
+    }
+
+    // कम से कम 10 सेकंड का गैप रखें ताकि बार-बार चैनल रीबिल्ड न हो
+    const now = Date.now();
+    if (now - lastRebuildTime < 10000) return;
+    lastRebuildTime = now;
+
+    if (typeof _origSetupPresence === "function") {
+      return _origSetupPresence(true);
+    }
+  };
+
+  // 2. forceWakeUpAllChannels को शांत करें
+  window.forceWakeUpAllChannels = function () {
+    if (!supabaseClient) return;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+    if (st === "joined" || st === "joining") return;
+    window.setupPresence(true);
+  };
+
+  // 3. हर 3 सेकंड में सिर्फ़ असली स्थिति चेक करें (बिना चैनल तोड़े)
+  setInterval(() => {
+    if (!supabaseClient || !currentUser || !currentUser.name) return;
+    const isOnline = navigator.onLine;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+
+    if (isOnline && st === "joined") {
+      if (typeof window.updateConnStatusUI === "function") {
+        window.updateConnStatusUI(true);
+      }
+    } else if (!isOnline || st === "closed" || st === "errored") {
+      if (typeof window.updateConnStatusUI === "function") {
+        window.updateConnStatusUI(false);
+      }
+      if (isOnline) window.setupPresence(true);
+    }
+  }, 3000);
+})();
+</script>
+<!-- === ZONEXCHAT STRICT AVATAR SELECTION LOCK (ALL MODES) === -->
+<script>
+(function enforceStrictAvatarSelection() {
+  if (window._zxAvatarLockDone) return;
+  window._zxAvatarLockDone = true;
+
+  // 1. लॉगिन मोड का ऑटो-अवतार बायपास हटाएँ और हर मोड में अवतार अनिवार्य करें
+  const _origPreEnter = window.handlePreEnter;
+  window.handlePreEnter = function () {
+    const nameInput = document.getElementById("username-input")?.value.trim();
+    const passInput = document.getElementById("password-input")?.value.trim();
+    if (!nameInput) return alert("Please enter your username!");
+
+    if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
+      return alert("Please enter your password!");
+    }
+
+    // सख्त चेक: यूज़र ने खुद अवतार टैप करके चुना है या नहीं
+    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
+      alert("Please tap the Avatar icon above and choose your avatar first!");
+      setTimeout(() => {
+        if (typeof openAvatarPopup === "function") openAvatarPopup();
+      }, 250);
+      return;
+    }
+
+    if (typeof _origPreEnter === "function") return _origPreEnter();
+  };
+
+  // 2. अंतिम सुरक्षा कवच: enterLobby() के अंदर भी चेक लगाएँ
+  const _origEnterLobby = window.enterLobby;
+  window.enterLobby = async function () {
+    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
+      alert("Please choose your avatar first before entering!");
+      if (typeof openAvatarPopup === "function") openAvatarPopup();
+      return;
+    }
+    if (typeof _origEnterLobby === "function") return await _origEnterLobby();
+  };
+})();
+</script>
 
    </body>
 </html>
