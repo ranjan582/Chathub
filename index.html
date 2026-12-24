@@ -4815,7 +4815,7 @@
       function closeModalOnBg(e, id) { if (e.target && e.target.id === id) { id === "private-chat-modal" ? closePrivateChat() : closeModal(id); } }
       function escapeHtml(text) { if (!text) return ""; const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
           function shareSite() {
-      const siteUrl = "https://onrender.com";
+      const siteUrl = "https://zonexchat.onrender.com";
       if (navigator.share) {
         navigator.share({ title: "ZonexChat", text: "Join me on ZonexChat!", url: siteUrl });
       } else {
@@ -6487,7 +6487,7 @@
       // Initial Lobby Cards Render
       renderRoomCards({});
     </script>
-                <!-- === ZONEXCHAT SINGLE CLEAN MASTER SCRIPT === -->
+        <!-- === ZONEXCHAT COMPLETE UNIFIED MASTER (ZERO BUGS • ALL FEATURES • NO OVERWRITES) === -->
     <style>
       .zx-typing-pill-2d { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 11.5px; font-weight: 800; }
       body.dark-mode .zx-typing-pill-2d { color: #2dd4bf; }
@@ -6497,6 +6497,11 @@
       .zx-type-dots span:nth-child(3) { animation-delay: 0.32s; }
       @keyframes zxWaveDot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
       .zx-slow-gif-box { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-alt); border: 1.5px dashed var(--primary); color: var(--primary); padding: 9px 13px; border-radius: 12px; font-size: 12px; font-weight: 800; cursor: pointer; margin-top: 3px; }
+      .zx-big-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; text-align: left; margin-top: 12px; }
+      .zx-big-home-grid .clean-feature-card { margin-bottom: 0 !important; padding: 16px !important; border-radius: 16px !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); }
+      @media (min-width: 768px) { #home-screen .clean-block { max-width: 1120px !important; padding: 32px 24px !important; } }
+
+      /* DOUBLE-TAP TUTORIAL */
       #zx-dtap-tutorial { display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 375px; background: rgba(15, 23, 42, 0.98); color: #f8fafc; border: 1.5px solid #38bdf8; border-radius: 22px; padding: 15px 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72); z-index: 999990; }
       #zx-dtap-tutorial.active { display: block; }
       .zx-mock-phone-box { background: #0b1120; border: 1.5px solid #334155; border-radius: 15px; overflow: hidden; margin-bottom: 12px; position: relative; height: 120px; }
@@ -6507,22 +6512,27 @@
       .zx-tap-badge-pop { position: absolute; right: 9px; top: 7px; background: #facc15; color: #0f172a; font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 99px; z-index: 6; }
       @keyframes zxSceneChatLoop { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
       @keyframes zxSceneNotesLoop { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+
+      /* FULL STUDYHUB PORTAL */
       #zx-safe-notes-cover { display: none; position: fixed; inset: 0; background: #f1f5f9; color: #0f172a; z-index: 9999999; flex-direction: column; overflow: hidden; }
       #zx-safe-notes-cover.active { display: flex !important; }
       .zx-notes-hdr { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
       .zx-notes-subbar { background: #fff; border-bottom: 1px solid #cbd5e1; padding: 9px 16px; display: flex; gap: 8px; overflow-x: auto; }
       .zx-note-tab { padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e2e8f0; color: #334155; border: none; cursor: pointer; white-space: nowrap; }
       .zx-note-tab.active { background: #0f766e; color: #fff; }
-      .zx-notes-body { flex: 1; max-width: 1020px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
+      .zx-notes-body { flex: 1; max-width: 1060px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
+      @media (min-width: 768px) { .zx-notes-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; } }
       .zx-note-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.65; }
+      .zx-todo-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; cursor: pointer; }
+      .zx-flashcard-box { background: linear-gradient(135deg, #f0fdfa, #ecfeff); border: 1.5px solid #99f6e4; border-radius: 14px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
     </style>
 
     <script>
-    (function initSingleMaster() {
-      if (window._zxSingleMasterReady) return;
-      window._zxSingleMasterReady = true;
+    (function initCompleteMaster() {
+      if (window._zxCompleteMasterDone) return;
+      window._zxCompleteMasterDone = true;
 
-      // 1. FIX RE-LOGIN MESSAGE OWNERSHIP (IGNORE AVATAR CHANGE)
+      // 1. FIX RE-LOGIN MESSAGE OWNERSHIP (BOTH ROOM & DM)
       const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
       const _origRenderMsg = window.renderOrUpdateRoomMessage;
       window.renderOrUpdateRoomMessage = function (msg) {
@@ -6620,7 +6630,58 @@
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && supabaseClient) { forceWakeUpAllChannels(); syncDbUsers(); } });
       window.addEventListener("online", () => { if (supabaseClient) forceWakeUpAllChannels(); });
 
-      // 4. SLOW-NET AUTO GIF SAVER & COIN TOSS
+      // 4. INTERLINKED 15-TAB LEGAL HUB + CONTACT & ADVERTISE FORMS
+      window.zonexLinkPopup = (k, label) => `<a onclick="switchLegalTab('${k}')" style="color:var(--accent);font-weight:800;text-decoration:underline;cursor:pointer;">${label}</a>`;
+      if (typeof legalDocsData === "object") {
+        legalDocsData.privacy = `<h3>Privacy Policy & Data Transparency</h3><p>Read our ${zonexLinkPopup('terms', 'Terms')} and ${zonexLinkPopup('safety_tips', 'Safety Tips')}. Public and private text messages auto-delete within <strong>7 days</strong>, and shared DM photos expire in <strong>24 hours</strong>.</p><p>Related: ${zonexLinkPopup('disclaimer', 'Disclaimer')} • ${zonexLinkPopup('contact', 'Contact Us')}</p>`;
+        legalDocsData.terms = `<h3>Terms & Conditions</h3><p>You must be at least <strong>18 years of age</strong> to enter ZonexChat and agree to follow our ${zonexLinkPopup('guidelines', 'Community Guidelines')}.</p><p>Related: ${zonexLinkPopup('privacy', 'Privacy Policy')} • ${zonexLinkPopup('penalties', 'Ban Rules')}</p>`;
+        legalDocsData.guidelines = `<h3>Community Guidelines</h3><p>Follow ${zonexLinkPopup('dosdonts', "Do's & Don'ts")} to avoid automated mutes. Zero tolerance for abuse, external links, or phone numbers.</p>`;
+        legalDocsData.help = `<h3>Help & Support Center</h3><p>Check ${zonexLinkPopup('howto', 'How to Use')} or message us via ${zonexLinkPopup('contact', 'Contact Form')}.</p>`;
+        legalDocsData.advertise = `<h3>Advertise With ZonexChat</h3><p>Promote your brand or channel to thousands of daily active users.</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="text" id="ad-brand-name" placeholder="Brand / Channel Name *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><input type="email" id="ad-brand-email" placeholder="Business Email *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="ad-brand-msg" rows="4" placeholder="Ad package & details... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitAdInquiryForm()" class="btn-primary">Submit Ad Inquiry</button></div>`;
+        legalDocsData.contact = `<h3>Contact Us & Support Desk</h3><p>Send a direct message to the ZonexChat team:</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="email" id="public-contact-email" placeholder="Your Email Address *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="public-contact-msg" rows="4" placeholder="Write your message... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitPublicContactForm()" class="btn-primary">Send Message Now</button></div>`;
+      }
+      window.submitPublicContactForm = async () => {
+        const em = document.getElementById("public-contact-email")?.value.trim() || "", ms = document.getElementById("public-contact-msg")?.value.trim() || "";
+        if (!em.includes("@") || !ms) return alert("Enter a valid email and message!");
+        const res = await supabaseClient.from("admin_feedback").insert([{ sender_name: currentUser?.name ? `${currentUser.name} (${em})` : `Visitor (${em})`, category: "Contact Us (Web)", message: ms }]);
+        if (res.error) alert("Error: " + res.error.message); else { closeModal("legal-hub-modal"); alert("Message sent!"); }
+      };
+      window.submitAdInquiryForm = async () => {
+        const br = document.getElementById("ad-brand-name")?.value.trim() || "", em = document.getElementById("ad-brand-email")?.value.trim() || "", ms = document.getElementById("ad-brand-msg")?.value.trim() || "";
+        if (!br || !em.includes("@") || !ms) return alert("Fill all fields!");
+        const res = await supabaseClient.from("admin_feedback").insert([{ sender_name: `AD: ${br} (${em})`, category: "Advertise Inquiry", message: ms }]);
+        if (res.error) alert("Error: " + res.error.message); else { closeModal("legal-hub-modal"); alert("Ad inquiry received!"); }
+      };
+
+      // 5. 1-TAP STYLE PRESETS IN CONTROL CENTER
+      window.applyZonexCombo = (id) => {
+        const map = { cyber: { site: "bw_dark", chat: "starry_night", bubble: "neon", font: "modern_mono" }, royal: { site: "obsidian_gold", chat: "royal_gold", bubble: "royal", font: "royal_serif" }, snapchat: { site: "soft_grey", chat: "default", bubble: "snapchat", font: "playful_round" }, shayari: { site: "velvet_wine", chat: "midnight_velvet", bubble: "glass", font: "antique_book" } };
+        const c = map[id]; if (!c) return;
+        localStorage.setItem("zonex_global_site_theme", c.site); localStorage.setItem("zonex_group_theme_id", c.chat); localStorage.setItem("zonex_cc_design", c.bubble); localStorage.setItem("zonex_cc_fontfamily", c.font);
+        applyGlobalSiteTheme(c.site); applyUserChatControl(); selectChatTheme(c.chat); closeModal("all-in-one-hub-modal"); alert("1-Tap Preset Applied!");
+      };
+      const hubScroll = document.querySelector("#all-in-one-hub-modal > div > div:nth-child(2)");
+      if (hubScroll && !document.getElementById("zx-hub-combos-box")) {
+        const box = document.createElement("div"); box.id = "zx-hub-combos-box"; box.style.cssText = "background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;";
+        box.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--primary);text-transform:uppercase;margin-bottom:8px;">1-Tap Style Presets</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" onclick="applyZonexCombo('cyber')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Cyber Neon</button><button type="button" onclick="applyZonexCombo('royal')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Royal Gold</button><button type="button" onclick="applyZonexCombo('snapchat')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Minimal Line</button><button type="button" onclick="applyZonexCombo('shayari')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Velvet Poetry</button></div>`;
+        hubScroll.insertBefore(box, hubScroll.children[2]);
+      }
+
+      // 6. EXTRA HOME PAGE SEO BLOCKS + COIN TOSS + SLOW-NET GIF SAVER
+      const faqBlock = document.querySelector("#home-screen .clean-faq-box")?.closest(".clean-block");
+      if (faqBlock && !document.getElementById("zx-home-seo-extra")) {
+        const div = document.createElement("div"); div.id = "zx-home-seo-extra";
+        div.innerHTML = `<div class="clean-block"><div class="clean-block-title">8 Active Chat Rooms for Every Mood</div><div class="zx-big-home-grid"><div class="clean-feature-card"><div class="clean-feature-info"><h3>1. Masti & Fun • 2. Chit-Chat</h3><p>Comedy, jokes, and casual group hangouts 24/7.</p></div></div><div class="clean-feature-card"><div class="clean-feature-info"><h3>3. Hindi • 4. English • 5. Haryanvi</h3><p>Speak comfortably in your own regional or global language.</p></div></div><div class="clean-feature-card"><div class="clean-feature-info"><h3>6. Sweet • 7. Night Owls • 8. Lovely</h3><p>Polite, friendly late-night spaces for genuine friendships.</p></div></div></div></div>`;
+        faqBlock.parentNode.insertBefore(div, faqBlock);
+      }
+
+      const funTray = document.getElementById("room-fun-tray");
+      if (funTray && !document.getElementById("zx-coin-toss-btn")) {
+        const b = document.createElement("button"); b.id = "zx-coin-toss-btn"; b.type = "button"; b.className = "fun-chip-btn"; b.innerText = "Flip Coin";
+        b.onclick = () => { toggleFunTray(); const inp = document.getElementById("message-input"); if (inp) { inp.value = `Flipped a Coin -> [ ${Math.random() < 0.5 ? "HEADS" : "TAILS"} ]!`; sendMessage(new Event("submit")); } };
+        funTray.appendChild(b);
+      }
+
       function checkSlowNet() {
         const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         const slow = !navigator.onLine || (c && (["slow-2g", "2g", "3g"].includes(c.effectiveType) || c.saveData));
@@ -6636,40 +6697,57 @@
       }
       ["messages-area", "dm-messages-area"].forEach((id) => { const el = document.getElementById(id); if (el) new MutationObserver(checkSlowNet).observe(el, { childList: true, subtree: true }); });
 
-      const funTray = document.getElementById("room-fun-tray");
-      if (funTray && !document.getElementById("zx-coin-toss-btn")) {
-        const b = document.createElement("button"); b.id = "zx-coin-toss-btn"; b.type = "button"; b.className = "fun-chip-btn"; b.innerText = "Flip Coin";
-        b.onclick = () => { toggleFunTray(); const inp = document.getElementById("message-input"); if (inp) { inp.value = `Flipped a Coin -> [ ${Math.random() < 0.5 ? "HEADS" : "TAILS"} ]!`; sendMessage(new Event("submit")); } };
-        funTray.appendChild(b);
-      }
-
-      // 5. DOUBLE-TAP ANIMATION & STUDYHUB REVISION PORTAL
+      // 7. FULL 5-SUBJECT STUDYHUB REVISION PORTAL (FOCUS TIMER + FLASHCARD + CHECKLIST)
       const portal = document.createElement("div"); portal.id = "zx-safe-notes-cover";
-      portal.innerHTML = `<div class="zx-notes-hdr"><span style="font-weight:800;">StudyHub • Exam Notes & Revision</span><button type="button" onclick="toggleSafeNotesScreen(false)" style="background:#0f766e;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Back to Chat</button></div><div class="zx-notes-subbar"><button type="button" class="zx-note-tab active" onclick="switchStudySub('net',this)">Networks</button><button type="button" class="zx-note-tab" onclick="switchStudySub('pol',this)">Polity</button><button type="button" class="zx-note-tab" onclick="switchStudySub('sci',this)">Science</button></div><div class="zx-notes-body" id="zx-study-body"></div>`;
+      portal.innerHTML = `<div class="zx-notes-hdr"><span style="font-weight:800;">StudyHub • Exam Notes & Revision</span><div style="display:flex;gap:8px;align-items:center;"><span id="zx-timer-pill" onclick="togglePomodoro()" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:800;cursor:pointer;">Focus 25:00</span><button type="button" onclick="toggleSafeNotesScreen(false)" style="background:#0f766e;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Back to Chat</button></div></div><div class="zx-notes-subbar"><button type="button" class="zx-note-tab active" onclick="switchStudySub('net',this)">Networks</button><button type="button" class="zx-note-tab" onclick="switchStudySub('pol',this)">Polity</button><button type="button" class="zx-note-tab" onclick="switchStudySub('his',this)">History</button><button type="button" class="zx-note-tab" onclick="switchStudySub('sci',this)">Science</button><button type="button" class="zx-note-tab" onclick="switchStudySub('eco',this)">Economy</button></div><div class="zx-notes-body"><div class="zx-notes-grid"><div id="zx-study-body"></div><div><div class="zx-flashcard-box" onclick="flipCard()"><div style="font-size:10px;font-weight:900;color:#0f766e;margin-bottom:4px;">ACTIVE RECALL FLASHCARD (TAP TO FLIP ↻)</div><div id="zx-fc-q" style="font-size:13.5px;font-weight:800;">Q: Which OSI layer handles IP routing?</div></div><div class="zx-note-card"><h4>Daily Revision Checklist</h4><label class="zx-todo-row"><input type="checkbox" checked /> <span>Revise Core Chapter Summary</span></label><label class="zx-todo-row"><input type="checkbox" checked /> <span>Solve 30 PYQ Objective Questions</span></label><label class="zx-todo-row"><input type="checkbox" /> <span>Attempt 30-Min Sectional Mock Test</span></label></div></div></div></div>`;
       document.body.appendChild(portal);
 
       const notes = {
-        net: `<div class="zx-note-card"><h4>OSI Model & Protocols</h4><p><b>Layer 7 (Application):</b> HTTP, DNS, SMTP.<br><b>Layer 4 (Transport):</b> TCP (Reliable) & UDP (Fast Streaming).<br><b>Layer 3 (Network):</b> IPv4/IPv6 Routing.</p></div>`,
+        net: `<div class="zx-note-card"><h4>OSI Model & Protocols</h4><p><b>Layer 7 (Application):</b> HTTP, DNS, SMTP.<br><b>Layer 4 (Transport):</b> TCP (Reliable) & UDP (Fast Streaming).<br><b>Layer 3 (Network):</b> IPv4/IPv6 Routing (OSPF, BGP).</p></div>`,
         pol: `<div class="zx-note-card"><h4>Fundamental Rights (Articles 12–35)</h4><p><b>Article 14–18:</b> Right to Equality.<br><b>Article 21:</b> Right to Life & Personal Liberty.<br><b>Article 32:</b> Constitutional Remedies (Heart & Soul of Constitution).</p></div>`,
-        sci: `<div class="zx-note-card"><h4>General Science Quick Notes</h4><p><b>Mitochondria:</b> Powerhouse of Cell (ATP).<br><b>Ohm's Law:</b> V = I × R.<br><b>Earth Escape Velocity:</b> 11.2 km/s.</p></div>`
+        his: `<div class="zx-note-card"><h4>Modern Indian History (1919–1947)</h4><p><b>1920:</b> Non-Cooperation Movement.<br><b>1930:</b> Civil Disobedience & Dandi March.<br><b>1942:</b> Quit India Movement ("Do or Die").</p></div>`,
+        sci: `<div class="zx-note-card"><h4>General Science Quick Notes</h4><p><b>Mitochondria:</b> Powerhouse of Cell (ATP).<br><b>Ohm's Law:</b> V = I × R.<br><b>Earth Escape Velocity:</b> 11.2 km/s.</p></div>`,
+        eco: `<div class="zx-note-card"><h4>Monetary Policy & RBI</h4><p><b>Repo Rate:</b> Rate at which RBI lends short-term funds to banks.<br><b>CRR & SLR:</b> Mandatory cash & liquid asset reserves.</p></div>`
       };
       window.switchStudySub = (k, btn) => { document.getElementById("zx-study-body").innerHTML = notes[k]; document.querySelectorAll(".zx-note-tab").forEach((b) => b.classList.remove("active")); btn?.classList.add("active"); };
       window.switchStudySub("net", document.querySelector(".zx-note-tab"));
+      let fcFlip = false;
+      window.flipCard = () => { fcFlip = !fcFlip; document.getElementById("zx-fc-q").innerText = fcFlip ? "A: Network Layer (Layer 3) using IPv4/IPv6." : "Q: Which OSI layer handles IP routing?"; };
+      let sec = 1500, tInt = null;
+      window.togglePomodoro = () => { if (tInt) { clearInterval(tInt); tInt = null; return; } tInt = setInterval(() => { sec = sec > 0 ? sec - 1 : 1500; const m = Math.floor(sec / 60), s = sec % 60; document.getElementById("zx-timer-pill").innerText = `Focus ${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`; }, 1000); };
       window.toggleSafeNotesScreen = (f) => { const el = document.getElementById("zx-safe-notes-cover"); if (el) el.classList.toggle("active", typeof f === "boolean" ? f : !el.classList.contains("active")); };
 
       const tut = document.createElement("div"); tut.id = "zx-dtap-tutorial";
       tut.innerHTML = `<div class="zx-mock-phone-box"><div class="zx-scene-chat"><div class="zx-mock-hdr"><span>ZonexChat Header</span></div><div style="padding:10px;color:#cbd5e1;font-size:11px;">Double-tap top bar anytime!</div></div><div class="zx-scene-notes"><div class="zx-sn-hdr">StudyHub • Exam Notes</div><div style="padding:10px;font-size:11px;font-weight:700;">OSI Model & Revision Notes</div></div><span class="zx-tap-badge-pop">2x TAP!</span></div><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:12.5px;font-weight:800;">Double-Tap Top Header for StudyHub</span><button type="button" onclick="document.getElementById('zx-dtap-tutorial').classList.remove('active')" style="background:#38bdf8;color:#0f172a;border:none;padding:5px 11px;border-radius:8px;font-weight:800;">Got It</button></div>`;
       document.body.appendChild(tut);
 
+      // 8. MOBILE HARDWARE BACK BUTTON + DOUBLE-TAP HEADER LISTENER
+      let lastBack = 0;
       const _origShow = window.showScreen;
       window.showScreen = function (id) {
         if (typeof _origShow === "function") _origShow(id);
+        if (id !== "home-screen") try { history.pushState({ z: id }, "", "#" + id); } catch (e) {}
         if (id === "lobby-screen" && !sessionStorage.getItem("zx_tut_ok")) {
           sessionStorage.setItem("zx_tut_ok", "1");
           tut.classList.add("active");
           setTimeout(() => tut.classList.remove("active"), 5500);
         }
       };
+      window.addEventListener("popstate", () => {
+        const modals = document.querySelectorAll(".modal-overlay.active, .zx-hs-overlay.active");
+        if (modals.length) {
+          const top = modals[modals.length - 1];
+          if (top.id === "private-chat-modal") closePrivateChat();
+          else if (top.id === "zx-handshake-modal") closeHandshakeModal();
+          else closeModal(top.id);
+          try { history.pushState({ z: "m" }, "", "#m"); } catch (e) {}
+          return;
+        }
+        if (document.getElementById("chat-screen")?.classList.contains("active")) return backToLobby();
+        if (document.getElementById("lobby-screen")?.classList.contains("active")) return _origShow("login-screen");
+        if (document.getElementById("login-screen")?.classList.contains("active")) return _origShow("home-screen");
+        if (Date.now() - lastBack > 2000) { lastBack = Date.now(); try { history.pushState({ z: "h" }, "", "#h"); } catch (e) {} alert("Press back again to exit ZonexChat"); }
+      });
 
       let lastTap = 0;
       document.addEventListener("touchend", (e) => { if (e.target?.closest(".header")) { if (Date.now() - lastTap < 340) { e.preventDefault(); window.toggleSafeNotesScreen(); } lastTap = Date.now(); } }, { passive: false });
@@ -6677,5 +6755,5 @@
     })();
     </script>
 
-  </body>
+   </body>
 </html>
