@@ -3580,9 +3580,10 @@
         container.innerHTML = html;
       }
 
-      function appendDmBubble(msg) {
+            function appendDmBubble(msg) {
         const dmArea = document.getElementById("dm-messages-area");
-        const isMine = msg.sender_id === currentUser.id;
+        const isMine = String(msg.sender_id || "").toLowerCase() === String(currentUser.id || "").toLowerCase();
+
         const isAdminMsg = msg.sender_name && msg.sender_name.includes("[ADMIN]");
         const msgKey = msg.id || ("temp_" + Math.random().toString(36).substr(2, 9));
         dmMessagesMap[msgKey] = msg;
@@ -5351,14 +5352,15 @@
         `;
         if (window.instgrm && window.instgrm.Embeds) {
           window.instgrm.Embeds.process();
-        } else if (!document.getElementById("zx-ig-embed-js")) {
+                } else if (!document.getElementById("zx-ig-embed-js")) {
           const s = document.createElement("script");
           s.id = "zx-ig-embed-js";
           s.async = true;
-          s.src = "https://instagram.com";
+          s.src = [PROTO, "", IG_HOST, "embed.js"].join("/");
           s.onload = () => window.instgrm && window.instgrm.Embeds && window.instgrm.Embeds.process();
           document.body.appendChild(s);
         }
+
       }
     }
 
