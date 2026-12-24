@@ -7927,6 +7927,143 @@
   };
 })();
 </script>
+<!-- === ZONEXCHAT 100% WORKING TYPING INDICATOR FIX (ROOM + DM + SQUAD) === -->
+<style>
+  /* Typing Bar को साफ़, चमकदार और सबसे ऊपर दिखाएँ */
+  #typing-indicator,
+  #dm-typing-indicator-bar,
+  #zx-tr-typing-bar {
+    min-height: 22px !important;
+    padding: 4px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    font-style: italic !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    z-index: 40 !important;
+  }
+  #typing-indicator:empty,
+  #zx-tr-typing-bar:empty {
+    display: none !important;
+  }
+</style>
+
+<script>
+(function fixAllTypingIndicators() {
+  if (window._zxTypingFixDone) return;
+  window._zxTypingFixDone = true;
+
+  // 1. PUBLIC ROOM TYPING (Direct state === "joined" check, no stuck boolean!)
+  let lastRoomTypeSent = 0;
+  let roomTypeStopTimer = null;
+
+  window.handleTyping = function () {
+    if (typeof checkMentionAutocomplete === "function") checkMentionAutocomplete();
+    if (!currentRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+
+    const now = Date.now();
+    if (now - lastRoomTypeSent > 900) {
+      lastRoomTypeSent = now;
+      presenceChannel.send({
+        type: "broadcast",
+        event: "typing_signal",
+        payload: {
+          type: "room",
+          room: currentRoom,
+          senderId: currentUser.id,
+          senderName: currentUser.name,
+          isTyping: true
+        }
+      }).catch(() => {});
+    }
+
+    clearTimeout(roomTypeStopTimer);
+    roomTypeStopTimer = setTimeout(() => {
+      lastRoomTypeSent = 0;
+      if (presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "typing_signal",
+          payload: {
+            type: "room",
+            room: currentRoom,
+            senderId: currentUser.id,
+            senderName: currentUser.name,
+            isTyping: false
+          }
+        }).catch(() => {});
+      }
+    }, 1800);
+  };
+
+  // 2. PRIVATE DM TYPING (Instant Send + Animated Dots + Auto-Clear on Message)
+  let lastDmTypeSent = 0;
+  let dmTypeHideTimer = null;
+
+  window.handleDmTyping = function () {
+    if (!activeDmPartner || !presenceChannel || presenceChannel.state !== "joined") return;
+    const now = Date.now();
+    if (now - lastDmTypeSent > 900) {
+      lastDmTypeSent = now;
+      presenceChannel.send({
+        type: "broadcast",
+        event: "typing_signal",
+        payload: {
+          type: "dm",
+          senderId: currentUser.id,
+          senderName: currentUser.name,
+          targetId: activeDmPartner.id,
+          isTyping: true
+        }
+      }).catch(() => {});
+    }
+  };
+
+  window.showDmPartnerTyping = function (partnerName) {
+    const dmBar = document.getElementById("dm-typing-indicator-bar");
+    if (!dmBar) return;
+    dmBar.innerHTML = `${escapeHtml(partnerName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+    dmBar.style.setProperty("display", "flex", "important");
+
+    clearTimeout(dmTypeHideTimer);
+    dmTypeHideTimer = setTimeout(() => {
+      dmBar.innerHTML = "";
+      dmBar.style.setProperty("display", "none", "important");
+    }, 2200);
+  };
+
+  // 3. SQUAD ROOM TYPING (Animated Dots)
+  let lastSquadTypeSent = 0;
+  window.sendSquadTypingSignal = function () {
+    if (!window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+    const now = Date.now();
+    if (now - lastSquadTypeSent > 900) {
+      lastSquadTypeSent = now;
+      presenceChannel.send({
+        type: "broadcast",
+        event: "temp_room_typing",
+        payload: {
+          roomId: window.activeTempRoom.id,
+          senderId: currentUser.id,
+          senderName: currentUser.name
+        }
+      }).catch(() => {});
+    }
+  };
+
+  window.handleSquadTypingBroadcast = function (p) {
+    if (!p || p.senderId === currentUser.id || window.activeTempRoom?.id !== p.roomId) return;
+    const bar = document.getElementById("zx-tr-typing-bar");
+    if (!bar) return;
+    bar.innerHTML = `${escapeHtml(p.senderName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+    clearTimeout(window._trTypeT);
+    window._trTypeT = setTimeout(() => {
+      bar.innerHTML = "";
+    }, 1800);
+  };
+})();
+</script>
 
    </body>
 </html>
