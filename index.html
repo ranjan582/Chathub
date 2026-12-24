@@ -7687,6 +7687,67 @@
     transform: scale(0.96);
   }
 </style>
+<!-- === ZONEXCHAT ZERO-FLICKER CONNECTION & PRESENCE LOCK === -->
+<script>
+(function fixReconnectingFlickerForever() {
+  if (window._zxZeroFlickerDone) return;
+  window._zxZeroFlickerDone = true;
+
+  let disconnectedSince = 0;
+  let lastReconnectAttempt = 0;
+
+  // 1. Overwrite aggressive forceWakeUpAllChannels with a calm, debounced version
+  const _origForceWake = window.forceWakeUpAllChannels;
+  window.forceWakeUpAllChannels = async function () {
+    const now = Date.now();
+    // कम से कम 12 सेकंड का गैप रखें ताकि चैनल बार-बार रीस्टार्ट न हो
+    if (now - lastReconnectAttempt < 12000) return;
+    if (presenceChannel && presenceChannel.state === "joined") return;
+    lastReconnectAttempt = now;
+    if (typeof _origForceWake === "function") return await _origForceWake();
+  };
+
+  // 2. Smooth 6-Second Grace Period for "Reconnecting..." UI (Zero False Flicker!)
+  setInterval(() => {
+    if (!supabaseClient) return;
+    const homeActive = document.getElementById("home-screen")?.classList.contains("active");
+    if (homeActive && (!currentUser || !currentUser.name)) return;
+
+    const isOnline = navigator.onLine;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+
+    if (isOnline && st === "joined") {
+      disconnectedSince = 0;
+      if (typeof window.updateConnStatusUI === "function") window.updateConnStatusUI(true);
+      return;
+    }
+
+    // अगर इंटरनेट बंद है या चैनल को कटे हुए 6 सेकंड से ज़्यादा हो गए हैं, तभी Reconnecting दिखाएँ
+    if (!disconnectedSince) disconnectedSince = Date.now();
+    const downDuration = Date.now() - disconnectedSince;
+
+    if (!isOnline || downDuration >= 6000) {
+      if (typeof window.updateConnStatusUI === "function") window.updateConnStatusUI(false);
+      if (isOnline && st !== "joining") {
+        window.forceWakeUpAllChannels();
+      }
+    }
+  }, 2000);
+
+  // 3. Keep Live Users Rock-Solid without wiping cache
+  const _origProcessPresence = window.processPresenceState;
+  window.processPresenceState = function () {
+    if (typeof _origProcessPresence === "function") _origProcessPresence();
+    // अगर खुद लॉगिन हैं तो अपना नाम और काउंट कभी 0 न होने दें
+    if (currentUser && currentUser.name) {
+      const totalEl = document.getElementById("total-online-text");
+      if (totalEl && totalEl.innerText === "0 online") {
+        totalEl.innerText = "1 online";
+      }
+    }
+  };
+})();
+</script>
 
    </body>
 </html>
