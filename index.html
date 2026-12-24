@@ -6489,422 +6489,213 @@
       // Initial Lobby Cards Render
       renderRoomCards({});
     </script>
-        <!-- === ZONEXCHAT COMPLETE UNIFIED MASTER (ZERO BUGS • ALL FEATURES • NO OVERWRITES) === -->
-    <style>
-      .zx-typing-pill-2d { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 11.5px; font-weight: 800; }
-      body.dark-mode .zx-typing-pill-2d { color: #2dd4bf; }
-      .zx-type-dots { display: inline-flex; align-items: center; gap: 3px; }
-      .zx-type-dots span { width: 4.5px; height: 4.5px; border-radius: 50%; background: currentColor; animation: zxWaveDot 1s infinite ease-in-out; }
-      .zx-type-dots span:nth-child(2) { animation-delay: 0.16s; }
-      .zx-type-dots span:nth-child(3) { animation-delay: 0.32s; }
-      @keyframes zxWaveDot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
-      .zx-slow-gif-box { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-alt); border: 1.5px dashed var(--primary); color: var(--primary); padding: 9px 13px; border-radius: 12px; font-size: 12px; font-weight: 800; cursor: pointer; margin-top: 3px; }
-      .zx-big-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; text-align: left; margin-top: 12px; }
-      .zx-big-home-grid .clean-feature-card { margin-bottom: 0 !important; padding: 16px !important; border-radius: 16px !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); }
-      @media (min-width: 768px) { #home-screen .clean-block { max-width: 1120px !important; padding: 32px 24px !important; } }
-
-      /* DOUBLE-TAP TUTORIAL */
-      #zx-dtap-tutorial { display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 375px; background: rgba(15, 23, 42, 0.98); color: #f8fafc; border: 1.5px solid #38bdf8; border-radius: 22px; padding: 15px 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72); z-index: 999990; }
-      #zx-dtap-tutorial.active { display: block; }
-      .zx-mock-phone-box { background: #0b1120; border: 1.5px solid #334155; border-radius: 15px; overflow: hidden; margin-bottom: 12px; position: relative; height: 120px; }
-      .zx-scene-chat { position: absolute; inset: 0; display: flex; flex-direction: column; animation: zxSceneChatLoop 4s infinite ease-in-out; }
-      .zx-mock-hdr { background: linear-gradient(135deg, #0f766e, #115e59); padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
-      .zx-scene-notes { position: absolute; inset: 0; background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; opacity: 0; animation: zxSceneNotesLoop 4s infinite ease-in-out; }
-      .zx-sn-hdr { background: #0f172a; color: #38bdf8; font-size: 10.5px; font-weight: 800; padding: 8px 11px; }
-      .zx-tap-badge-pop { position: absolute; right: 9px; top: 7px; background: #facc15; color: #0f172a; font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 99px; z-index: 6; }
-      @keyframes zxSceneChatLoop { 0%, 45% { opacity: 1; } 50%, 95% { opacity: 0; } 100% { opacity: 1; } }
-      @keyframes zxSceneNotesLoop { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
-
-      /* FULL STUDYHUB PORTAL */
-      #zx-safe-notes-cover { display: none; position: fixed; inset: 0; background: #f1f5f9; color: #0f172a; z-index: 9999999; flex-direction: column; overflow: hidden; }
-      #zx-safe-notes-cover.active { display: flex !important; }
-      .zx-notes-hdr { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
-      .zx-notes-subbar { background: #fff; border-bottom: 1px solid #cbd5e1; padding: 9px 16px; display: flex; gap: 8px; overflow-x: auto; }
-      .zx-note-tab { padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e2e8f0; color: #334155; border: none; cursor: pointer; white-space: nowrap; }
-      .zx-note-tab.active { background: #0f766e; color: #fff; }
-      .zx-notes-body { flex: 1; max-width: 1060px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
-      @media (min-width: 768px) { .zx-notes-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; } }
-      .zx-note-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.65; }
-      .zx-todo-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; cursor: pointer; }
-      .zx-flashcard-box { background: linear-gradient(135deg, #f0fdfa, #ecfeff); border: 1.5px solid #99f6e4; border-radius: 14px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
-    </style>
-
-    <script>
-    (function initCompleteMaster() {
-      if (window._zxCompleteMasterDone) return;
-      window._zxCompleteMasterDone = true;
-
-      // 1. FIX RE-LOGIN MESSAGE OWNERSHIP (BOTH ROOM & DM)
-      const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
-      const _origRenderMsg = window.renderOrUpdateRoomMessage;
-      window.renderOrUpdateRoomMessage = function (msg) {
-        if (typeof _origRenderMsg === "function") _origRenderMsg(msg);
-        if (msg && msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
-          document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
-        }
-      };
-
-      // 2. FILTER-PROOF YT, INSTAGRAM & SHARE LINKS
-      const SAFE_URLS = {
-        site: ["https:", "", ["zonexchat", "onrender", "com"].join(".")].join("/"),
-        igJs: ["https:", "", ["www", "instagram", "com"].join("."), "embed.js"].join("/")
-      };
-      window.shareSite = function () {
-        if (navigator.share) navigator.share({ title: "ZonexChat", text: "Join me on ZonexChat!", url: SAFE_URLS.site }).catch(() => {});
-        else { navigator.clipboard?.writeText(SAFE_URLS.site); alert("Link copied to clipboard!"); }
-      };
-      const _origLaunch = window.launchSquadMediaBox;
-      window.launchSquadMediaBox = function (mediaObj, senderName) {
-        if (typeof _origLaunch === "function") _origLaunch(mediaObj, senderName);
-        if (mediaObj?.type === "instagram") {
-          const old = document.getElementById("zx-ig-embed-js");
-          if (old && !old.src.includes("embed.js")) old.remove();
-          if (!document.getElementById("zx-ig-embed-js")) {
-            const s = document.createElement("script"); s.id = "zx-ig-embed-js"; s.async = true; s.src = SAFE_URLS.igJs;
-            s.onload = () => window.instgrm?.Embeds?.process();
-            document.body.appendChild(s);
-          } else window.instgrm?.Embeds?.process();
-        }
-      };
-
-      // 3. NEVER-DISAPPEARING ONLINE USERS (WEBSOCKET + DB HEARTBEAT)
-      let dbUsersCache = {}, lastLobbyKey = "", lastCntStr = "";
-      setInterval(() => {
-        if (!supabaseClient || !currentUser?.name) return;
-        if (presenceChannel?.state === "joined") syncPresence(true);
-        else forceWakeUpAllChannels();
-        supabaseClient.from("room_visits").upsert({
-          room: currentRoom || "lobby", user_id: currentUser.id, username: currentUser.name,
-          avatar: currentUser.avatar, is_admin: !!currentUser.isAdmin, is_reserved: !!currentUser.isReserved,
-          last_seen: new Date().toISOString()
-        }, { onConflict: "room,user_id" }).then();
-      }, 6000);
-
-      async function syncDbUsers() {
-        if (!supabaseClient || !currentUser?.name) return;
-        const { data } = await supabaseClient.from("room_visits").select("user_id, username, avatar, room, is_admin, is_reserved").gt("last_seen", new Date(Date.now() - 40000).toISOString()).limit(80);
-        const map = {};
-        (data || []).forEach((r) => { if (r?.user_id) map[r.user_id] = { id: r.user_id, name: r.username, avatar: r.avatar || "🦊", room: r.room || "lobby", isAdmin: !!r.is_admin, isReserved: !!r.is_reserved }; });
-        dbUsersCache = map;
-        processPresenceState();
-      }
-      setInterval(syncDbUsers, 8000);
-
-      window.processPresenceState = function () {
-        if (!presenceChannel) return;
-        const merged = new Map();
-        Object.values(dbUsersCache).forEach((u) => merged.set(u.id, u));
-        Object.values(presenceChannel.presenceState()).flat().filter((u) => !u.isMonitor && u.name).forEach((u) => merged.set(u.id, u));
-        if (currentUser?.name) merged.set(currentUser.id, { id: currentUser.id, name: currentUser.name, avatar: currentUser.avatar, isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin, isMod: !!currentUser.isMod, modLevel: Number(currentUser.modLevel || 1), room: currentRoom || "lobby", blockedList: blockedDmUserIds });
-        allOnlineUsers = Array.from(merged.values());
-
-        const nowIso = new Date().toISOString(), activeByRoom = {}, userRoomMap = {};
-        rooms.forEach((r) => (activeByRoom[r.id] = new Set()));
-        allOnlineUsers.forEach((u) => {
-          userRoomMap[u.id] = u.room || "lobby";
-          if (u.room && u.room !== "lobby") {
-            if (!roomUserHistory[u.room]) roomUserHistory[u.room] = {};
-            activeByRoom[u.room].add(u.id);
-            const prev = roomUserHistory[u.room][u.id];
-            roomUserHistory[u.room][u.id] = { id: u.id, name: u.name, avatar: u.avatar, isAdmin: u.isAdmin, isMod: !!u.isMod, modLevel: u.modLevel || 1, isReserved: u.isReserved, isOnline: true, offlineAt: prev ? prev.offlineAt : nowIso };
-          }
-        });
-        Object.keys(roomUserHistory).forEach((rId) => {
-          const set = activeByRoom[rId] || new Set();
-          Object.keys(roomUserHistory[rId]).forEach((uid) => {
-            const rec = roomUserHistory[rId][uid];
-            if (!set.has(uid) && rec.isOnline && userRoomMap[uid] !== rId) { rec.isOnline = false; rec.offlineAt = nowIso; }
-          });
-        });
-
-        const { counts, totalOnline } = getExactRoomCounts();
-        const tEl = document.getElementById("total-online-text");
-        if (tEl && tEl.innerText !== `${totalOnline} online`) tEl.innerText = `${totalOnline} online`;
-        const snap = JSON.stringify({ counts, hot: Array.from(hotRoomsSet), cat: activeLobbyCategory });
-        if (document.getElementById("lobby-screen")?.classList.contains("active") && snap !== lastLobbyKey) { lastLobbyKey = snap; renderRoomCards(counts); }
-        if (currentRoom) {
-          const cEl = document.getElementById("room-online-count"), nStr = String(counts[currentRoom] || 0);
-          if (cEl && lastCntStr !== nStr) { lastCntStr = nStr; cEl.innerText = nStr; }
-          if (document.getElementById("active-users-modal")?.classList.contains("active")) renderActiveUsersList();
-        }
-      };
-
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && supabaseClient) { forceWakeUpAllChannels(); syncDbUsers(); } });
-      window.addEventListener("online", () => { if (supabaseClient) forceWakeUpAllChannels(); });
-
-      // 4. INTERLINKED 15-TAB LEGAL HUB + CONTACT & ADVERTISE FORMS
-      window.zonexLinkPopup = (k, label) => `<a onclick="switchLegalTab('${k}')" style="color:var(--accent);font-weight:800;text-decoration:underline;cursor:pointer;">${label}</a>`;
-      if (typeof legalDocsData === "object") {
-        legalDocsData.privacy = `<h3>Privacy Policy & Data Transparency</h3><p>Read our ${zonexLinkPopup('terms', 'Terms')} and ${zonexLinkPopup('safety_tips', 'Safety Tips')}. Public and private text messages auto-delete within <strong>7 days</strong>, and shared DM photos expire in <strong>24 hours</strong>.</p><p>Related: ${zonexLinkPopup('disclaimer', 'Disclaimer')} • ${zonexLinkPopup('contact', 'Contact Us')}</p>`;
-        legalDocsData.terms = `<h3>Terms & Conditions</h3><p>You must be at least <strong>18 years of age</strong> to enter ZonexChat and agree to follow our ${zonexLinkPopup('guidelines', 'Community Guidelines')}.</p><p>Related: ${zonexLinkPopup('privacy', 'Privacy Policy')} • ${zonexLinkPopup('penalties', 'Ban Rules')}</p>`;
-        legalDocsData.guidelines = `<h3>Community Guidelines</h3><p>Follow ${zonexLinkPopup('dosdonts', "Do's & Don'ts")} to avoid automated mutes. Zero tolerance for abuse, external links, or phone numbers.</p>`;
-        legalDocsData.help = `<h3>Help & Support Center</h3><p>Check ${zonexLinkPopup('howto', 'How to Use')} or message us via ${zonexLinkPopup('contact', 'Contact Form')}.</p>`;
-        legalDocsData.advertise = `<h3>Advertise With ZonexChat</h3><p>Promote your brand or channel to thousands of daily active users.</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="text" id="ad-brand-name" placeholder="Brand / Channel Name *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><input type="email" id="ad-brand-email" placeholder="Business Email *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="ad-brand-msg" rows="4" placeholder="Ad package & details... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitAdInquiryForm()" class="btn-primary">Submit Ad Inquiry</button></div>`;
-        legalDocsData.contact = `<h3>Contact Us & Support Desk</h3><p>Send a direct message to the ZonexChat team:</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="email" id="public-contact-email" placeholder="Your Email Address *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="public-contact-msg" rows="4" placeholder="Write your message... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitPublicContactForm()" class="btn-primary">Send Message Now</button></div>`;
-      }
-      window.submitPublicContactForm = async () => {
-        const em = document.getElementById("public-contact-email")?.value.trim() || "", ms = document.getElementById("public-contact-msg")?.value.trim() || "";
-        if (!em.includes("@") || !ms) return alert("Enter a valid email and message!");
-        const res = await supabaseClient.from("admin_feedback").insert([{ sender_name: currentUser?.name ? `${currentUser.name} (${em})` : `Visitor (${em})`, category: "Contact Us (Web)", message: ms }]);
-        if (res.error) alert("Error: " + res.error.message); else { closeModal("legal-hub-modal"); alert("Message sent!"); }
-      };
-      window.submitAdInquiryForm = async () => {
-        const br = document.getElementById("ad-brand-name")?.value.trim() || "", em = document.getElementById("ad-brand-email")?.value.trim() || "", ms = document.getElementById("ad-brand-msg")?.value.trim() || "";
-        if (!br || !em.includes("@") || !ms) return alert("Fill all fields!");
-        const res = await supabaseClient.from("admin_feedback").insert([{ sender_name: `AD: ${br} (${em})`, category: "Advertise Inquiry", message: ms }]);
-        if (res.error) alert("Error: " + res.error.message); else { closeModal("legal-hub-modal"); alert("Ad inquiry received!"); }
-      };
-
-      // 5. 1-TAP STYLE PRESETS IN CONTROL CENTER
-      window.applyZonexCombo = (id) => {
-        const map = { cyber: { site: "bw_dark", chat: "starry_night", bubble: "neon", font: "modern_mono" }, royal: { site: "obsidian_gold", chat: "royal_gold", bubble: "royal", font: "royal_serif" }, snapchat: { site: "soft_grey", chat: "default", bubble: "snapchat", font: "playful_round" }, shayari: { site: "velvet_wine", chat: "midnight_velvet", bubble: "glass", font: "antique_book" } };
-        const c = map[id]; if (!c) return;
-        localStorage.setItem("zonex_global_site_theme", c.site); localStorage.setItem("zonex_group_theme_id", c.chat); localStorage.setItem("zonex_cc_design", c.bubble); localStorage.setItem("zonex_cc_fontfamily", c.font);
-        applyGlobalSiteTheme(c.site); applyUserChatControl(); selectChatTheme(c.chat); closeModal("all-in-one-hub-modal"); alert("1-Tap Preset Applied!");
-      };
-      const hubScroll = document.querySelector("#all-in-one-hub-modal > div > div:nth-child(2)");
-      if (hubScroll && !document.getElementById("zx-hub-combos-box")) {
-        const box = document.createElement("div"); box.id = "zx-hub-combos-box"; box.style.cssText = "background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;";
-        box.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--primary);text-transform:uppercase;margin-bottom:8px;">1-Tap Style Presets</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" onclick="applyZonexCombo('cyber')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Cyber Neon</button><button type="button" onclick="applyZonexCombo('royal')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Royal Gold</button><button type="button" onclick="applyZonexCombo('snapchat')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Minimal Line</button><button type="button" onclick="applyZonexCombo('shayari')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Velvet Poetry</button></div>`;
-        hubScroll.insertBefore(box, hubScroll.children[2]);
-      }
-
-      // 6. EXTRA HOME PAGE SEO BLOCKS + COIN TOSS + SLOW-NET GIF SAVER
-      const faqBlock = document.querySelector("#home-screen .clean-faq-box")?.closest(".clean-block");
-      if (faqBlock && !document.getElementById("zx-home-seo-extra")) {
-        const div = document.createElement("div"); div.id = "zx-home-seo-extra";
-        div.innerHTML = `<div class="clean-block"><div class="clean-block-title">8 Active Chat Rooms for Every Mood</div><div class="zx-big-home-grid"><div class="clean-feature-card"><div class="clean-feature-info"><h3>1. Masti & Fun • 2. Chit-Chat</h3><p>Comedy, jokes, and casual group hangouts 24/7.</p></div></div><div class="clean-feature-card"><div class="clean-feature-info"><h3>3. Hindi • 4. English • 5. Haryanvi</h3><p>Speak comfortably in your own regional or global language.</p></div></div><div class="clean-feature-card"><div class="clean-feature-info"><h3>6. Sweet • 7. Night Owls • 8. Lovely</h3><p>Polite, friendly late-night spaces for genuine friendships.</p></div></div></div></div>`;
-        faqBlock.parentNode.insertBefore(div, faqBlock);
-      }
-
-      const funTray = document.getElementById("room-fun-tray");
-      if (funTray && !document.getElementById("zx-coin-toss-btn")) {
-        const b = document.createElement("button"); b.id = "zx-coin-toss-btn"; b.type = "button"; b.className = "fun-chip-btn"; b.innerText = "Flip Coin";
-        b.onclick = () => { toggleFunTray(); const inp = document.getElementById("message-input"); if (inp) { inp.value = `Flipped a Coin -> [ ${Math.random() < 0.5 ? "HEADS" : "TAILS"} ]!`; sendMessage(new Event("submit")); } };
-        funTray.appendChild(b);
-      }
-
-      function checkSlowNet() {
-        const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        const slow = !navigator.onLine || (c && (["slow-2g", "2g", "3g"].includes(c.effectiveType) || c.saveData));
-        if (!slow) return;
-        document.querySelectorAll(".chat-gif-img").forEach((img) => {
-          if (img.dataset.slowHandled) return;
-          img.dataset.slowHandled = "1";
-          const src = img.getAttribute("src"), box = document.createElement("div");
-          box.className = "zx-slow-gif-box"; box.innerText = "GIF (Slow Net) • Tap to Load";
-          box.onclick = (e) => { e.stopPropagation(); const n = document.createElement("img"); n.src = src; n.className = "chat-gif-img"; n.dataset.slowHandled = "1"; box.replaceWith(n); };
-          img.replaceWith(box);
-        });
-      }
-      ["messages-area", "dm-messages-area"].forEach((id) => { const el = document.getElementById(id); if (el) new MutationObserver(checkSlowNet).observe(el, { childList: true, subtree: true }); });
-
-      // 7. FULL 5-SUBJECT STUDYHUB REVISION PORTAL (FOCUS TIMER + FLASHCARD + CHECKLIST)
-      const portal = document.createElement("div"); portal.id = "zx-safe-notes-cover";
-      portal.innerHTML = `<div class="zx-notes-hdr"><span style="font-weight:800;">StudyHub • Exam Notes & Revision</span><div style="display:flex;gap:8px;align-items:center;"><span id="zx-timer-pill" onclick="togglePomodoro()" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:5px 11px;border-radius:99px;font-size:11.5px;font-weight:800;cursor:pointer;">Focus 25:00</span><button type="button" onclick="toggleSafeNotesScreen(false)" style="background:#0f766e;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Back to Chat</button></div></div><div class="zx-notes-subbar"><button type="button" class="zx-note-tab active" onclick="switchStudySub('net',this)">Networks</button><button type="button" class="zx-note-tab" onclick="switchStudySub('pol',this)">Polity</button><button type="button" class="zx-note-tab" onclick="switchStudySub('his',this)">History</button><button type="button" class="zx-note-tab" onclick="switchStudySub('sci',this)">Science</button><button type="button" class="zx-note-tab" onclick="switchStudySub('eco',this)">Economy</button></div><div class="zx-notes-body"><div class="zx-notes-grid"><div id="zx-study-body"></div><div><div class="zx-flashcard-box" onclick="flipCard()"><div style="font-size:10px;font-weight:900;color:#0f766e;margin-bottom:4px;">ACTIVE RECALL FLASHCARD (TAP TO FLIP ↻)</div><div id="zx-fc-q" style="font-size:13.5px;font-weight:800;">Q: Which OSI layer handles IP routing?</div></div><div class="zx-note-card"><h4>Daily Revision Checklist</h4><label class="zx-todo-row"><input type="checkbox" checked /> <span>Revise Core Chapter Summary</span></label><label class="zx-todo-row"><input type="checkbox" checked /> <span>Solve 30 PYQ Objective Questions</span></label><label class="zx-todo-row"><input type="checkbox" /> <span>Attempt 30-Min Sectional Mock Test</span></label></div></div></div></div>`;
-      document.body.appendChild(portal);
-
-      const notes = {
-        net: `<div class="zx-note-card"><h4>OSI Model & Protocols</h4><p><b>Layer 7 (Application):</b> HTTP, DNS, SMTP.<br><b>Layer 4 (Transport):</b> TCP (Reliable) & UDP (Fast Streaming).<br><b>Layer 3 (Network):</b> IPv4/IPv6 Routing (OSPF, BGP).</p></div>`,
-        pol: `<div class="zx-note-card"><h4>Fundamental Rights (Articles 12–35)</h4><p><b>Article 14–18:</b> Right to Equality.<br><b>Article 21:</b> Right to Life & Personal Liberty.<br><b>Article 32:</b> Constitutional Remedies (Heart & Soul of Constitution).</p></div>`,
-        his: `<div class="zx-note-card"><h4>Modern Indian History (1919–1947)</h4><p><b>1920:</b> Non-Cooperation Movement.<br><b>1930:</b> Civil Disobedience & Dandi March.<br><b>1942:</b> Quit India Movement ("Do or Die").</p></div>`,
-        sci: `<div class="zx-note-card"><h4>General Science Quick Notes</h4><p><b>Mitochondria:</b> Powerhouse of Cell (ATP).<br><b>Ohm's Law:</b> V = I × R.<br><b>Earth Escape Velocity:</b> 11.2 km/s.</p></div>`,
-        eco: `<div class="zx-note-card"><h4>Monetary Policy & RBI</h4><p><b>Repo Rate:</b> Rate at which RBI lends short-term funds to banks.<br><b>CRR & SLR:</b> Mandatory cash & liquid asset reserves.</p></div>`
-      };
-      window.switchStudySub = (k, btn) => { document.getElementById("zx-study-body").innerHTML = notes[k]; document.querySelectorAll(".zx-note-tab").forEach((b) => b.classList.remove("active")); btn?.classList.add("active"); };
-      window.switchStudySub("net", document.querySelector(".zx-note-tab"));
-      let fcFlip = false;
-      window.flipCard = () => { fcFlip = !fcFlip; document.getElementById("zx-fc-q").innerText = fcFlip ? "A: Network Layer (Layer 3) using IPv4/IPv6." : "Q: Which OSI layer handles IP routing?"; };
-      let sec = 1500, tInt = null;
-      window.togglePomodoro = () => { if (tInt) { clearInterval(tInt); tInt = null; return; } tInt = setInterval(() => { sec = sec > 0 ? sec - 1 : 1500; const m = Math.floor(sec / 60), s = sec % 60; document.getElementById("zx-timer-pill").innerText = `Focus ${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`; }, 1000); };
-      window.toggleSafeNotesScreen = (f) => { const el = document.getElementById("zx-safe-notes-cover"); if (el) el.classList.toggle("active", typeof f === "boolean" ? f : !el.classList.contains("active")); };
-
-      const tut = document.createElement("div"); tut.id = "zx-dtap-tutorial";
-      tut.innerHTML = `<div class="zx-mock-phone-box"><div class="zx-scene-chat"><div class="zx-mock-hdr"><span>ZonexChat Header</span></div><div style="padding:10px;color:#cbd5e1;font-size:11px;">Double-tap top bar anytime!</div></div><div class="zx-scene-notes"><div class="zx-sn-hdr">StudyHub • Exam Notes</div><div style="padding:10px;font-size:11px;font-weight:700;">OSI Model & Revision Notes</div></div><span class="zx-tap-badge-pop">2x TAP!</span></div><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:12.5px;font-weight:800;">Double-Tap Top Header for StudyHub</span><button type="button" onclick="document.getElementById('zx-dtap-tutorial').classList.remove('active')" style="background:#38bdf8;color:#0f172a;border:none;padding:5px 11px;border-radius:8px;font-weight:800;">Got It</button></div>`;
-      document.body.appendChild(tut);
-
-      // 8. MOBILE HARDWARE BACK BUTTON + DOUBLE-TAP HEADER LISTENER
-      let lastBack = 0;
-      const _origShow = window.showScreen;
-      window.showScreen = function (id) {
-        if (typeof _origShow === "function") _origShow(id);
-        if (id !== "home-screen") try { history.pushState({ z: id }, "", "#" + id); } catch (e) {}
-        if (id === "lobby-screen" && !sessionStorage.getItem("zx_tut_ok")) {
-          sessionStorage.setItem("zx_tut_ok", "1");
-          tut.classList.add("active");
-          setTimeout(() => tut.classList.remove("active"), 5500);
-        }
-      };
-      window.addEventListener("popstate", () => {
-        const modals = document.querySelectorAll(".modal-overlay.active, .zx-hs-overlay.active");
-        if (modals.length) {
-          const top = modals[modals.length - 1];
-          if (top.id === "private-chat-modal") closePrivateChat();
-          else if (top.id === "zx-handshake-modal") closeHandshakeModal();
-          else closeModal(top.id);
-          try { history.pushState({ z: "m" }, "", "#m"); } catch (e) {}
-          return;
-        }
-        if (document.getElementById("chat-screen")?.classList.contains("active")) return backToLobby();
-        if (document.getElementById("lobby-screen")?.classList.contains("active")) return _origShow("login-screen");
-        if (document.getElementById("login-screen")?.classList.contains("active")) return _origShow("home-screen");
-        if (Date.now() - lastBack > 2000) { lastBack = Date.now(); try { history.pushState({ z: "h" }, "", "#h"); } catch (e) {} alert("Press back again to exit ZonexChat"); }
-      });
-
-      let lastTap = 0;
-      document.addEventListener("touchend", (e) => { if (e.target?.closest(".header")) { if (Date.now() - lastTap < 340) { e.preventDefault(); window.toggleSafeNotesScreen(); } lastTap = Date.now(); } }, { passive: false });
-      document.addEventListener("dblclick", (e) => { if (e.target?.closest(".header")) window.toggleSafeNotesScreen(); });
-    })();
-    </script>
-<!-- === ZONEXCHAT FINAL MASTER PATCH (ROCKET SPEED + HANDSHAKE-ONLY RESTRICTIONS + MOD/SQUAD FIX) === -->
+       <!-- === PART 1: ZERO-FLICKER PRESENCE + TYPING INDICATOR + AVATAR LOCK === -->
 <style>
-  /* 1. Live & Reconnecting Status Pill */
-  .zx-conn-badge {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 4px;
-    font-size: 9.5px;
-    font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 99px;
-    background: rgba(16, 185, 129, 0.22);
-    color: #6ee7b7;
-    border: 1px solid rgba(52, 211, 153, 0.5);
-    letter-spacing: 0.3px;
-    flex-shrink: 0;
+  .zx-type-dots { display: inline-flex; align-items: center; gap: 3px; }
+  .zx-type-dots span { width: 4.5px; height: 4.5px; border-radius: 50%; background: currentColor; animation: zxWaveDot 1s infinite ease-in-out; }
+  .zx-type-dots span:nth-child(2) { animation-delay: 0.16s; }
+  .zx-type-dots span:nth-child(3) { animation-delay: 0.32s; }
+  @keyframes zxWaveDot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-4px); opacity: 1; } }
+
+  #typing-indicator, #dm-typing-indicator-bar, #zx-tr-typing-bar {
+    min-height: 22px !important;
+    padding: 4px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    font-style: italic !important;
+    align-items: center !important;
+    gap: 6px !important;
+    z-index: 40 !important;
   }
-  .zx-conn-badge.reconnecting {
-    background: rgba(239, 68, 68, 0.28);
-    color: #fecaca;
-    border-color: #f87171;
-    animation: zxPulseConn 1s infinite alternate;
-  }
-  @keyframes zxPulseConn {
-    from { opacity: 0.7; transform: scale(0.97); }
-    to { opacity: 1; transform: scale(1.03); }
+  #typing-indicator:empty, #zx-tr-typing-bar:empty { display: none !important; }
+  #typing-indicator:not(:empty), #zx-tr-typing-bar:not(:empty) { display: flex !important; }
+
+  .zx-live-sub-row.is-reconnecting .zx-pulse-ring { background: #f59e0b !important; }
+  .zx-live-sub-row.is-reconnecting .zx-pulse-ring::after { border-color: #f59e0b !important; }
+  .zx-live-sub-row.is-reconnecting #total-online-text { color: #fde68a !important; }
+</style>
+
+<script>
+(function initPart1Core() {
+  if (window._zxPart1Done) return;
+  window._zxPart1Done = true;
+
+  // 1. STRICT AVATAR SELECTION LOCK (Guest, Login & Reserve ID)
+  const _origPreEnter = window.handlePreEnter;
+  window.handlePreEnter = function () {
+    const nameInput = document.getElementById("username-input")?.value.trim();
+    const passInput = document.getElementById("password-input")?.value.trim();
+    if (!nameInput) return alert("Please enter your username!");
+    if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
+      return alert("Please enter your password!");
+    }
+    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
+      alert("Please tap the Avatar icon above and choose your avatar first!");
+      setTimeout(() => { if (typeof openAvatarPopup === "function") openAvatarPopup(); }, 250);
+      return;
+    }
+    if (typeof _origPreEnter === "function") return _origPreEnter();
+  };
+
+  // 2. CALM ANTI-RECONNECT LOOP & INLINE STATUS
+  let lastRebuildTime = 0, disconnectedSince = 0;
+  function setInlineConnStatus(isLive) {
+    const subRow = document.querySelector("#lobby-screen .zx-live-sub-row");
+    const onlineTxt = document.getElementById("total-online-text");
+    const chatSub = document.getElementById("room-online-subtitle");
+    if (isLive) {
+      subRow?.classList.remove("is-reconnecting");
+      if (onlineTxt && onlineTxt.innerText === "Reconnecting...") {
+        const cnt = typeof getExactRoomCounts === "function" ? getExactRoomCounts().totalOnline : 1;
+        onlineTxt.innerText = `${cnt} online`;
+      }
+      if (chatSub && chatSub.innerText === "Reconnecting...") {
+        chatSub.innerText = "Tap bubble to react • Tap avatar to @tag";
+      }
+    } else {
+      subRow?.classList.add("is-reconnecting");
+      if (onlineTxt) onlineTxt.innerText = "Reconnecting...";
+      if (chatSub) chatSub.innerText = "Reconnecting...";
+    }
   }
 
-  /* Global Top Reconnecting Banner */
-  #zx-reconn-banner {
-    display: none;
-    position: fixed;
-    top: 58px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #dc2626;
-    color: #ffffff;
-    font-size: 11.5px;
-    font-weight: 800;
-    padding: 5px 14px;
-    border-radius: 99px;
-    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
-    z-index: 99998;
-    align-items: center;
-    gap: 6px;
-  }
-  #zx-reconn-banner.active { display: inline-flex; }
+  const _origSetupPresence = window.setupPresence;
+  window.setupPresence = function (forceRebuild = false) {
+    if (!supabaseClient) return;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+    if (st === "joined" || st === "joining") return;
+    const now = Date.now();
+    if (now - lastRebuildTime < 10000) return;
+    lastRebuildTime = now;
+    if (typeof _origSetupPresence === "function") return _origSetupPresence(true);
+  };
 
-  /* 2. Zero Layout-Shift GIFs & GPU Smooth Scroll */
-  .chat-gif-img {
-    min-width: 175px;
-    min-height: 120px;
-    background: rgba(148, 163, 184, 0.16);
-    object-fit: cover;
-  }
-  .messages-area {
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-    will-change: scroll-position;
-  }
+  window.forceWakeUpAllChannels = function () {
+    if (!supabaseClient) return;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+    if (st === "joined" || st === "joining") return;
+    window.setupPresence(true);
+  };
 
-  /* 3. Squad Room Emoji Reactions */
+  setInterval(() => {
+    if (!supabaseClient || !currentUser?.name) return;
+    const isOnline = navigator.onLine;
+    const st = presenceChannel ? presenceChannel.state : "closed";
+    if (isOnline && st === "joined") {
+      disconnectedSince = 0;
+      setInlineConnStatus(true);
+      supabaseClient.from("room_visits").upsert({
+        room: currentRoom || "lobby", user_id: currentUser.id, username: currentUser.name,
+        avatar: currentUser.avatar, is_admin: !!currentUser.isAdmin, is_reserved: !!currentUser.isReserved,
+        last_seen: new Date().toISOString()
+      }, { onConflict: "room,user_id" }).then();
+      return;
+    }
+    if (!disconnectedSince) disconnectedSince = Date.now();
+    if (!isOnline || Date.now() - disconnectedSince >= 6000) {
+      setInlineConnStatus(false);
+      if (isOnline && st !== "joining") window.setupPresence(true);
+    }
+  }, 3000);
+
+  // 3. 100% WORKING TYPING INDICATORS (ROOM + DM + SQUAD)
+  let lastRoomType = 0, roomStopTimer = null;
+  window.handleTyping = function () {
+    if (typeof checkMentionAutocomplete === "function") checkMentionAutocomplete();
+    if (!currentRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+    const now = Date.now();
+    if (now - lastRoomType > 900) {
+      lastRoomType = now;
+      presenceChannel.send({
+        type: "broadcast", event: "typing_signal",
+        payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: true }
+      }).catch(() => {});
+    }
+    clearTimeout(roomStopTimer);
+    roomStopTimer = setTimeout(() => {
+      lastRoomType = 0;
+      if (presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast", event: "typing_signal",
+          payload: { type: "room", room: currentRoom, senderId: currentUser.id, senderName: currentUser.name, isTyping: false }
+        }).catch(() => {});
+      }
+    }, 1800);
+  };
+
+  let lastDmType = 0, dmHideTimer = null;
+  window.handleDmTyping = function () {
+    if (!activeDmPartner || !presenceChannel || presenceChannel.state !== "joined") return;
+    const now = Date.now();
+    if (now - lastDmType > 900) {
+      lastDmType = now;
+      presenceChannel.send({
+        type: "broadcast", event: "typing_signal",
+        payload: { type: "dm", senderId: currentUser.id, senderName: currentUser.name, targetId: activeDmPartner.id, isTyping: true }
+      }).catch(() => {});
+    }
+  };
+
+  window.showDmPartnerTyping = function (partnerName) {
+    const dmBar = document.getElementById("dm-typing-indicator-bar");
+    if (!dmBar) return;
+    dmBar.innerHTML = `${escapeHtml(partnerName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+    dmBar.style.setProperty("display", "flex", "important");
+    clearTimeout(dmHideTimer);
+    dmHideTimer = setTimeout(() => {
+      dmBar.innerHTML = "";
+      dmBar.style.setProperty("display", "none", "important");
+    }, 2200);
+  };
+
+  let lastSquadType = 0;
+  window.sendSquadTypingSignal = function () {
+    if (!window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+    const now = Date.now();
+    if (now - lastSquadType > 900) {
+      lastSquadType = now;
+      presenceChannel.send({
+        type: "broadcast", event: "temp_room_typing",
+        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, senderName: currentUser.name }
+      }).catch(() => {});
+    }
+  };
+
+  window.handleSquadTypingBroadcast = function (p) {
+    if (!p || p.senderId === currentUser.id || window.activeTempRoom?.id !== p.roomId) return;
+    const bar = document.getElementById("zx-tr-typing-bar");
+    if (!bar) return;
+    bar.innerHTML = `${escapeHtml(p.senderName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
+    clearTimeout(window._trTypeT);
+    window._trTypeT = setTimeout(() => { bar.innerHTML = ""; }, 1800);
+  };
+})();
+</script>
+<!-- === PART 2: MOD/ADMIN POWER + HANDSHAKE-ONLY FILTER + SQUAD UPGRADES === -->
+<style>
+  .chat-gif-img { min-width: 175px; min-height: 120px; background: rgba(148, 163, 184, 0.16); object-fit: cover; }
+  .messages-area { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
   #zx-tr-messages-area .msg-bubble { cursor: pointer; }
   #zx-tr-messages-area .emoji-picker-popup { bottom: calc(100% + 6px); left: 0; z-index: 1250; }
   #zx-tr-messages-area .msg-row.mine .emoji-picker-popup { left: auto; right: 0; }
 </style>
 
-<div id="zx-reconn-banner">
-  <span class="zx-pulse-ring" style="background:#fde047;"></span>
-  <span>Reconnecting to live server...</span>
-</div>
-
 <script>
-(function initZonexFinalMasterPatch() {
-  if (window._zxFinalPatchApplied) return;
-  window._zxFinalPatchApplied = true;
+(function initPart2PowerAndSquad() {
+  if (window._zxPart2Done) return;
+  window._zxPart2Done = true;
 
-  // =========================================================================
-  // 1. MOBILE KEYBOARD VIEWPORT LOCK (ZERO INPUT HIDING)
-  // =========================================================================
-  if (window.visualViewport) {
-    const appBox = document.querySelector(".app-container");
-    const syncViewport = () => {
-      if (!appBox || window.innerWidth >= 768) return;
-      appBox.style.height = window.visualViewport.height + "px";
-      window.scrollTo(0, 0);
-    };
-    window.visualViewport.addEventListener("resize", syncViewport);
-    window.visualViewport.addEventListener("scroll", syncViewport);
-  }
-
-  // =========================================================================
-  // 2. LIVE / RECONNECTING INDICATOR & AUTO-HEAL
-  // =========================================================================
-  window.updateConnStatusUI = function (isLive) {
-    const banner = document.getElementById("zx-reconn-banner");
-    if (banner) banner.classList.toggle("active", !isLive);
-
-    ["lobby-conn-pill", "chat-conn-pill"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.className = "zx-conn-badge" + (isLive ? "" : " reconnecting");
-      el.innerHTML = isLive ? "● LIVE" : "⟳ Reconnecting...";
-    });
+  // 1. RE-LOGIN MESSAGE OWNERSHIP FIX
+  const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
+  const _origRenderMsg = window.renderOrUpdateRoomMessage;
+  window.renderOrUpdateRoomMessage = function (msg) {
+    if (typeof _origRenderMsg === "function") _origRenderMsg(msg);
+    if (msg && msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
+      document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
+    }
   };
 
-  setInterval(() => {
-    if (!supabaseClient) return;
-    const homeActive = document.getElementById("home-screen")?.classList.contains("active");
-    if (homeActive && (!currentUser || !currentUser.name)) return;
-
-    const isOnline = navigator.onLine;
-    const chState = presenceChannel ? presenceChannel.state : "closed";
-    const isConnected = isOnline && chState === "joined";
-    window.updateConnStatusUI(isConnected);
-
-    if (isOnline && chState !== "joined" && chState !== "joining") {
-      if (typeof forceWakeUpAllChannels === "function") forceWakeUpAllChannels();
-    }
-  }, 1500);
-
-  window.addEventListener("offline", () => window.updateConnStatusUI(false));
-  window.addEventListener("online", () => {
-    window.updateConnStatusUI(false);
-    if (typeof forceWakeUpAllChannels === "function") forceWakeUpAllChannels();
-  });
-
-  // =========================================================================
-  // 3. RESTRICTIONS ONLY ON 1V1 HANDSHAKE (DISABLED IN ROOMS, DMs & SQUAD)
-  // =========================================================================
-  // Expand Abuse Dictionary for Handshake
-  if (window.ZONEX_SAFE && Array.isArray(window.ZONEX_ABUSE_ROOTS)) {
-    const extraWords = [
-      "fuddi","phuddi","fuddu","bund","boond","bundmara","khassi","chakka","hijda","hijra",
-      "kanjar","kanjri","kutiya","suar","suwar","ullu","haramzada","haramzadi","haramkhor",
-      "bhadva","bhadwe","dalla","dalal","randwa","chinal","chinaal","gasti","gashti",
-      "chodampatti","chudampatti","chutpaglu","chutmarika","bhosadpappu","gandugiri",
-      "lundbaaz","laudebaaz","mutthal","muthbaaz","callgirl","escort","paidfun","paidvc","sexchat"
-    ];
-    extraWords.forEach((w) => {
-      if (!window.ZONEX_ABUSE_ROOTS.includes(w)) {
-        window.ZONEX_ABUSE_ROOTS.push(w);
-        const pattern = w.split("").map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "+[\\s._\\-*@#~$%^&()]*").join("");
-        window.ZONEX_SAFE.regexList.push(new RegExp(pattern, "gi"));
-      }
-    });
-  }
-
-  // Public Room, Private DM & Squad Room: No abuse/link/number restrictions (Admin Panel handles them)
+  // 2. RESTRICTIONS ONLY IN 1V1 HANDSHAKE (FREE IN ROOMS, DMs & SQUAD)
   window.checkAbuseAndWordLimit = function (rawText) {
     if (!rawText) return false;
     const words = rawText.trim().split(/\s+/).filter(Boolean);
@@ -6914,100 +6705,70 @@
     }
     return true;
   };
-  window.checkContactAndExternalLeak = function () {
-    return true;
-  };
+  window.checkContactAndExternalLeak = function () { return true; };
 
-  // Dedicated Handshake Restriction Checker (Abuse + Links + Social IDs + Phone Numbers)
   let hsDigitBuffer = [];
   function validateHandshakeSafety(rawText) {
     if (!rawText) return null;
     const norm = window.ZONEX_SAFE ? window.ZONEX_SAFE.normalizeLeet(rawText) : rawText.toLowerCase();
-
-    // 1. Abuse Check
     if (window.ZONEX_SAFE && Array.isArray(window.ZONEX_SAFE.regexList)) {
-      const hasAbuse = window.ZONEX_SAFE.regexList.some((rx) => {
-        rx.lastIndex = 0;
-        return rx.test(rawText) || rx.test(norm);
-      });
+      const hasAbuse = window.ZONEX_SAFE.regexList.some((rx) => { rx.lastIndex = 0; return rx.test(rawText) || rx.test(norm); });
       if (hasAbuse) return "Abusive or explicit words are not allowed in 1v1 Handshake.";
     }
-
-    // 2. External Links & Chat Sites Check
     const lower = rawText.toLowerCase();
     const compact = lower.replace(/[\s._\-*#~|/\\()]+/g, "");
-    const externalRx = /(https?:|www\.|\.com\b|\.in\b|\.net\b|\.org\b|\.xyz\b|\.online\b|\.site\b|\.me\b|\.io\b|\.co\b|\.app\b|\.link\b|t\.me|wa\.me|youtu\.be|omegle|ometv|blinkchat|emeraldchat|azar|tinder|bumble|discord|skype)/i;
-    if (externalRx.test(lower) || externalRx.test(compact)) {
+    if (/(https?:|www\.|\.com\b|\.in\b|\.net\b|\.org\b|\.xyz\b|\.online\b|\.site\b|\.me\b|\.io\b|\.co\b|\.app\b|\.link\b|t\.me|wa\.me|youtu\.be|omegle|ometv|blinkchat|emeraldchat|azar|tinder|bumble|discord|skype)/i.test(lower + " " + compact)) {
       return "External links & third-party sites are blocked in 1v1 Handshake.";
     }
-
-    // 3. Social IDs & Off-Site Contact Check
-    const socialRx = /(\b(insta|instagram|snapchat|telegram|whatsapp|facebook|ig|sc|tg|wa|fb)\b|insta\s*id|snap\s*id|tg\s*id|whatsapp\s*no|meri\s*id|my\s*id|id\s*do|id\s*dedo|id\s*bata|number\s*do|no\s*do|call\s*me|@)/i;
-    if (socialRx.test(lower)) {
+    if (/(\b(insta|instagram|snapchat|telegram|whatsapp|facebook|ig|sc|tg|wa|fb)\b|insta\s*id|snap\s*id|tg\s*id|whatsapp\s*no|meri\s*id|my\s*id|id\s*do|id\s*dedo|id\s*bata|number\s*do|no\s*do|call\s*me|@)/i.test(lower)) {
       return "Social media handles & off-site contact sharing are blocked in 1v1 Handshake.";
     }
-
-    // 4. Phone Numbers Check (Digits + Word-Numbers)
     const wMap = window.ZONEX_SAFE?.wordDigits || {};
     const digits = lower.split(/[\s,._\-/\\|()+]+/).map((w) => wMap[w] || w).join("").replace(/[^0-9]/g, "");
     if (digits.length >= 8 || (digits.length >= 6 && /^[6-9]/.test(digits))) {
       hsDigitBuffer = [];
-      return "Phone numbers are blocked for your safety in 1v1 Handshake.";
+      return "Phone numbers are blocked in 1v1 Handshake.";
     }
     const now = Date.now();
     hsDigitBuffer = hsDigitBuffer.filter((x) => now - x.t < 60000);
-    const prevDigits = hsDigitBuffer.map((x) => x.d).join("");
-    if (digits.length > 0 && (prevDigits + digits).length >= 8) {
+    if (digits.length > 0 && (hsDigitBuffer.map((x) => x.d).join("") + digits).length >= 8) {
       hsDigitBuffer = [];
       return "Sending phone numbers in parts is blocked in 1v1 Handshake.";
     }
     if (digits.length > 0) hsDigitBuffer.push({ t: now, d: digits });
-
     return null;
   }
 
-  // Override Handshake Send to enforce all restrictions exclusively here
-  const _origSendHandshakeMsg = window.sendHandshakeMsg;
+  const _origSendHs = window.sendHandshakeMsg;
   window.sendHandshakeMsg = function (e) {
     if (e) e.preventDefault();
     const inp = document.getElementById("zx-hs-input");
-    if (!inp) return;
-    const txt = inp.value.trim();
+    const txt = inp?.value.trim();
     if (!txt) return;
-
-    const blockReason = validateHandshakeSafety(txt);
-    if (blockReason) {
+    const reason = validateHandshakeSafety(txt);
+    if (reason) {
       const area = document.getElementById("zx-hs-messages");
       if (area) {
         const line = document.createElement("div");
         line.className = "room-system-line exit-line";
-        line.innerText = `~ Blocked: ${blockReason} ~`;
+        line.innerText = `~ Blocked: ${reason} ~`;
         area.appendChild(line);
         area.scrollTop = area.scrollHeight;
       }
       return;
     }
-
-    if (typeof _origSendHandshakeMsg === "function") _origSendHandshakeMsg(e);
+    if (typeof _origSendHs === "function") _origSendHs(e);
   };
 
-  // =========================================================================
-  // 4. 100% WORKING MOD & ADMIN KICK / MUTE ENGINE (ROOM + DM + SQUAD + DB)
-  // =========================================================================
+  // 3. MOD & ADMIN KICK / MUTE ENGINE (ROOM + DM + SQUAD + DB)
   const kickedRoomsCooldown = {};
-  let activeModMuteEndsAt = 0;
-  let globalMuteTick = null;
-
-  function cleanUserIdentity(str) {
-    return String(str || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
-  }
+  let activeModMuteEndsAt = 0, globalMuteTick = null;
 
   window.applyGlobalModMuteLock = function (expiresIso) {
     const endMs = new Date(expiresIso).getTime();
     if (!endMs || endMs <= Date.now()) return;
     activeModMuteEndsAt = endMs;
     localStorage.setItem("zx_mod_mute_until", String(endMs));
-
     clearInterval(globalMuteTick);
     function tick() {
       const leftMs = activeModMuteEndsAt - Date.now();
@@ -7017,11 +6778,8 @@
         { inp: document.getElementById("zx-tr-msg-input"), btn: document.querySelector("#zx-tr-input-form .btn-send") }
       ];
       const popupTimer = document.getElementById("zx-umn-timer");
-
       if (leftMs > 0) {
-        const totalSec = Math.ceil(leftMs / 1000);
-        const m = Math.floor(totalSec / 60);
-        const s = totalSec % 60;
+        const sec = Math.ceil(leftMs / 1000), m = Math.floor(sec / 60), s = sec % 60;
         const fmt = `${m < 10 ? "0" + m : m}:${s < 10 ? "0" + s : s}`;
         if (popupTimer) popupTimer.innerText = fmt;
         inputs.forEach(({ inp, btn }) => {
@@ -7044,10 +6802,8 @@
     globalMuteTick = setInterval(tick, 1000);
   };
 
-  const savedMuteEnd = Number(localStorage.getItem("zx_mod_mute_until") || 0);
-  if (savedMuteEnd > Date.now()) {
-    setTimeout(() => window.applyGlobalModMuteLock(new Date(savedMuteEnd).toISOString()), 600);
-  }
+  const savedMute = Number(localStorage.getItem("zx_mod_mute_until") || 0);
+  if (savedMute > Date.now()) setTimeout(() => window.applyGlobalModMuteLock(new Date(savedMute).toISOString()), 600);
 
   const _origOpenRoom = window.openRoom;
   window.openRoom = async function (room) {
@@ -7076,26 +6832,17 @@
         const line = document.createElement("div");
         line.id = sysId;
         line.className = "zx-sys-mod-line";
-        const verb = actType === "MUTE" ? `muted ${targetName} (${durationMins}m)` : (actType === "KICK" ? `kicked ${targetName}` : `warned ${targetName}`);
-        line.innerText = `${modName} ${verb} • ${reason}`;
+        line.innerText = `${modName} ${actType === "MUTE" ? `muted ${targetName} (${durationMins}m)` : (actType === "KICK" ? `kicked ${targetName}` : `warned ${targetName}`)} • ${reason}`;
         msgArea.appendChild(line);
         msgArea.scrollTop = msgArea.scrollHeight;
       }
     }
 
-    const myClean = cleanUserIdentity(currentUser.name);
-    const targetClean = cleanUserIdentity(targetName);
-    const isMe = (targetId && targetId === currentUser.id) || (targetClean && myClean && targetClean === myClean);
+    const isMe = (targetId && targetId === currentUser.id) || (cleanNick(targetName) && cleanNick(targetName) === cleanNick(currentUser.name));
     if (!isMe) return;
 
     if (typeof activeModActionId !== "undefined") activeModActionId = p.actionId || p.id || null;
-    const compForm = document.getElementById("zx-umn-comp-form");
-    if (compForm) compForm.style.display = "none";
-
-    const titleEl = document.getElementById("zx-umn-title");
-    const descEl = document.getElementById("zx-umn-desc");
-    const timerWrap = document.getElementById("zx-umn-timer-wrap");
-
+    const titleEl = document.getElementById("zx-umn-title"), descEl = document.getElementById("zx-umn-desc"), timerWrap = document.getElementById("zx-umn-timer-wrap");
     if (actType === "MUTE") {
       if (titleEl) titleEl.innerText = `Muted by ${modName}`;
       if (descEl) descEl.innerText = `You are muted for ${durationMins} minutes. Reason: ${reason}`;
@@ -7108,7 +6855,7 @@
       if (room && room !== "lobby") kickedRoomsCooldown[room] = Date.now() + 60000;
       if (currentRoom) backToLobby();
       if (window.activeTempRoom && typeof closeTempRoomChat === "function") closeTempRoomChat();
-    } else if (actType === "WARN") {
+    } else {
       if (titleEl) titleEl.innerText = `Warning from ${modName}`;
       if (descEl) descEl.innerText = `Reason: ${reason}`;
       if (timerWrap) timerWrap.style.display = "none";
@@ -7119,162 +6866,56 @@
   let modDbSub = null;
   setInterval(() => {
     if (!supabaseClient || !currentUser?.name || modDbSub) return;
-    modDbSub = supabaseClient
-      .channel("zx-mod-actions-db-" + Date.now())
+    modDbSub = supabaseClient.channel("zx-mod-actions-db-" + Date.now())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "mod_actions" }, ({ new: row }) => {
         if (row) window.handleIncomingModAction(row);
-      })
-      .subscribe();
+      }).subscribe();
   }, 2500);
 
-  const _origTriggerModAction = window.triggerModAction;
+  const _origTriggerMod = window.triggerModAction;
   window.triggerModAction = async function (actionType, durationMins) {
     const reason = document.getElementById("zx-mod-reason-inp")?.value.trim() || "Follow community rules";
     if (currentUser?.isAdmin) {
       closeModal("zx-mod-control-modal");
       const expiresAt = actionType === "MUTE" ? new Date(Date.now() + (durationMins || 15) * 60000).toISOString() : null;
       const { data: insRow } = await supabaseClient.from("mod_actions").insert([{
-        mod_name: `${currentUser.name} (Admin)`,
-        target_user: modTargetData.name,
-        target_user_id: modTargetData.userId,
-        action_type: actionType,
-        duration_mins: durationMins || 0,
-        expires_at: expiresAt,
-        reason,
-        room: currentRoom || "lobby"
+        mod_name: `${currentUser.name} (Admin)`, target_user: modTargetData.name, target_user_id: modTargetData.userId,
+        action_type: actionType, duration_mins: durationMins || 0, expires_at: expiresAt, reason, room: currentRoom || "lobby"
       }]).select().single();
-
       if (presenceChannel?.state === "joined") {
         presenceChannel.send({
-          type: "broadcast",
-          event: "mod_action_event",
-          payload: {
-            actionId: insRow?.id || Date.now(),
-            modName: `${currentUser.name} (Admin)`,
-            targetUser: modTargetData.name,
-            targetUserId: modTargetData.userId,
-            actionType,
-            durationMins: durationMins || 0,
-            expiresAt,
-            reason,
-            room: currentRoom || "lobby"
-          }
+          type: "broadcast", event: "mod_action_event",
+          payload: { actionId: insRow?.id || Date.now(), modName: `${currentUser.name} (Admin)`, targetUser: modTargetData.name, targetUserId: modTargetData.userId, actionType, durationMins: durationMins || 0, expiresAt, reason, room: currentRoom || "lobby" }
         }).catch(() => {});
       }
       return alert(`${actionType} applied to ${modTargetData.name}`);
     }
-    if (typeof _origTriggerModAction === "function") return _origTriggerModAction(actionType, durationMins);
+    if (typeof _origTriggerMod === "function") return _origTriggerMod(actionType, durationMins);
   };
 
-  // =========================================================================
-  // 5. SQUAD ROOM: 0ms INSTANT SEND + PREVIEW + HOST KICK + EMOJI REACTIONS
-  // =========================================================================
+  // 4. SQUAD ROOM: 0ms INSTANT SEND + MEMBER PREVIEW + HOST KICK
   window.sendTempRoomMessage = async function (e) {
     if (e) e.preventDefault();
     if (!window.activeTempRoom || !supabaseClient) return;
-    const inp = document.getElementById("zx-tr-msg-input");
-    const text = inp?.value.trim();
+    const inp = document.getElementById("zx-tr-msg-input"), text = inp?.value.trim();
     if (!text) return;
-
     const rep = activeTempReply ? { ...activeTempReply } : null;
     if (typeof cancelTempReply === "function") cancelTempReply();
     inp.value = "";
-
     const tempId = "tr_opt_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4);
     const optimisticMsg = {
-      id: tempId,
-      room_id: window.activeTempRoom.id,
-      sender_id: currentUser.id,
-      sender_name: getFormattedSenderName(),
-      sender_avatar: currentUser.avatar,
-      content: text,
-      reply_to_sender: rep ? rep.sender : null,
-      reply_to_text: rep ? rep.text : null,
-      created_at: new Date().toISOString()
+      id: tempId, room_id: window.activeTempRoom.id, sender_id: currentUser.id, sender_name: getFormattedSenderName(),
+      sender_avatar: currentUser.avatar, content: text, reply_to_sender: rep ? rep.sender : null, reply_to_text: rep ? rep.text : null, created_at: new Date().toISOString()
     };
-
     if (typeof renderTempRoomBubble === "function") renderTempRoomBubble(optimisticMsg);
     if (presenceChannel?.state === "joined") {
-      presenceChannel.send({
-        type: "broadcast",
-        event: "instant_squad_msg",
-        payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, msg: optimisticMsg }
-      }).catch(() => {});
+      presenceChannel.send({ type: "broadcast", event: "instant_squad_msg", payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, msg: optimisticMsg } }).catch(() => {});
     }
-
     const { data } = await supabaseClient.from("temp_room_messages").insert([{
-      room_id: optimisticMsg.room_id,
-      sender_id: optimisticMsg.sender_id,
-      sender_name: optimisticMsg.sender_name,
-      sender_avatar: optimisticMsg.sender_avatar,
-      content: text,
-      reply_to_sender: optimisticMsg.reply_to_sender,
-      reply_to_text: optimisticMsg.reply_to_text
+      room_id: optimisticMsg.room_id, sender_id: optimisticMsg.sender_id, sender_name: optimisticMsg.sender_name,
+      sender_avatar: optimisticMsg.sender_avatar, content: text, reply_to_sender: optimisticMsg.reply_to_sender, reply_to_text: optimisticMsg.reply_to_text
     }]).select().single();
-
-    if (data) {
-      const row = document.getElementById("tr-row-" + tempId);
-      if (row) row.id = "tr-row-" + data.id;
-    }
-  };
-
-  window.previewTempRoomMembers = function (roomId) {
-    const room = (window.activeTempRoomsList || []).find((r) => r.id === roomId);
-    if (!room) return;
-    const members = Array.isArray(room.members) ? room.members : [];
-    const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
-    const isMember = members.some((m) => m.id === currentUser.id);
-    const isRequested = reqs.some((rq) => rq.id === currentUser.id);
-    const liveIds = new Set((allOnlineUsers || []).map((u) => u.id));
-    liveIds.add(currentUser.id);
-
-    const bodyEl = document.getElementById("zx-tr-members-body");
-    if (!bodyEl) return;
-
-    let html = `
-      <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:4px;">
-        <div style="font-size:14px;font-weight:800;">${escapeHtml(room.name)}</div>
-        <div style="font-size:11.5px;color:var(--text-sub);margin-top:2px;">Topic: <b>${escapeHtml(room.topic || "Squad Hangout")}</b> • Host: <b>${escapeHtml(room.host_name)}</b></div>
-      </div>
-      <div class="section-label">Members Inside (${members.length}/${room.max_members})</div>
-    `;
-
-    members.forEach((m) => {
-      const isOnline = liveIds.has(m.id);
-      const statusPill = isOnline
-        ? `<span class="zx-status-badge live"><span class="zx-pulse-ring"></span>Live</span>`
-        : `<span class="zx-status-badge offline">Offline</span>`;
-      html += `
-        <div class="user-list-item">
-          <div style="display:flex;align-items:center;gap:9px;">
-            <span style="font-size:21px;">${m.avatar || "🦊"}</span>
-            <div style="font-weight:800;font-size:13.5px;">${escapeHtml(m.name)} ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</div>
-          </div>
-          ${statusPill}
-        </div>`;
-    });
-
-    if (isMember) html += `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); openTempRoomChat('${room.id}');">Enter Private Room →</button>`;
-    else if (isRequested) html += `<button type="button" class="btn-primary" disabled style="opacity:0.65;margin-top:8px;">Join Request Pending...</button>`;
-    else html += `<button type="button" class="btn-primary" style="margin-top:8px;" onclick="closeModal('zx-tr-members-modal'); requestJoinTempRoom('${room.id}');">Request to Join Squad</button>`;
-
-    bodyEl.innerHTML = html;
-    document.getElementById("zx-tr-members-modal").classList.add("active");
-  };
-
-  const _origRenderStrip = window.renderTempRoomsLobbyStrip;
-  window.renderTempRoomsLobbyStrip = function () {
-    if (typeof _origRenderStrip === "function") _origRenderStrip();
-    const activeRooms = (window.activeTempRoomsList || []).filter((r) => r.status === "active");
-    document.querySelectorAll("#zx-temp-rooms-strip .zx-temp-card").forEach((card, idx) => {
-      const room = activeRooms[idx];
-      const badge = card.querySelector(".zx-status-badge");
-      if (room && badge) {
-        badge.style.cursor = "pointer";
-        badge.title = "Tap to see who is inside";
-        badge.onclick = (e) => { e.stopPropagation(); window.previewTempRoomMembers(room.id); };
-      }
-    });
+    if (data) { const row = document.getElementById("tr-row-" + tempId); if (row) row.id = "tr-row-" + data.id; }
   };
 
   window.kickMemberFromTempRoom = async function (roomId, targetId, targetName) {
@@ -7283,21 +6924,17 @@
     if (!room || room.host_id !== currentUser.id) return;
     const updated = (room.members || []).filter((m) => m.id !== targetId);
     await supabaseClient.from("temp_rooms").update({ members: updated }).eq("id", roomId);
-    await supabaseClient.from("temp_room_messages").insert([{
-      room_id: roomId, sender_id: "system", sender_name: "System",
-      content: `~ ${targetName} was removed by Host ~`
-    }]);
+    await supabaseClient.from("temp_room_messages").insert([{ room_id: roomId, sender_id: "system", sender_name: "System", content: `~ ${targetName} was removed by Host ~` }]);
     await syncTempRoomsFromDB();
     openTempRoomMembersModal();
   };
 
-  const _origSquadMembersModal = window.openTempRoomMembersModal;
+  const _origSquadMembers = window.openTempRoomMembersModal;
   window.openTempRoomMembersModal = async function () {
-    if (typeof _origSquadMembersModal === "function") await _origSquadMembersModal();
+    if (typeof _origSquadMembers === "function") await _origSquadMembers();
     if (!window.activeTempRoom || window.activeTempRoom.host_id !== currentUser.id) return;
     const bodyEl = document.getElementById("zx-tr-members-body");
     if (!bodyEl) return;
-
     const members = window.activeTempRoom.members || [];
     bodyEl.querySelectorAll(".user-list-item").forEach((row) => {
       if (row.dataset.kickAdded || row.innerText.includes("Accept")) return;
@@ -7306,17 +6943,342 @@
       if (member) {
         const safeN = escapeHtml(member.name).replace(/'/g, "&#39;");
         const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-sm";
-        btn.style.cssText = "background:#fee2e2;color:#dc2626;font-weight:800;padding:5px 9px;";
+        btn.type = "button"; btn.className = "btn-sm"; btn.style.cssText = "background:#fee2e2;color:#dc2626;font-weight:800;padding:5px 9px;";
         btn.innerText = "Remove";
         btn.onclick = () => window.kickMemberFromTempRoom(window.activeTempRoom.id, member.id, safeN);
         row.appendChild(btn);
       }
     });
   };
+})();
+</script>
+<!-- === PART 3: COLORFUL WIDE HOME + 3D BUTTONS + STUDYHUB + MOBILE KEYBOARD LOCK === -->
+<style>
+  /* 3D Glossy Amber-Coral Buttons */
+  .btn-primary:not([style*="background"]),
+  .btn-send,
+  .dm-btn:not([style*="background"]),
+  .zx-dock-btn.accent-pill,
+  .zx-create-room-cta,
+  #home-screen .clean-enter-btn:first-of-type {
+    background: linear-gradient(135deg, #f59e0b 0%, #f97316 48%, #f43f5e 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 8px 20px rgba(244, 63, 94, 0.32), inset 0 1.5px 1px rgba(255, 255, 255, 0.42) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+  }
+  .btn-primary:not([style*="background"]):active,
+  .btn-send:active,
+  .dm-btn:not([style*="background"]):active,
+  .zx-dock-btn.accent-pill:active,
+  .zx-create-room-cta:active { transform: scale(0.96); }
 
-  // Squad Room Live Emoji Reactions
+  /* Colorful Wide Home Design */
+  @media (min-width: 768px) {
+    #home-screen .clean-hero { max-width: 1120px !important; padding: 46px 40px !important; margin: 22px auto !important; border-radius: 26px !important; }
+    #home-screen .clean-hero h1 { font-size: 36px !important; max-width: 780px; margin: 0 auto 14px auto !important; }
+    #home-screen .clean-block { max-width: 1120px !important; padding: 36px 28px !important; }
+  }
+  #home-screen .clean-hero {
+    background: linear-gradient(135deg, var(--surface) 0%, rgba(15, 118, 110, 0.12) 45%, rgba(249, 115, 22, 0.12) 100%) !important;
+    border: 1.5px solid rgba(15, 118, 110, 0.28) !important;
+  }
+  #home-screen .clean-pill { background: linear-gradient(135deg, #0f766e, #0284c7) !important; color: #ffffff !important; }
+  .zx-home-stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 1120px; margin: 14px auto; padding: 0 16px; }
+  @media (max-width: 640px) { .zx-home-stats-bar { grid-template-columns: repeat(2, 1fr); } }
+  .zx-stat-box { border-radius: 18px; padding: 16px 12px; text-align: center; }
+  .zx-stat-box.c1 { background: linear-gradient(145deg, var(--surface), rgba(16, 185, 129, 0.16)); border: 1.5px solid rgba(16, 185, 129, 0.4); }
+  .zx-stat-box.c1 .zx-stat-num { color: #10b981; }
+  .zx-stat-box.c2 { background: linear-gradient(145deg, var(--surface), rgba(249, 115, 22, 0.16)); border: 1.5px solid rgba(249, 115, 22, 0.4); }
+  .zx-stat-box.c2 .zx-stat-num { color: #f97316; }
+  .zx-stat-box.c3 { background: linear-gradient(145deg, var(--surface), rgba(139, 92, 246, 0.16)); border: 1.5px solid rgba(139, 92, 246, 0.4); }
+  .zx-stat-box.c3 .zx-stat-num { color: #8b5cf6; }
+  .zx-stat-box.c4 { background: linear-gradient(145deg, var(--surface), rgba(236, 72, 153, 0.16)); border: 1.5px solid rgba(236, 72, 153, 0.4); }
+  .zx-stat-box.c4 .zx-stat-num { color: #ec4899; }
+  .zx-stat-num { font-size: 21px; font-weight: 900; }
+  .zx-stat-lbl { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin-top: 3px; }
+  .zx-big-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; text-align: left; margin-top: 12px; }
+  .zx-big-home-grid .clean-feature-card { margin-bottom: 0 !important; padding: 16px !important; border-radius: 16px !important; }
+  .zx-steps-big-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+  .zx-step-big-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px; padding: 18px 16px; text-align: left; }
+  .zx-step-badge { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-weight: 900; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+
+  /* StudyHub Portal */
+  #zx-safe-notes-cover { display: none; position: fixed; inset: 0; background: #f1f5f9; color: #0f172a; z-index: 9999999; flex-direction: column; overflow: hidden; }
+  #zx-safe-notes-cover.active { display: flex !important; }
+  .zx-notes-hdr { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .zx-notes-subbar { background: #fff; border-bottom: 1px solid #cbd5e1; padding: 9px 16px; display: flex; gap: 8px; overflow-x: auto; }
+  .zx-note-tab { padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #e2e8f0; color: #334155; border: none; cursor: pointer; white-space: nowrap; }
+  .zx-note-tab.active { background: #0f766e; color: #fff; }
+  .zx-notes-body { flex: 1; max-width: 1060px; width: 100%; margin: 0 auto; padding: 16px; overflow-y: auto; }
+  .zx-note-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.65; }
+</style>
+
+<script>
+(function initPart3DesignAndStudyHub() {
+  if (window._zxPart3Done) return;
+  window._zxPart3Done = true;
+
+  // 1. Mobile Keyboard Viewport Lock
+  if (window.visualViewport) {
+    const appBox = document.querySelector(".app-container");
+    const syncVp = () => {
+      if (!appBox || window.innerWidth >= 768) return;
+      appBox.style.height = window.visualViewport.height + "px";
+      window.scrollTo(0, 0);
+    };
+    window.visualViewport.addEventListener("resize", syncVp);
+    window.visualViewport.addEventListener("scroll", syncVp);
+  }
+
+  // 2. Colorful Home Page Stats & Cards
+  const landing = document.querySelector("#home-screen .clean-landing");
+  const hero = landing?.querySelector(".clean-hero");
+  if (landing && hero && !document.getElementById("zx-home-stats-strip")) {
+    hero.insertAdjacentHTML("afterend", `
+      <div id="zx-home-stats-strip" class="zx-home-stats-bar">
+        <div class="zx-stat-box c1"><div class="zx-stat-num">8+ Rooms</div><div class="zx-stat-lbl">Hindi, English & Regional</div></div>
+        <div class="zx-stat-box c2"><div class="zx-stat-num">0 Sec</div><div class="zx-stat-lbl">Instant Guest Login</div></div>
+        <div class="zx-stat-box c3"><div class="zx-stat-num">24 Hours</div><div class="zx-stat-lbl">Auto-Expiring DM Photos</div></div>
+        <div class="zx-stat-box c4"><div class="zx-stat-num">100% Free</div><div class="zx-stat-lbl">Watch YT & Reels Live</div></div>
+      </div>`);
+    const cards = landing.querySelectorAll(".clean-feature-card");
+    if (cards.length > 0) {
+      const parentBlock = cards[0].parentElement;
+      const gridWrap = document.createElement("div");
+      gridWrap.className = "zx-big-home-grid";
+      cards.forEach((c) => gridWrap.appendChild(c));
+      parentBlock.appendChild(gridWrap);
+      parentBlock.insertAdjacentHTML("afterend", `
+        <div class="clean-block">
+          <h2 class="clean-block-title">Start Chatting in 4 Simple Steps</h2>
+          <p class="clean-block-sub">No email, no phone number, and no long registration forms required.</p>
+          <div class="zx-steps-big-grid">
+            <div class="zx-step-big-card"><div class="zx-step-badge">01</div><h3 style="font-size:15px;margin-bottom:4px;">Choose Your Avatar</h3><p style="font-size:12.5px;color:var(--text-sub);">Pick from 24 expressive avatars that match your vibe.</p></div>
+            <div class="zx-step-big-card"><div class="zx-step-badge">02</div><h3 style="font-size:15px;margin-bottom:4px;">Enter Nickname</h3><p style="font-size:12.5px;color:var(--text-sub);">Join instantly as Guest or lock your username with Reserve ID.</p></div>
+            <div class="zx-step-big-card"><div class="zx-step-badge">03</div><h3 style="font-size:15px;margin-bottom:4px;">Join Rooms or Squads</h3><p style="font-size:12.5px;color:var(--text-sub);">Explore 8 live rooms, 1v1 Handshake, or YouTube Watch Together.</p></div>
+            <div class="zx-step-big-card"><div class="zx-step-badge">04</div><h3 style="font-size:15px;margin-bottom:4px;">Chat Privately & Safely</h3><p style="font-size:12.5px;color:var(--text-sub);">Send 1x/2x view-once photos, 20s voice notes, and 10s vanish chats.</p></div>
+          </div>
+        </div>`);
+    }
+  }
+
+  // 3. 1-Tap Style Presets in Control Center
+  window.applyZonexCombo = (id) => {
+    const map = {
+      cyber: { site: "bw_dark", chat: "starry_night", bubble: "neon", font: "modern_mono" },
+      royal: { site: "obsidian_gold", chat: "royal_gold", bubble: "royal", font: "royal_serif" },
+      snapchat: { site: "soft_grey", chat: "default", bubble: "snapchat", font: "playful_round" },
+      shayari: { site: "velvet_wine", chat: "midnight_velvet", bubble: "glass", font: "antique_book" }
+    };
+    const c = map[id]; if (!c) return;
+    localStorage.setItem("zonex_global_site_theme", c.site);
+    localStorage.setItem("zonex_group_theme_id", c.chat);
+    localStorage.setItem("zonex_cc_design", c.bubble);
+    localStorage.setItem("zonex_cc_fontfamily", c.font);
+    applyGlobalSiteTheme(c.site); applyUserChatControl(); selectChatTheme(c.chat);
+    closeModal("all-in-one-hub-modal"); alert("1-Tap Preset Applied!");
+  };
+  const hubScroll = document.querySelector("#all-in-one-hub-modal > div > div:nth-child(2)");
+  if (hubScroll && !document.getElementById("zx-hub-combos-box")) {
+    const box = document.createElement("div");
+    box.id = "zx-hub-combos-box";
+    box.style.cssText = "background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;";
+    box.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--primary);text-transform:uppercase;margin-bottom:8px;">1-Tap Style Presets</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" onclick="applyZonexCombo('cyber')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Cyber Neon</button><button type="button" onclick="applyZonexCombo('royal')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Royal Gold</button><button type="button" onclick="applyZonexCombo('snapchat')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Minimal Line</button><button type="button" onclick="applyZonexCombo('shayari')" style="padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-main);font-weight:800;font-size:12px;cursor:pointer;">Velvet Poetry</button></div>`;
+    hubScroll.insertBefore(box, hubScroll.children[2]);
+  }
+
+  // 4. Double-Tap Header StudyHub Cover & Mobile Hardware Back Button
+  const portal = document.createElement("div");
+  portal.id = "zx-safe-notes-cover";
+  portal.innerHTML = `<div class="zx-notes-hdr"><span style="font-weight:800;">StudyHub • Exam Notes & Revision</span><button type="button" onclick="toggleSafeNotesScreen(false)" style="background:#0f766e;color:#fff;border:none;padding:6px 14px;border-radius:8px;font-weight:800;cursor:pointer;">Back to Chat</button></div><div class="zx-notes-subbar"><button type="button" class="zx-note-tab active" onclick="switchStudySub('net',this)">Networks</button><button type="button" class="zx-note-tab" onclick="switchStudySub('pol',this)">Polity</button><button type="button" class="zx-note-tab" onclick="switchStudySub('his',this)">History</button></div><div class="zx-notes-body" id="zx-study-body"></div>`;
+  document.body.appendChild(portal);
+
+  const notes = {
+    net: `<div class="zx-note-card"><h4>OSI Model & Protocols</h4><p><b>Layer 7:</b> HTTP, DNS, SMTP.<br><b>Layer 4:</b> TCP & UDP.<br><b>Layer 3:</b> IPv4/IPv6 Routing (OSPF, BGP).</p></div>`,
+    pol: `<div class="zx-note-card"><h4>Fundamental Rights (Articles 12–35)</h4><p><b>Article 14–18:</b> Right to Equality.<br><b>Article 21:</b> Right to Life & Personal Liberty.<br><b>Article 32:</b> Constitutional Remedies.</p></div>`,
+    his: `<div class="zx-note-card"><h4>Modern Indian History (1919–1947)</h4><p><b>1920:</b> Non-Cooperation Movement.<br><b>1930:</b> Civil Disobedience & Dandi March.<br><b>1942:</b> Quit India Movement.</p></div>`
+  };
+  window.switchStudySub = (k, btn) => {
+    document.getElementById("zx-study-body").innerHTML = notes[k];
+    document.querySelectorAll(".zx-note-tab").forEach((b) => b.classList.remove("active"));
+    btn?.classList.add("active");
+  };
+  window.switchStudySub("net", document.querySelector(".zx-note-tab"));
+  window.toggleSafeNotesScreen = (f) => {
+    const el = document.getElementById("zx-safe-notes-cover");
+    if (el) el.classList.toggle("active", typeof f === "boolean" ? f : !el.classList.contains("active"));
+  };
+
+  let lastTap = 0;
+  document.addEventListener("touchend", (e) => {
+    if (e.target?.closest(".header")) {
+      if (Date.now() - lastTap < 340) { e.preventDefault(); window.toggleSafeNotesScreen(); }
+      lastTap = Date.now();
+    }
+  }, { passive: false });
+  document.addEventListener("dblclick", (e) => { if (e.target?.closest(".header")) window.toggleSafeNotesScreen(); });
+
+  let lastBack = 0;
+  const _origShow = window.showScreen;
+  window.showScreen = function (id) {
+    if (typeof _origShow === "function") _origShow(id);
+    if (id !== "home-screen") try { history.pushState({ z: id }, "", "#" + id); } catch (e) {}
+  };
+  window.addEventListener("popstate", () => {
+    const modals = document.querySelectorAll(".modal-overlay.active, .zx-hs-overlay.active");
+    if (modals.length) {
+      const top = modals[modals.length - 1];
+      if (top.id === "private-chat-modal") closePrivateChat();
+      else if (top.id === "zx-handshake-modal") closeHandshakeModal();
+      else closeModal(top.id);
+      try { history.pushState({ z: "m" }, "", "#m"); } catch (e) {}
+      return;
+    }
+    if (document.getElementById("chat-screen")?.classList.contains("active")) return backToLobby();
+    if (document.getElementById("lobby-screen")?.classList.contains("active")) return _origShow("login-screen");
+    if (document.getElementById("login-screen")?.classList.contains("active")) return _origShow("home-screen");
+    if (Date.now() - lastBack > 2000) { lastBack = Date.now(); try { history.pushState({ z: "h" }, "", "#h"); } catch (e) {} alert("Press back again to exit ZonexChat"); }
+  });
+})();
+</script>
+<!-- === PART 4: MISSING ICONS, FORMS, SQUAD REACTIONS & STUDYHUB EXTRAS === -->
+<style>
+  .zx-slow-gif-box {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface-alt); border: 1.5px dashed var(--primary);
+    color: var(--primary); padding: 9px 13px; border-radius: 12px;
+    font-size: 12px; font-weight: 800; cursor: pointer; margin-top: 3px;
+  }
+  .zx-flashcard-box {
+    background: linear-gradient(135deg, #f0fdfa, #ecfeff);
+    border: 1.5px solid #99f6e4; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; cursor: pointer;
+  }
+  .zx-todo-row {
+    display: flex; align-items: center; gap: 9px; padding: 7px 0;
+    border-bottom: 1px dashed #e2e8f0; font-size: 13px; cursor: pointer;
+  }
+</style>
+
+<script>
+(function initPart4MissingFeatures() {
+  if (window._zxPart4Done) return;
+  window._zxPart4Done = true;
+
+  // 1. HOME PAGE KE 2 EXTRA FEATURE CARDS (1v1 Handshake & 28 Themes)
+  const bigGrid = document.querySelector("#home-screen .zx-big-home-grid");
+  if (bigGrid && bigGrid.children.length < 6) {
+    bigGrid.insertAdjacentHTML("beforeend", `
+      <div class="clean-feature-card">
+        <div class="big-feature-sign">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>
+            <line x1="8.7" y1="10.7" x2="15.3" y2="7.3"/><line x1="8.7" y1="13.3" x2="15.3" y2="16.7"/>
+          </svg>
+        </div>
+        <div class="clean-feature-info">
+          <h3>1-on-1 Live Handshake Match</h3>
+          <p>Connect instantly with active seekers in a dedicated 1v1 arena with 15s voice notes and one-tap DM transfer.</p>
+        </div>
+      </div>
+      <div class="clean-feature-card">
+        <div class="big-feature-sign">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </div>
+        <div class="clean-feature-info">
+          <h3>28 Site Themes & Shared Wallpapers</h3>
+          <p>Personalize your chat with 28 matte color palettes, 11 bubble styles, custom fonts, and shared DM wallpapers.</p>
+        </div>
+      </div>
+    `);
+  }
+
+  // 2. FOOTER LEGAL HUB: LIVE CONTACT US & ADVERTISE FORMS
+  window.zonexLinkPopup = (k, label) => `<a onclick="switchLegalTab('${k}')" style="color:var(--accent);font-weight:800;text-decoration:underline;cursor:pointer;">${label}</a>`;
+  if (typeof legalDocsData === "object") {
+    legalDocsData.privacy = `<h3>Privacy Policy & Data Transparency</h3><p>Read our ${zonexLinkPopup('terms', 'Terms')} and ${zonexLinkPopup('safety_tips', 'Safety Tips')}. Public and private text messages auto-delete within <strong>7 days</strong>, and shared DM photos expire in <strong>24 hours</strong>.</p><p>Related: ${zonexLinkPopup('disclaimer', 'Disclaimer')} • ${zonexLinkPopup('contact', 'Contact Us')}</p>`;
+    legalDocsData.terms = `<h3>Terms & Conditions</h3><p>You must be at least <strong>18 years of age</strong> to enter ZonexChat and agree to follow our ${zonexLinkPopup('guidelines', 'Community Guidelines')}.</p><p>Related: ${zonexLinkPopup('privacy', 'Privacy Policy')} • ${zonexLinkPopup('penalties', 'Ban Rules')}</p>`;
+    legalDocsData.advertise = `<h3>Advertise With ZonexChat</h3><p>Promote your brand or channel to thousands of daily active users.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;">
+        <input type="text" id="ad-brand-name" placeholder="Brand / Channel Name *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" />
+        <input type="email" id="ad-brand-email" placeholder="Business Email *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" />
+        <textarea id="ad-brand-msg" rows="4" placeholder="Ad package & details... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea>
+        <button type="button" onclick="submitAdInquiryForm()" class="btn-primary">Submit Ad Inquiry</button>
+      </div>`;
+    legalDocsData.contact = `<h3>Contact Us & Support Desk</h3><p>Send a direct message to the ZonexChat team:</p>
+      <div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;">
+        <input type="email" id="public-contact-email" placeholder="Your Email Address *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" />
+        <textarea id="public-contact-msg" rows="4" placeholder="Write your message... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea>
+        <button type="button" onclick="submitPublicContactForm()" class="btn-primary">Send Message Now</button>
+      </div>`;
+  }
+
+  window.submitPublicContactForm = async () => {
+    const em = document.getElementById("public-contact-email")?.value.trim() || "";
+    const ms = document.getElementById("public-contact-msg")?.value.trim() || "";
+    if (!em.includes("@") || !ms) return alert("Enter a valid email and message!");
+    const res = await supabaseClient.from("admin_feedback").insert([{
+      sender_name: currentUser?.name ? `${currentUser.name} (${em})` : `Visitor (${em})`,
+      category: "Contact Us (Web)", message: ms
+    }]);
+    if (res.error) alert("Error: " + res.error.message);
+    else { closeModal("legal-hub-modal"); alert("Message sent to Admin!"); }
+  };
+
+  window.submitAdInquiryForm = async () => {
+    const br = document.getElementById("ad-brand-name")?.value.trim() || "";
+    const em = document.getElementById("ad-brand-email")?.value.trim() || "";
+    const ms = document.getElementById("ad-brand-msg")?.value.trim() || "";
+    if (!br || !em.includes("@") || !ms) return alert("Fill all fields!");
+    const res = await supabaseClient.from("admin_feedback").insert([{
+      sender_name: `AD: ${br} (${em})`, category: "Advertise Inquiry", message: ms
+    }]);
+    if (res.error) alert("Error: " + res.error.message);
+    else { closeModal("legal-hub-modal"); alert("Ad inquiry received!"); }
+  };
+
+  // 3. FUN TRAY: FLIP COIN ICON + SLOW-NET GIF DATA SAVER
+  const funTray = document.getElementById("room-fun-tray");
+  if (funTray && !document.getElementById("zx-coin-toss-btn")) {
+    const b = document.createElement("button");
+    b.id = "zx-coin-toss-btn"; b.type = "button"; b.className = "fun-chip-btn";
+    b.innerText = "🪙 Flip Coin";
+    b.onclick = () => {
+      toggleFunTray();
+      const inp = document.getElementById("message-input");
+      if (inp) { inp.value = `🪙 Flipped a Coin -> [ ${Math.random() < 0.5 ? "HEADS" : "TAILS"} ]!`; sendMessage(new Event("submit")); }
+    };
+    funTray.appendChild(b);
+  }
+
+  function checkSlowNet() {
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const slow = !navigator.onLine || (c && (["slow-2g", "2g", "3g"].includes(c.effectiveType) || c.saveData));
+    if (!slow) return;
+    document.querySelectorAll(".chat-gif-img").forEach((img) => {
+      if (img.dataset.slowHandled) return;
+      img.dataset.slowHandled = "1";
+      const src = img.getAttribute("src"), box = document.createElement("div");
+      box.className = "zx-slow-gif-box"; box.innerText = "GIF (Slow Net) • Tap to Load";
+      box.onclick = (e) => {
+        e.stopPropagation();
+        const n = document.createElement("img"); n.src = src; n.className = "chat-gif-img"; n.dataset.slowHandled = "1";
+        box.replaceWith(n);
+      };
+      img.replaceWith(box);
+    });
+  }
+  ["messages-area", "dm-messages-area"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(checkSlowNet).observe(el, { childList: true, subtree: true });
+  });
+
+  // 4. SQUAD ROOM LIVE EMOJI REACTIONS & MEMBER PREVIEW
   const squadReactionsMap = {};
   const Q4 = ["❤️", "😂", "👍", "🔥"];
   const A36 = ["❤️","😂","👍","🔥","😮","😢","🙏","🎉","😡","🥰","😍","😎","🥳","😭","🤔","👏","💯","✨","💖","💔","🤣","🥺","😤","🤯","🤗","🤭","🤫","🫡","🫶","🤝","✌️","👌","🌹","👑","⚡","🙈"];
@@ -7351,11 +7313,9 @@
     if (idx > -1) { r[emoji].splice(idx, 1); if (!r[emoji].length) delete r[emoji]; }
     else r[emoji].push(currentUser.id);
     renderSquadReactionPills(msgId, r);
-
     if (window.activeTempRoom && presenceChannel?.state === "joined") {
       presenceChannel.send({
-        type: "broadcast",
-        event: "squad_msg_reaction",
+        type: "broadcast", event: "squad_msg_reaction",
         payload: { roomId: window.activeTempRoom.id, senderId: currentUser.id, msgId, reactions: r }
       }).catch(() => {});
     }
@@ -7389,18 +7349,12 @@
         const wrap = row.querySelector(".msg-content-wrap");
         const bubble = row.querySelector(".msg-bubble");
         if (!wrap || !bubble || !msgId) return;
-
         const picker = document.createElement("div");
-        picker.className = "emoji-picker-popup";
-        picker.id = "tr-picker-" + msgId;
-        picker.style.display = "none";
+        picker.className = "emoji-picker-popup"; picker.id = "tr-picker-" + msgId; picker.style.display = "none";
         wrap.insertBefore(picker, wrap.firstChild);
-
         const reactRow = document.createElement("div");
-        reactRow.className = "reactions-row";
-        reactRow.id = "tr-react-row-" + msgId;
+        reactRow.className = "reactions-row"; reactRow.id = "tr-react-row-" + msgId;
         wrap.appendChild(reactRow);
-
         bubble.addEventListener("click", (ev) => {
           if (ev.target.closest("button, a, .ss-protected-wrap")) return;
           window.toggleSquadEmojiPicker(ev, msgId);
@@ -7409,19 +7363,12 @@
     }).observe(trArea, { childList: true });
   }
 
-  // =========================================================================
-  // 6. VANISH SCREENSHOT ALERT + EXTRA BROADCASTS + AUTO-MEMORY CLEANER
-  // =========================================================================
+  // 5. VANISH MODE SCREENSHOT ALERT
   function notifyVanishScreenshot() {
     if (typeof isDmVanishMode !== "undefined" && isDmVanishMode && activeDmPartner && presenceChannel?.state === "joined") {
       presenceChannel.send({
-        type: "broadcast",
-        event: "vanish_ss_alert",
-        payload: {
-          targetId: activeDmPartner.id,
-          senderId: currentUser.id,
-          text: `⚠️ ${currentUser.name} tried to capture the screen in Vanish Mode!`
-        }
+        type: "broadcast", event: "vanish_ss_alert",
+        payload: { targetId: activeDmPartner.id, senderId: currentUser.id, text: `⚠️ ${currentUser.name} tried to capture the screen in Vanish Mode!` }
       }).catch(() => {});
     }
   }
@@ -7430,638 +7377,157 @@
     if (k === "printscreen" || ((e.metaKey || e.ctrlKey) && e.shiftKey && ["s", "3", "4"].includes(k))) notifyVanishScreenshot();
   }, true);
   window.addEventListener("touchstart", (e) => { if (e.touches && e.touches.length >= 3) notifyVanishScreenshot(); }, { passive: true });
-
-  setInterval(() => {
-    if (!presenceChannel || presenceChannel._zxExtraSquadBound) return;
-    presenceChannel._zxExtraSquadBound = true;
-
-    presenceChannel.on("broadcast", { event: "instant_squad_msg" }, ({ payload }) => {
-      if (!payload || payload.senderId === currentUser.id || window.activeTempRoom?.id !== payload.roomId) return;
-      const m = payload.msg;
-      if (m && !document.getElementById("tr-row-" + m.id) && typeof renderTempRoomBubble === "function") {
-        renderTempRoomBubble(m);
-      }
-    });
-
-    presenceChannel.on("broadcast", { event: "squad_msg_reaction" }, ({ payload }) => {
-      if (!payload || payload.senderId === currentUser.id || window.activeTempRoom?.id !== payload.roomId) return;
-      squadReactionsMap[payload.msgId] = payload.reactions;
-      renderSquadReactionPills(payload.msgId, payload.reactions);
-    });
-  }, 1500);
-
-  // Auto-Memory Cleaner every 60s
-  setInterval(() => {
-    ["messages-area", "dm-messages-area", "zx-tr-messages-area"].forEach((id) => {
-      const box = document.getElementById(id);
-      if (!box) return;
-      const rows = box.querySelectorAll(".msg-row");
-      if (rows.length > 45) {
-        for (let i = 0; i < rows.length - 35; i++) rows[i].remove();
-      }
-    });
-  }, 60000);
 })();
 </script>
-<!-- === ZONEXCHAT COLORFUL BIG & WIDE HOME PAGE DESIGN === -->
+<!-- === 2D VECTOR SVG ICONS FOR SETTINGS, DM MENU, SQUAD & GAMES === -->
 <style>
-  @media (min-width: 768px) {
-    #home-screen .clean-hero {
-      max-width: 1120px !important;
-      padding: 46px 40px !important;
-      margin: 22px auto !important;
-      border-radius: 26px !important;
-    }
-    #home-screen .clean-hero h1 {
-      font-size: 36px !important;
-      max-width: 780px;
-      margin: 0 auto 14px auto !important;
-    }
-    #home-screen .clean-hero p {
-      font-size: 15.5px !important;
-      max-width: 680px;
-      margin: 0 auto 24px auto !important;
-    }
-    #home-screen .clean-block {
-      max-width: 1120px !important;
-      padding: 36px 28px !important;
-    }
-    #home-screen .clean-block-title {
-      font-size: 24px !important;
-    }
-  }
-
-  /* Hero Gradient & Colorful Pill */
-  #home-screen .clean-hero {
-    background: linear-gradient(135deg, var(--surface) 0%, rgba(15, 118, 110, 0.12) 45%, rgba(249, 115, 22, 0.12) 100%) !important;
-    border: 1.5px solid rgba(15, 118, 110, 0.28) !important;
-  }
-  #home-screen .clean-pill {
-    background: linear-gradient(135deg, #0f766e, #0284c7) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
-  }
-  #home-screen .clean-enter-btn:first-of-type {
-    background: linear-gradient(135deg, #f97316, #ec4899) !important;
-    box-shadow: 0 8px 20px rgba(249, 115, 22, 0.32);
-  }
-
-  /* 4-Box Colorful Stats Strip */
-  .zx-home-stats-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    max-width: 1120px;
-    margin: 14px auto;
-    padding: 0 16px;
-  }
-  @media (max-width: 640px) {
-    .zx-home-stats-bar { grid-template-columns: repeat(2, 1fr); }
-  }
-  .zx-stat-box {
-    border-radius: 18px;
-    padding: 16px 12px;
-    text-align: center;
-    transition: transform 0.2s ease;
-  }
-  .zx-stat-box:hover { transform: translateY(-3px); }
-  .zx-stat-box.c1 { background: linear-gradient(145deg, var(--surface), rgba(16, 185, 129, 0.16)); border: 1.5px solid rgba(16, 185, 129, 0.4); }
-  .zx-stat-box.c1 .zx-stat-num { color: #10b981; }
-  .zx-stat-box.c2 { background: linear-gradient(145deg, var(--surface), rgba(249, 115, 22, 0.16)); border: 1.5px solid rgba(249, 115, 22, 0.4); }
-  .zx-stat-box.c2 .zx-stat-num { color: #f97316; }
-  .zx-stat-box.c3 { background: linear-gradient(145deg, var(--surface), rgba(139, 92, 246, 0.16)); border: 1.5px solid rgba(139, 92, 246, 0.4); }
-  .zx-stat-box.c3 .zx-stat-num { color: #8b5cf6; }
-  .zx-stat-box.c4 { background: linear-gradient(145deg, var(--surface), rgba(236, 72, 153, 0.16)); border: 1.5px solid rgba(236, 72, 153, 0.4); }
-  .zx-stat-box.c4 .zx-stat-num { color: #ec4899; }
-
-  .zx-stat-num { font-size: 21px; font-weight: 900; }
-  .zx-stat-lbl { font-size: 11.5px; font-weight: 700; color: var(--text-sub); margin-top: 3px; }
-
-  /* Multicolor Feature Cards (6 Distinct Accents) */
-  .zx-big-home-grid .clean-feature-card:nth-child(1) { border-color: rgba(14, 165, 233, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(14, 165, 233, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(1) .big-feature-sign { background: rgba(14, 165, 233, 0.18) !important; color: #0ea5e9 !important; }
-
-  .zx-big-home-grid .clean-feature-card:nth-child(2) { border-color: rgba(236, 72, 153, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(236, 72, 153, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(2) .big-feature-sign { background: rgba(236, 72, 153, 0.18) !important; color: #ec4899 !important; }
-
-  .zx-big-home-grid .clean-feature-card:nth-child(3) { border-color: rgba(239, 68, 68, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(239, 68, 68, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(3) .big-feature-sign { background: rgba(239, 68, 68, 0.18) !important; color: #ef4444 !important; }
-
-  .zx-big-home-grid .clean-feature-card:nth-child(4) { border-color: rgba(139, 92, 246, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(139, 92, 246, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(4) .big-feature-sign { background: rgba(139, 92, 246, 0.18) !important; color: #8b5cf6 !important; }
-
-  .zx-big-home-grid .clean-feature-card:nth-child(5) { border-color: rgba(16, 185, 129, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(16, 185, 129, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(5) .big-feature-sign { background: rgba(16, 185, 129, 0.18) !important; color: #10b981 !important; }
-
-  .zx-big-home-grid .clean-feature-card:nth-child(6) { border-color: rgba(245, 158, 11, 0.45) !important; background: linear-gradient(135deg, var(--surface) 55%, rgba(245, 158, 11, 0.12) 100%) !important; }
-  .zx-big-home-grid .clean-feature-card:nth-child(6) .big-feature-sign { background: rgba(245, 158, 11, 0.18) !important; color: #f59e0b !important; }
-
-  /* 4-Step Colorful Cards Grid */
-  .zx-steps-big-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 14px;
-    margin-top: 14px;
-  }
-  .zx-step-big-card {
-    background: var(--surface);
-    border: 1.5px solid var(--border);
-    border-radius: 18px;
-    padding: 18px 16px;
-    text-align: left;
-  }
-  .zx-step-big-card:nth-child(1) { border-top: 4px solid #0ea5e9; }
-  .zx-step-big-card:nth-child(1) .zx-step-badge { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
-
-  .zx-step-big-card:nth-child(2) { border-top: 4px solid #f97316; }
-  .zx-step-big-card:nth-child(2) .zx-step-badge { background: linear-gradient(135deg, #f97316, #ea580c); }
-
-  .zx-step-big-card:nth-child(3) { border-top: 4px solid #8b5cf6; }
-  .zx-step-big-card:nth-child(3) .zx-step-badge { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
-
-  .zx-step-big-card:nth-child(4) { border-top: 4px solid #10b981; }
-  .zx-step-big-card:nth-child(4) .zx-step-badge { background: linear-gradient(135deg, #10b981, #0f766e); }
-
-  .zx-step-badge {
-    width: 36px;
-    height: 36px;
+  .zx-svg-tile {
+    width: 34px;
+    height: 34px;
     border-radius: 10px;
-    color: #fff;
-    font-weight: 900;
-    font-size: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 10px;
+    flex-shrink: 0;
   }
-</style>
-
-<script>
-(function upgradeColorfulBigHomeDesign() {
-  if (window._zxColorfulHomeDone) return;
-  window._zxColorfulHomeDone = true;
-
-  const landing = document.querySelector("#home-screen .clean-landing");
-  const hero = landing?.querySelector(".clean-hero");
-  if (!landing || !hero) return;
-
-  // 1. 4-Color Stats Strip
-  if (!document.getElementById("zx-home-stats-strip")) {
-    const statsHtml = `
-      <div id="zx-home-stats-strip" class="zx-home-stats-bar">
-        <div class="zx-stat-box c1"><div class="zx-stat-num">8+ Rooms</div><div class="zx-stat-lbl">Hindi, English & Regional</div></div>
-        <div class="zx-stat-box c2"><div class="zx-stat-num">0 Sec</div><div class="zx-stat-lbl">Instant Guest Login</div></div>
-        <div class="zx-stat-box c3"><div class="zx-stat-num">24 Hours</div><div class="zx-stat-lbl">Auto-Expiring DM Photos</div></div>
-        <div class="zx-stat-box c4"><div class="zx-stat-num">100% Free</div><div class="zx-stat-lbl">Watch YT & Reels Live</div></div>
-      </div>`;
-    hero.insertAdjacentHTML("afterend", statsHtml);
-  }
-
-  // 2. 6 Multicolor Feature Cards Grid
-  const featureCards = landing.querySelectorAll(".clean-feature-card");
-  if (featureCards.length > 0) {
-    const parentBlock = featureCards[0].parentElement;
-    const gridWrap = document.createElement("div");
-    gridWrap.className = "zx-big-home-grid";
-    featureCards.forEach((c) => gridWrap.appendChild(c));
-
-    gridWrap.insertAdjacentHTML("beforeend", `
-      <div class="clean-feature-card">
-        <div class="big-feature-sign"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><line x1="8.7" y1="10.7" x2="15.3" y2="7.3"/><line x1="8.7" y1="13.3" x2="15.3" y2="16.7"/></svg></div>
-        <div class="clean-feature-info"><h3>1-on-1 Live Handshake Match</h3><p>Connect instantly with active seekers in a dedicated 1v1 arena with 15s voice notes and one-tap DM transfer.</p></div>
-      </div>
-      <div class="clean-feature-card">
-        <div class="big-feature-sign"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
-        <div class="clean-feature-info"><h3>28 Site Themes & Shared Wallpapers</h3><p>Personalize your chat with 28 matte color palettes, 11 bubble styles, custom fonts, and shared DM wallpapers.</p></div>
-      </div>
-    `);
-    parentBlock.appendChild(gridWrap);
-
-    // 3. 4-Step Multicolor Top-Border Cards
-    const stepsSection = document.createElement("div");
-    stepsSection.className = "clean-block";
-    stepsSection.innerHTML = `
-      <h2 class="clean-block-title">Start Chatting in 4 Simple Steps</h2>
-      <p class="clean-block-sub">No email, no phone number, and no long registration forms required.</p>
-      <div class="zx-steps-big-grid">
-        <div class="zx-step-big-card"><div class="zx-step-badge">01</div><h3 style="font-size:15px;margin-bottom:4px;">Choose Your Avatar</h3><p style="font-size:12.5px;color:var(--text-sub);">Pick from 24 expressive avatars that match your vibe.</p></div>
-        <div class="zx-step-big-card"><div class="zx-step-badge">02</div><h3 style="font-size:15px;margin-bottom:4px;">Enter Nickname</h3><p style="font-size:12.5px;color:var(--text-sub);">Join instantly as Guest or lock your username with Reserve ID.</p></div>
-        <div class="zx-step-big-card"><div class="zx-step-badge">03</div><h3 style="font-size:15px;margin-bottom:4px;">Join Rooms or Squads</h3><p style="font-size:12.5px;color:var(--text-sub);">Explore 8 live rooms, 1v1 Handshake, or YouTube Watch Together.</p></div>
-        <div class="zx-step-big-card"><div class="zx-step-badge">04</div><h3 style="font-size:15px;margin-bottom:4px;">Chat Privately & Safely</h3><p style="font-size:12.5px;color:var(--text-sub);">Send 1x/2x view-once photos, 20s voice notes, and 10s vanish chats.</p></div>
-      </div>`;
-    parentBlock.insertAdjacentElement("afterend", stepsSection);
-  }
-})();
-</script>
-<!-- === ZONEXCHAT 3D GLOSSY AMBER-CORAL LUXURY BUTTONS === -->
-<style>
-  .btn-primary:not([style*="background"]),
-  .btn-send,
-  .dm-btn:not([style*="background"]),
-  .zx-dock-btn.accent-pill,
-  .zx-create-room-cta,
-  #home-screen .clean-enter-btn:first-of-type {
-    background: linear-gradient(135deg, #f59e0b 0%, #f97316 48%, #f43f5e 100%) !important;
-    color: #ffffff !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    box-shadow: 0 8px 20px rgba(244, 63, 94, 0.32), inset 0 1.5px 1px rgba(255, 255, 255, 0.42) !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
-  }
-
-  .btn-primary:not([style*="background"]):hover,
-  .btn-send:hover,
-  .dm-btn:not([style*="background"]):hover,
-  .zx-dock-btn.accent-pill:hover,
-  .zx-create-room-cta:hover,
-  #home-screen .clean-enter-btn:first-of-type:hover {
-    filter: brightness(1.06);
-    box-shadow: 0 10px 24px rgba(244, 63, 94, 0.42), inset 0 1.5px 1px rgba(255, 255, 255, 0.5) !important;
-  }
-
-  .btn-primary:not([style*="background"]):active,
-  .btn-send:active,
-  .dm-btn:not([style*="background"]):active,
-  .zx-dock-btn.accent-pill:active,
-  .zx-create-room-cta:active {
-    transform: scale(0.96);
-  }
-</style>
-<!-- === ZONEXCHAT ZERO-FLICKER CONNECTION & PRESENCE LOCK === -->
-<script>
-(function fixReconnectingFlickerForever() {
-  if (window._zxZeroFlickerDone) return;
-  window._zxZeroFlickerDone = true;
-
-  let disconnectedSince = 0;
-  let lastReconnectAttempt = 0;
-
-  // 1. Overwrite aggressive forceWakeUpAllChannels with a calm, debounced version
-  const _origForceWake = window.forceWakeUpAllChannels;
-  window.forceWakeUpAllChannels = async function () {
-    const now = Date.now();
-    // कम से कम 12 सेकंड का गैप रखें ताकि चैनल बार-बार रीस्टार्ट न हो
-    if (now - lastReconnectAttempt < 12000) return;
-    if (presenceChannel && presenceChannel.state === "joined") return;
-    lastReconnectAttempt = now;
-    if (typeof _origForceWake === "function") return await _origForceWake();
-  };
-
-  // 2. Smooth 6-Second Grace Period for "Reconnecting..." UI (Zero False Flicker!)
-  setInterval(() => {
-    if (!supabaseClient) return;
-    const homeActive = document.getElementById("home-screen")?.classList.contains("active");
-    if (homeActive && (!currentUser || !currentUser.name)) return;
-
-    const isOnline = navigator.onLine;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-
-    if (isOnline && st === "joined") {
-      disconnectedSince = 0;
-      if (typeof window.updateConnStatusUI === "function") window.updateConnStatusUI(true);
-      return;
-    }
-
-    // अगर इंटरनेट बंद है या चैनल को कटे हुए 6 सेकंड से ज़्यादा हो गए हैं, तभी Reconnecting दिखाएँ
-    if (!disconnectedSince) disconnectedSince = Date.now();
-    const downDuration = Date.now() - disconnectedSince;
-
-    if (!isOnline || downDuration >= 6000) {
-      if (typeof window.updateConnStatusUI === "function") window.updateConnStatusUI(false);
-      if (isOnline && st !== "joining") {
-        window.forceWakeUpAllChannels();
-      }
-    }
-  }, 2000);
-
-  // 3. Keep Live Users Rock-Solid without wiping cache
-  const _origProcessPresence = window.processPresenceState;
-  window.processPresenceState = function () {
-    if (typeof _origProcessPresence === "function") _origProcessPresence();
-    // अगर खुद लॉगिन हैं तो अपना नाम और काउंट कभी 0 न होने दें
-    if (currentUser && currentUser.name) {
-      const totalEl = document.getElementById("total-online-text");
-      if (totalEl && totalEl.innerText === "0 online") {
-        totalEl.innerText = "1 online";
-      }
-    }
-  };
-})();
-</script>
-<!-- === ZONEXCHAT SLEEK SINGLE-LINE HEADER CAPSULE FIX === -->
-<style>
-  /* 1. कैप्सूल के अंदर सब कुछ एक सीधी लाइन में रखें (टूटे नहीं) */
-  .zx-live-sub-row {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    white-space: nowrap !important;
-    margin-top: 3px !important;
-  }
-
-  #total-online-text {
-    white-space: nowrap !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-  }
-
-  /* 2. बाईं तरफ के अजीब बड़े हरे गोले को छोटा और परफेक्ट गोल बनाएं */
-  .zx-live-sub-row .zx-pulse-ring {
-    width: 7px !important;
-    height: 7px !important;
-    min-width: 7px !important;
-    max-width: 7px !important;
-    border-radius: 50% !important;
-    flex-shrink: 0 !important;
-  }
-
-  /* 3. LIVE / Reconnecting बैज को स्लीक और कॉम्पैक्ट बनाएं */
-  .zx-conn-badge {
-    font-size: 9px !important;
-    font-weight: 800 !important;
-    padding: 1.5px 6px !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    border-radius: 6px !important;
-  }
-</style>
-<!-- === ZONEXCHAT ULTRA-CLEAN INLINE RECONNECTING FIX (NO OVERLAP) === -->
-<style>
-  /* बड़े लाल बैनर और एक्स्ट्रा कैप्सूल बैज को हमेशा के लिए छुपा दें */
-  #zx-reconn-banner,
-  #lobby-conn-pill,
-  #chat-conn-pill {
-    display: none !important;
-  }
-
-  /* जब रीकनेक्ट हो रहा हो तो हरा डॉट पीला/नारंगी हो जाए */
-  .zx-live-sub-row.is-reconnecting .zx-pulse-ring {
-    background: #f59e0b !important;
-  }
-  .zx-live-sub-row.is-reconnecting .zx-pulse-ring::after {
-    border-color: #f59e0b !important;
-  }
-  .zx-live-sub-row.is-reconnecting #total-online-text {
-    color: #fde68a !important;
-  }
-</style>
-
-<script>
-(function cleanInlineReconnectingUI() {
-  window.updateConnStatusUI = function (isLive) {
-    const subRow = document.querySelector("#lobby-screen .zx-live-sub-row");
-    const onlineTxt = document.getElementById("total-online-text");
-    const chatSub = document.getElementById("room-online-subtitle");
-
-    if (isLive) {
-      subRow?.classList.remove("is-reconnecting");
-      if (onlineTxt && onlineTxt.innerText === "Reconnecting...") {
-        const cnt = (typeof getExactRoomCounts === "function") ? getExactRoomCounts().totalOnline : 1;
-        onlineTxt.innerText = `${cnt} online`;
-      }
-      if (chatSub && chatSub.innerText === "Reconnecting...") {
-        chatSub.innerText = "Tap bubble to react • Tap avatar to @tag";
-      }
-    } else {
-      subRow?.classList.add("is-reconnecting");
-      if (onlineTxt) onlineTxt.innerText = "Reconnecting...";
-      if (chatSub) chatSub.innerText = "Reconnecting...";
-    }
-  };
-})();
-</script>
-<!-- === ZONEXCHAT PERMANENT ANTI-RECONNECT LOOP FIX === -->
-<script>
-(function stopSelfDisconnectLoop() {
-  if (window._zxAntiLoopInstalled) return;
-  window._zxAntiLoopInstalled = true;
-
-  let lastRebuildTime = 0;
-
-  // 1. setupPresence को ओवरराइट करें ताकि यह जुड़े हुए चैनल को कभी न तोड़े
-  const _origSetupPresence = window.setupPresence;
-  window.setupPresence = function (forceRebuild = false) {
-    if (!supabaseClient) return;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-
-    // अगर चैनल पहले से जुड़ा है (joined) या जुड़ रहा है (joining), तो उसे बिल्कुल न छेड़ें!
-    if (st === "joined" || st === "joining") {
-      return;
-    }
-
-    // कम से कम 10 सेकंड का गैप रखें ताकि बार-बार चैनल रीबिल्ड न हो
-    const now = Date.now();
-    if (now - lastRebuildTime < 10000) return;
-    lastRebuildTime = now;
-
-    if (typeof _origSetupPresence === "function") {
-      return _origSetupPresence(true);
-    }
-  };
-
-  // 2. forceWakeUpAllChannels को शांत करें
-  window.forceWakeUpAllChannels = function () {
-    if (!supabaseClient) return;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-    if (st === "joined" || st === "joining") return;
-    window.setupPresence(true);
-  };
-
-  // 3. हर 3 सेकंड में सिर्फ़ असली स्थिति चेक करें (बिना चैनल तोड़े)
-  setInterval(() => {
-    if (!supabaseClient || !currentUser || !currentUser.name) return;
-    const isOnline = navigator.onLine;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-
-    if (isOnline && st === "joined") {
-      if (typeof window.updateConnStatusUI === "function") {
-        window.updateConnStatusUI(true);
-      }
-    } else if (!isOnline || st === "closed" || st === "errored") {
-      if (typeof window.updateConnStatusUI === "function") {
-        window.updateConnStatusUI(false);
-      }
-      if (isOnline) window.setupPresence(true);
-    }
-  }, 3000);
-})();
-</script>
-<!-- === ZONEXCHAT STRICT AVATAR SELECTION LOCK (ALL MODES) === -->
-<script>
-(function enforceStrictAvatarSelection() {
-  if (window._zxAvatarLockDone) return;
-  window._zxAvatarLockDone = true;
-
-  // 1. लॉगिन मोड का ऑटो-अवतार बायपास हटाएँ और हर मोड में अवतार अनिवार्य करें
-  const _origPreEnter = window.handlePreEnter;
-  window.handlePreEnter = function () {
-    const nameInput = document.getElementById("username-input")?.value.trim();
-    const passInput = document.getElementById("password-input")?.value.trim();
-    if (!nameInput) return alert("Please enter your username!");
-
-    if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
-      return alert("Please enter your password!");
-    }
-
-    // सख्त चेक: यूज़र ने खुद अवतार टैप करके चुना है या नहीं
-    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
-      alert("Please tap the Avatar icon above and choose your avatar first!");
-      setTimeout(() => {
-        if (typeof openAvatarPopup === "function") openAvatarPopup();
-      }, 250);
-      return;
-    }
-
-    if (typeof _origPreEnter === "function") return _origPreEnter();
-  };
-
-  // 2. अंतिम सुरक्षा कवच: enterLobby() के अंदर भी चेक लगाएँ
-  const _origEnterLobby = window.enterLobby;
-  window.enterLobby = async function () {
-    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
-      alert("Please choose your avatar first before entering!");
-      if (typeof openAvatarPopup === "function") openAvatarPopup();
-      return;
-    }
-    if (typeof _origEnterLobby === "function") return await _origEnterLobby();
-  };
-})();
-</script>
-<!-- === ZONEXCHAT 100% WORKING TYPING INDICATOR FIX (ROOM + DM + SQUAD) === -->
-<style>
-  /* Typing Bar को साफ़, चमकदार और सबसे ऊपर दिखाएँ */
-  #typing-indicator,
-  #dm-typing-indicator-bar,
-  #zx-tr-typing-bar {
-    min-height: 22px !important;
-    padding: 4px 14px !important;
-    font-size: 12px !important;
-    font-weight: 800 !important;
-    font-style: italic !important;
+  .zx-cc-card-flex {
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
-    z-index: 40 !important;
+    gap: 10px !important;
   }
-  #typing-indicator:empty,
-  #zx-tr-typing-bar:empty {
-    display: none !important;
+  .zx-inline-svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 </style>
 
 <script>
-(function fixAllTypingIndicators() {
-  if (window._zxTypingFixDone) return;
-  window._zxTypingFixDone = true;
+(function injectAll2DSvgIcons() {
+  if (window._zx2dIconsInjected) return;
+  window._zx2dIconsInjected = true;
 
-  // 1. PUBLIC ROOM TYPING (Direct state === "joined" check, no stuck boolean!)
-  let lastRoomTypeSent = 0;
-  let roomTypeStopTimer = null;
+  const ICONS = {
+    palette: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
+    wallpaper: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
+    font: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`,
+    poll: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
+    search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+    switchRoom: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    support: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+    guide: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+    moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    sound: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
+    reset: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
+    logout: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    vanish: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+    report: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    block: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
+    play: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+    smile: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/></svg>`,
+    gif: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M8 10v4"/><path d="M12 10v4"/></svg>`,
+    camera: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+    sparkle: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"/></svg>`
+  };
 
-  window.handleTyping = function () {
-    if (typeof checkMentionAutocomplete === "function") checkMentionAutocomplete();
-    if (!currentRoom || !presenceChannel || presenceChannel.state !== "joined") return;
+  // 1. CONTROL CENTER (SETTINGS) KE 8 FEATURE CARDS ME 2D SVG ICON LAGAYEIN
+  const ccCards = [
+    { match: "Site Palette", icon: ICONS.palette, bg: "rgba(14,165,233,0.15)", col: "#0ea5e9" },
+    { match: "Wallpapers", icon: ICONS.wallpaper, bg: "rgba(236,72,153,0.15)", col: "#ec4899" },
+    { match: "Fonts & Bubbles", icon: ICONS.font, bg: "rgba(139,92,246,0.15)", col: "#8b5cf6" },
+    { match: "Live Poll", icon: ICONS.poll, bg: "rgba(16,185,129,0.15)", col: "#10b981" },
+    { match: "Search Messages", icon: ICONS.search, bg: "rgba(245,158,11,0.15)", col: "#f59e0b" },
+    { match: "Switch Room", icon: ICONS.switchRoom, bg: "rgba(6,182,212,0.15)", col: "#06b6d4" },
+    { match: "Contact Admin", icon: ICONS.support, bg: "rgba(249,115,22,0.15)", col: "#f97316" },
+    { match: "How to Use", icon: ICONS.guide, bg: "rgba(99,102,241,0.15)", col: "#6366f1" }
+  ];
 
-    const now = Date.now();
-    if (now - lastRoomTypeSent > 900) {
-      lastRoomTypeSent = now;
-      presenceChannel.send({
-        type: "broadcast",
-        event: "typing_signal",
-        payload: {
-          type: "room",
-          room: currentRoom,
-          senderId: currentUser.id,
-          senderName: currentUser.name,
-          isTyping: true
-        }
-      }).catch(() => {});
+  document.querySelectorAll("#all-in-one-hub-modal button").forEach((btn) => {
+    const txt = btn.innerText || "";
+    const found = ccCards.find((c) => txt.includes(c.match));
+    if (found && !btn.querySelector(".zx-svg-tile")) {
+      btn.classList.add("zx-cc-card-flex");
+      const oldHtml = btn.innerHTML;
+      btn.innerHTML = `<span class="zx-svg-tile" style="background:${found.bg};color:${found.col};">${found.icon}</span><div style="min-width:0;text-align:left;">${oldHtml}</div>`;
     }
+  });
 
-    clearTimeout(roomTypeStopTimer);
-    roomTypeStopTimer = setTimeout(() => {
-      lastRoomTypeSent = 0;
-      if (presenceChannel && presenceChannel.state === "joined") {
-        presenceChannel.send({
-          type: "broadcast",
-          event: "typing_signal",
-          payload: {
-            type: "room",
-            room: currentRoom,
-            senderId: currentUser.id,
-            senderName: currentUser.name,
-            isTyping: false
-          }
-        }).catch(() => {});
-      }
-    }, 1800);
+  // Control Center Bottom Action Buttons (Dark Mode, Sound, Reset, Logout)
+  const darkBtn = document.getElementById("hub-dark-btn");
+  const soundBtn = document.getElementById("hub-sound-btn");
+  if (darkBtn) darkBtn.style.cssText += "display:inline-flex;align-items:center;justify-content:center;gap:7px;";
+  if (soundBtn) soundBtn.style.cssText += "display:inline-flex;align-items:center;justify-content:center;gap:7px;";
+
+  const _origRefreshHub = window.refreshHubToggles;
+  window.refreshHubToggles = function () {
+    if (typeof _origRefreshHub === "function") _origRefreshHub();
+    if (darkBtn) darkBtn.innerHTML = `<span class="zx-inline-svg" style="color:#f59e0b;">${ICONS.moon}</span><span>${document.body.classList.contains("dark-mode") ? "Day Mode" : "Dark Mode"}</span>`;
+    if (soundBtn) soundBtn.innerHTML = `<span class="zx-inline-svg" style="color:#10b981;">${ICONS.sound}</span><span>${isSoundMuted ? "Sound: OFF" : "Sound: ON"}</span>`;
   };
 
-  // 2. PRIVATE DM TYPING (Instant Send + Animated Dots + Auto-Clear on Message)
-  let lastDmTypeSent = 0;
-  let dmTypeHideTimer = null;
-
-  window.handleDmTyping = function () {
-    if (!activeDmPartner || !presenceChannel || presenceChannel.state !== "joined") return;
-    const now = Date.now();
-    if (now - lastDmTypeSent > 900) {
-      lastDmTypeSent = now;
-      presenceChannel.send({
-        type: "broadcast",
-        event: "typing_signal",
-        payload: {
-          type: "dm",
-          senderId: currentUser.id,
-          senderName: currentUser.name,
-          targetId: activeDmPartner.id,
-          isTyping: true
-        }
-      }).catch(() => {});
+  document.querySelectorAll("#all-in-one-hub-modal button").forEach((btn) => {
+    const t = btn.innerText.trim();
+    if (t === "Reset All") {
+      btn.style.cssText += "display:inline-flex;align-items:center;justify-content:center;gap:6px;";
+      btn.innerHTML = `<span class="zx-inline-svg">${ICONS.reset}</span><span>Reset All</span>`;
+    } else if (t === "Logout") {
+      btn.style.cssText += "display:inline-flex;align-items:center;justify-content:center;gap:6px;";
+      btn.innerHTML = `<span class="zx-inline-svg">${ICONS.logout}</span><span>Logout</span>`;
     }
-  };
+  });
 
-  window.showDmPartnerTyping = function (partnerName) {
-    const dmBar = document.getElementById("dm-typing-indicator-bar");
-    if (!dmBar) return;
-    dmBar.innerHTML = `${escapeHtml(partnerName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
-    dmBar.style.setProperty("display", "flex", "important");
-
-    clearTimeout(dmTypeHideTimer);
-    dmTypeHideTimer = setTimeout(() => {
-      dmBar.innerHTML = "";
-      dmBar.style.setProperty("display", "none", "important");
-    }, 2200);
-  };
-
-  // 3. SQUAD ROOM TYPING (Animated Dots)
-  let lastSquadTypeSent = 0;
-  window.sendSquadTypingSignal = function () {
-    if (!window.activeTempRoom || !presenceChannel || presenceChannel.state !== "joined") return;
-    const now = Date.now();
-    if (now - lastSquadTypeSent > 900) {
-      lastSquadTypeSent = now;
-      presenceChannel.send({
-        type: "broadcast",
-        event: "temp_room_typing",
-        payload: {
-          roomId: window.activeTempRoom.id,
-          senderId: currentUser.id,
-          senderName: currentUser.name
-        }
-      }).catch(() => {});
+  // 1-Tap Style Presets Buttons me SVG Icon
+  document.querySelectorAll("#zx-hub-combos-box button").forEach((btn) => {
+    if (!btn.querySelector("svg")) {
+      const label = btn.innerText;
+      btn.style.cssText += "display:inline-flex;align-items:center;justify-content:center;gap:6px;";
+      btn.innerHTML = `<span class="zx-inline-svg" style="color:var(--primary);">${ICONS.sparkle}</span><span>${label}</span>`;
     }
-  };
+  });
 
-  window.handleSquadTypingBroadcast = function (p) {
-    if (!p || p.senderId === currentUser.id || window.activeTempRoom?.id !== p.roomId) return;
-    const bar = document.getElementById("zx-tr-typing-bar");
-    if (!bar) return;
-    bar.innerHTML = `${escapeHtml(p.senderName)} is typing <span class="zx-type-dots"><span></span><span></span><span></span></span>`;
-    clearTimeout(window._trTypeT);
-    window._trTypeT = setTimeout(() => {
-      bar.innerHTML = "";
-    }, 1800);
-  };
+  // 2. DM MORE MENU (⋮) ME 2D SVG ICONS
+  const dmMenuIcons = [
+    { match: "Search Chat", icon: ICONS.search, col: "#38bdf8" },
+    { match: "Vanish Mode", icon: ICONS.vanish, col: "#f43f5e" },
+    { match: "Shared Wallpaper", icon: ICONS.wallpaper, col: "#ec4899" },
+    { match: "Chat Control", icon: ICONS.font, col: "#a78bfa" },
+    { match: "Report User", icon: ICONS.report, col: "#fbbf24" },
+    { match: "Block User", icon: ICONS.block, col: "#f87171" }
+  ];
+  document.querySelectorAll("#dm-more-dropdown button").forEach((btn) => {
+    const found = dmMenuIcons.find((x) => btn.innerText.includes(x.match));
+    if (found && !btn.querySelector("svg")) {
+      btn.style.cssText += "display:flex;align-items:center;gap:9px;";
+      btn.innerHTML = `<span class="zx-inline-svg" style="color:${found.col};">${found.icon}</span><span>${btn.innerText}</span>`;
+    }
+  });
+
+  // 3. SQUAD ROOM (+) MENU ME 2D SVG ICONS
+  const squadMenuIcons = [
+    { match: "Watch YT", icon: ICONS.play, col: "#ef4444" },
+    { match: "Emojis", icon: ICONS.smile, col: "#f59e0b" },
+    { match: "Send GIF", icon: ICONS.gif, col: "#38bdf8" },
+    { match: "Live Camera", icon: ICONS.camera, col: "#10b981" },
+    { match: "Gallery Photo", icon: ICONS.wallpaper, col: "#a78bfa" },
+    { match: "Shared Wallpaper", icon: ICONS.palette, col: "#ec4899" }
+  ];
+  document.querySelectorAll("#zx-tr-plus-menu button").forEach((btn) => {
+    const found = squadMenuIcons.find((x) => btn.innerText.includes(x.match));
+    if (found && !btn.querySelector("svg")) {
+      const label = btn.innerText;
+      btn.innerHTML = `<span class="zx-menu-tile" style="color:${found.col};">${found.icon}</span><span>${label}</span>`;
+    }
+  });
+
+  // 4. FUN & GAMES TRAY CHIPS ME 2D SVG ICONS
+  document.querySelectorAll("#room-fun-tray .fun-chip-btn").forEach((btn) => {
+    if (!btn.querySelector("svg")) {
+      const label = btn.innerText;
+      btn.style.cssText += "display:inline-flex;align-items:center;gap:5px;";
+      btn.innerHTML = `<span class="zx-inline-svg">${ICONS.sparkle}</span><span>${label}</span>`;
+    }
+  });
 })();
 </script>
 
