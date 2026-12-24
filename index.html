@@ -7530,6 +7530,84 @@
   });
 })();
 </script>
+<script>
+(function fixUniversalGifLoader() {
+  window.fetchGifs = async function (query, target) {
+    const grid = document.getElementById(target + "-gif-grid");
+    const q = (query || "trending").trim();
+
+    if (typeof gifMemoryCache !== "undefined" && gifMemoryCache[q] && grid) {
+      grid.innerHTML = gifMemoryCache[q].replace(/data-target="[^"]*"/g, `data-target="${target}"`);
+      return;
+    }
+
+    if (grid) {
+      grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:var(--text-sub); padding:15px;">Loading GIFs...</div>';
+    }
+
+    const isLocalNullOrigin = !window.location.protocol.startsWith("http");
+    const wrapUrl = (u) => isLocalNullOrigin ? ("https://allorigins.win" + encodeURIComponent(u)) : u;
+
+    const custId = encodeURIComponent(currentUser?.id || "guest_user");
+    const klipyBase = ["https:", "", "klipy.com", "api", "v1", KLIPY_API_KEY].join("/");
+    const klipyUrl = q === "trending"
+      ? `${klipyBase}/gifs/trending?page=1&per_page=30&customer_id=${custId}&locale=in_IN`
+      : `${klipyBase}/gifs/search?page=1&per_page=30&q=${encodeURIComponent(q)}&customer_id=${custId}&locale=in_IN`;
+
+    // 1. Klipy API (Live par direct, Local file par CORS proxy ke sath)
+    try {
+      const res = await fetch(wrapUrl(klipyUrl));
+      if (res.ok) {
+        const json = await res.json();
+        const items = json.data?.data || (Array.isArray(json.data) ? json.data : []);
+        if (items.length > 0) {
+          const html = items.map((g) => {
+            const f = g.file || {};
+            const thumb = f.xs?.webp?.url || f.sm?.webp?.url || f.xs?.gif?.url || f.sm?.gif?.url || "";
+            const sendUrl = f.sm?.gif?.url || f.md?.gif?.url || thumb;
+            return thumb ? `<img src="${thumb}" data-target="${target}" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
+          }).join("");
+          if (html) {
+            if (typeof gifMemoryCache !== "undefined") gifMemoryCache[q] = html;
+            if (grid) grid.innerHTML = html;
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Tenor API Backup
+    try {
+      const tenorBase = ["https:", "", "tenor.com", "v1"].join("/");
+      const tenorUrl = q === "trending"
+        ? `${tenorBase}/trending?key=LIVDSRZULELA&limit=30&media_filter=minimal`
+        : `${tenorBase}/search?q=${encodeURIComponent(q)}&key=LIVDSRZULELA&limit=30&media_filter=minimal`;
+      const tRes = await fetch(wrapUrl(tenorUrl));
+      if (tRes.ok) {
+        const tJson = await tRes.json();
+        const results = tJson.results || [];
+        if (results.length > 0) {
+          const html = results.map((item) => {
+            const media = item.media?.[0] || {};
+            const thumb = media.nanogif?.url || media.tinygif?.url || media.gif?.url || "";
+            const sendUrl = media.tinygif?.url || media.gif?.url || thumb;
+            return thumb ? `<img src="${thumb}" data-target="${target}" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
+          }).join("");
+          if (html) {
+            if (typeof gifMemoryCache !== "undefined") gifMemoryCache[q] = html;
+            if (grid) grid.innerHTML = html;
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (grid) {
+      grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:15px;">GIFs unavailable offline. Works live on Render!</div>';
+    }
+  };
+})();
+</script>
 
    </body>
 </html>
