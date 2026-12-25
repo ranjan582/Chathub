@@ -922,27 +922,77 @@
             <div style="margin-top: 22px;"><button type="button" class="clean-enter-btn" onclick="showScreen('login-screen')">Enter Chat Now →</button></div>
           </div>
 
-          <!-- FOOTER -->
-          <div style="padding: 20px 18px 12px 18px; text-align: center; font-size: 11.5px; color: var(--text-sub); border-top: 1px solid var(--border);">
-            <div class="site-footer-links">
-              <a onclick="openLegalHub('about')">About Us</a>
-              <a onclick="openLegalHub('privacy')">Privacy Policy</a>
-              <a onclick="openLegalHub('terms')">Terms & Conditions</a>
-              <a onclick="openLegalHub('guidelines')">Community Guidelines</a>
-              <a onclick="openLegalHub('disclaimer')">Disclaimer</a>
-              <a onclick="openLegalHub('dmca')">DMCA</a>
-              <a onclick="openLegalHub('advertise')">Advertise With Us</a>
-              <a onclick="openLegalHub('contact')">Contact Us</a>
-              <a onclick="openLegalHub('help')">Help & Support</a>
-              <a onclick="openLegalHub('howto')">How to Use</a>
-              <a onclick="openLegalHub('dosdonts')">Do's & Don'ts</a>
-              <a onclick="openLegalHub('safety_tips')">Safety Tips</a>
-              <a onclick="openLegalHub('penalties')">Ban Rules</a>
-              <a onclick="openLegalHub('troubleshoot')">Troubleshooting</a>
-              <a onclick="openLegalHub('faq_full')">Full FAQ</a>
+                  <!-- ZONEXCHAT 2x2 COLORFUL BENTO FOOTER -->
+          <style>
+            .zx-bento-footer { max-width: 1040px; margin: 12px auto 0 auto; padding: 24px 16px 22px 16px; border-top: 1px solid var(--border); text-align: left; }
+            .zx-bf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+            @media (max-width: 780px) { .zx-bf-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+            @media (max-width: 350px) { .zx-bf-grid { grid-template-columns: 1fr; } }
+            .zx-bf-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 13px 13px 11px 13px; }
+            .zx-bf-card.c-teal { border-top: 3px solid #14b8a6; }
+            .zx-bf-card.c-orange { border-top: 3px solid #f97316; }
+            .zx-bf-card.c-purple { border-top: 3px solid #8b5cf6; }
+            .zx-bf-card.c-pink { border-top: 3px solid #ec4899; }
+            .zx-bf-title { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 7px; margin-bottom: 9px; }
+            .c-teal .zx-bf-title { background: rgba(20, 184, 166, 0.15); color: #0f766e; }
+            .c-orange .zx-bf-title { background: rgba(249, 115, 22, 0.15); color: #ea580c; }
+            .c-purple .zx-bf-title { background: rgba(139, 92, 246, 0.15); color: #7c3aed; }
+            .c-pink .zx-bf-title { background: rgba(236, 72, 153, 0.15); color: #db2777; }
+            body.dark-mode .c-teal .zx-bf-title { color: #2dd4bf; }
+            body.dark-mode .c-orange .zx-bf-title { color: #fb923c; }
+            body.dark-mode .c-purple .zx-bf-title { color: #a78bfa; }
+            body.dark-mode .c-pink .zx-bf-title { color: #f472b6; }
+            @media (prefers-color-scheme: dark) {
+              body:not(.light-mode) .c-teal .zx-bf-title { color: #2dd4bf; }
+              body:not(.light-mode) .c-orange .zx-bf-title { color: #fb923c; }
+              body:not(.light-mode) .c-purple .zx-bf-title { color: #a78bfa; }
+              body:not(.light-mode) .c-pink .zx-bf-title { color: #f472b6; }
+            }
+            .zx-bf-card a { display: block; color: var(--text-main); opacity: 0.86; text-decoration: none; font-size: 12px; font-weight: 600; padding: 3.5px 0; cursor: pointer; transition: transform 0.14s ease, color 0.14s ease; }
+            .zx-bf-card a:hover { opacity: 1; color: var(--accent); transform: translateX(2px); }
+            .zx-bf-bottom { padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-sub); }
+            .zx-bf-pill { font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgba(15, 118, 110, 0.14); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.28); }
+            body.dark-mode .zx-bf-pill { color: #2dd4bf; }
+          </style>
+
+          <footer class="zx-bento-footer">
+            <div class="zx-bf-grid">
+              <div class="zx-bf-card c-teal">
+                <div class="zx-bf-title">Explore Features</div>
+                <a href="random-chat.html">1v1 Random Chat</a>
+                <a href="watch-together.html">Watch Together</a>
+                <a href="confessions.html">Confessions & Rooms</a>
+                <a onclick="openLegalHub('howto')">How to Use</a>
+                <a onclick="openLegalHub('faq_full')">Full FAQ</a>
+              </div>
+              <div class="zx-bf-card c-orange">
+                <div class="zx-bf-title">Safety & Rules</div>
+                <a onclick="openLegalHub('safety_tips')">Safety Tips</a>
+                <a onclick="openLegalHub('dosdonts')">Do's & Don'ts</a>
+                <a onclick="openLegalHub('guidelines')">Guidelines</a>
+                <a onclick="openLegalHub('penalties')">Ban Rules</a>
+              </div>
+              <div class="zx-bf-card c-purple">
+                <div class="zx-bf-title">Legal & Privacy</div>
+                <a onclick="openLegalHub('privacy')">Privacy Policy</a>
+                <a onclick="openLegalHub('terms')">Terms & Conditions</a>
+                <a onclick="openLegalHub('disclaimer')">Disclaimer</a>
+                <a onclick="openLegalHub('dmca')">DMCA Policy</a>
+              </div>
+              <div class="zx-bf-card c-pink">
+                <div class="zx-bf-title">Support & Brand</div>
+                <a onclick="openLegalHub('about')">About ZonexChat</a>
+                <a onclick="openLegalHub('contact')">Contact Us</a>
+                <a onclick="openLegalHub('help')">Help & Support</a>
+                <a onclick="openLegalHub('advertise')">Advertise With Us</a>
+              </div>
             </div>
-            <div style="margin-top: 6px; font-size: 11px;">© 2026 <strong>ZonexChat</strong> • Safe Real-Time Social Chat Platform</div>
-          </div>
+            <div class="zx-bf-bottom">
+              <span>© 2026 <strong>ZonexChat</strong> • Safe Real-Time Social Chat Platform</span>
+              <span class="zx-bf-pill">18+ Community • Auto-Expiring Privacy</span>
+            </div>
+          </footer>
+
         </div>
       </div>
 
@@ -7831,6 +7881,91 @@
       if (typeof syncPresence === "function") syncPresence(true);
     }
   };
+})();
+</script>
+<!-- === MASTER POLISH PATCH: RESPONSIVE + SMART COPY TOAST + GIF FIX === -->
+<style id="zx-universal-responsive-css">
+  html, body, .app-container, .screen { max-width: 100vw !important; overflow-x: hidden !important; }
+  @media (min-width: 768px) {
+    #login-screen .zx-login-wrap { max-width: 520px !important; padding: 28px 24px 40px 24px !important; gap: 18px !important; }
+    #login-screen .zx-login-card { padding: 32px 30px 26px 30px !important; border-radius: 26px !important; }
+    #login-screen .brand-title { font-size: 32px !important; }
+    #login-screen .zx-trust-tile { padding: 14px 10px !important; font-size: 12px !important; }
+    #age-policy-modal .zx-gate-screen > div:nth-child(2) { max-width: 680px !important; padding: 32px 24px 48px 24px !important; }
+    #private-chat-modal .dm-chat-sheet:not(.fullscreen) { max-width: 720px !important; height: 85dvh !important; border-radius: 22px !important; }
+    #active-users-modal .modal-sheet, #dm-inbox-modal .modal-sheet, #quick-room-modal .modal-sheet { max-width: 600px !important; border-radius: 22px !important; }
+  }
+  @media (min-width: 1200px) {
+    #lobby-screen .zx-desktop-lobby-shell { max-width: 1320px !important; grid-template-columns: 400px minmax(0, 1fr) !important; gap: 24px !important; }
+    #chat-screen .messages-area, #zx-temp-chat-modal .messages-area, #private-chat-modal .dm-chat-sheet.fullscreen .messages-area { padding-left: max(32px, calc((100vw - 980px) / 2)) !important; padding-right: max(32px, calc((100vw - 980px) / 2)) !important; }
+    #chat-screen .chat-input-area, #chat-screen .zx-pred-bar, #zx-temp-chat-modal .chat-input-area, #zx-temp-chat-modal .zx-pred-bar { padding-left: max(32px, calc((100vw - 980px) / 2)) !important; padding-right: max(32px, calc((100vw - 980px) / 2)) !important; }
+    .msg-row { max-width: 56% !important; }
+  }
+  @media (max-width: 360px) {
+    .zx-hdr-dock { padding: 2px !important; gap: 1px !important; }
+    .zx-dock-btn { padding: 0 6px !important; min-width: 26px !important; }
+    .zx-bento-hero-grid, .zx-bf-grid { grid-template-columns: 1fr !important; }
+  }
+  #zx-copy-toast {
+    position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: rgba(15, 23, 42, 0.94); color: #f8fafc; border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 7px 14px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease; z-index: 999999; white-space: nowrap;
+  }
+  #zx-copy-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+
+<script>
+(function initFinalMasterPatch() {
+  if (window._zxFinalPatchDone) return;
+  window._zxFinalPatchDone = true;
+
+  // 1. Smart Non-Intrusive Copy & Long-Press Detector
+  let toastTimer = null;
+  function showCopyToast(msg) {
+    let t = document.getElementById("zx-copy-toast");
+    if (!t) { t = document.createElement("div"); t.id = "zx-copy-toast"; document.body.appendChild(t); }
+    t.textContent = msg || "Content protected on ZonexChat";
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+  const isEditable = (el) => el && (["INPUT", "TEXTAREA", "SELECT"].includes((el.tagName || "").toUpperCase()) || el.isContentEditable);
+
+  ["copy", "cut"].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      if (isEditable(e.target) || isEditable(document.activeElement)) return;
+      e.preventDefault();
+      try { window.getSelection()?.removeAllRanges(); } catch (_) {}
+      showCopyToast("Copying text is disabled for privacy");
+    }, true);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!isEditable(e.target) && (e.ctrlKey || e.metaKey) && ["c", "x", "u", "s", "a"].includes((e.key || "").toLowerCase())) {
+      e.preventDefault();
+      showCopyToast("Content protected on ZonexChat");
+    }
+  }, true);
+
+  let pressTimer = null;
+  document.addEventListener("touchstart", (e) => {
+    if (isEditable(e.target) || e.target.closest("button, a, .msg-bubble")) return;
+    pressTimer = setTimeout(() => {
+      try { window.getSelection()?.removeAllRanges(); } catch (_) {}
+      showCopyToast("Content protected on ZonexChat");
+    }, 650);
+  }, { passive: true });
+  ["touchend", "touchmove", "touchcancel"].forEach((evt) => document.addEventListener(evt, () => clearTimeout(pressTimer), { passive: true }));
+
+  // 2. Fix Broken GIF Thumbnails automatically
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img && img.tagName === "IMG" && img.closest(".gif-grid")) {
+      img.style.display = "none";
+    }
+  }, true);
 })();
 </script>
 
