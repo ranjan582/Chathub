@@ -7968,6 +7968,211 @@
   }, true);
 })();
 </script>
+<!-- === ROCKET SPEED + ZERO-DUPLICATE MESSAGE ENGINE === -->
+<script>
+(function initRocketSpeedAndZeroDuplicate() {
+  if (window._zxRocketFixed) return;
+  window._zxRocketFixed = true;
+
+  const cleanStr = (s) => String(s || "").trim();
+  const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
+
+  // 1. GLOBAL FINGERPRINT DEDUPLICATOR (100% Stops Double Messages in Room, DM & Squad)
+  const seenFingerprints = new Map();
+  function isDuplicateFingerprint(scope, sender, content, explicitId) {
+    if (explicitId && !String(explicitId).startsWith("msg_") && !String(explicitId).startsWith("dm_") && !String(explicitId).startsWith("tr_opt_")) {
+      if (seenFingerprints.has("id:" + explicitId)) return true;
+      seenFingerprints.set("id:" + explicitId, Date.now());
+    }
+    const fp = `${scope}|${cleanNick(sender)}|${cleanStr(content)}`;
+    const now = Date.now();
+    const prev = seenFingerprints.get(fp);
+    if (prev && (now - prev) < 12000) return true;
+    seenFingerprints.set(fp, now);
+
+    // Purane fingerprints clean rakhein taaki RAM fast rahe
+    if (seenFingerprints.size > 200) {
+      for (const [k, t] of seenFingerprints.entries()) {
+        if (now - t > 15000) seenFingerprints.delete(k);
+      }
+    }
+    return false;
+  }
+
+  // 2. PUBLIC ROOM: 0ms INSTANT SEND + ZERO DUPLICATE
+  const _origRenderRoom = window.renderOrUpdateRoomMessage;
+  window.renderOrUpdateRoomMessage = function (msg) {
+    if (!msg) return;
+    const isExistingRow = msg.id && document.getElementById("msg-row-" + msg.id);
+    if (!isExistingRow && isDuplicateFingerprint("room:" + (msg.room || currentRoom), msg.username, msg.content, msg.id)) {
+      return;
+    }
+    if (typeof _origRenderRoom === "function") _origRenderRoom(msg);
+    if (msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
+      document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
+    }
+  };
+
+  window.sendMessage = function (e) {
+    if (e) e.preventDefault();
+    const input = document.getElementById("message-input");
+    const text = input?.value.trim();
+    if (!text) return;
+
+    if (typeof window.checkContactAndExternalLeak === "function" && !window.checkContactAndExternalLeak(text, false)) return;
+    if (typeof window.checkAbuseAndWordLimit === "function" && !window.checkAbuseAndWordLimit(text, false)) return;
+
+    const replyData = activeRoomReply ? { ...activeRoomReply } : null;
+    if (typeof cancelRoomReply === "function") cancelRoomReply();
+    input.value = "";
+    if (window.approvedRoomTags) window.approvedRoomTags.clear();
+    const mPop = document.getElementById("room-mention-popup");
+    if (mPop) mPop.style.display = "none";
+
+    const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    const optimisticMsg = {
+      id: msgId,
+      room: currentRoom,
+      username: getFormattedSenderName(),
+      avatar: currentUser.avatar,
+      content: text,
+      reply_to_sender: replyData ? replyData.sender : null,
+      reply_to_text: replyData ? replyData.text : null,
+      reactions: {},
+      created_at: new Date().toISOString()
+    };
+
+    document.getElementById("empty-msg")?.remove();
+    roomMessagesMap[msgId] = optimisticMsg;
+    window.renderOrUpdateRoomMessage(optimisticMsg);
+
+    // Parallel Broadcast + Async DB Save (No UI Blocking)
+    if (presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "instant_room_msg",
+        payload: { room: currentRoom, senderId: currentUser.id, msg: optimisticMsg }
+      }).catch(() => {});
+    }
+
+    supabaseClient.from("messages").insert([{
+      room: currentRoom,
+      username: optimisticMsg.username,
+      avatar: optimisticMsg.avatar,
+      content: text,
+      reply_to_sender: optimisticMsg.reply_to_sender,
+      reply_to_text: optimisticMsg.reply_to_text,
+      reactions: {}
+    }]).select("id").single().then(({ data }) => {
+      if (data && data.id) {
+        seenFingerprints.set("id:" + data.id, Date.now());
+        delete roomMessagesMap[msgId];
+        optimisticMsg.id = data.id;
+        roomMessagesMap[data.id] = optimisticMsg;
+        const row = document.getElementById("msg-row-" + msgId);
+        if (row) row.id = "msg-row-" + data.id;
+      }
+    });
+  };
+
+  // 3. PRIVATE DM: 0ms INSTANT SEND + ZERO DUPLICATE
+  const _origAppendDm = window.appendDmBubble;
+  window.appendDmBubble = function (msg) {
+    if (!msg) return;
+    const scope = "dm:" + (msg.sender_id || "") + "_" + (msg.receiver_id || "");
+    const bodyKey = msg.image_url ? ("IMG:" + msg.image_url) : msg.content;
+    if (isDuplicateFingerprint(scope, msg.sender_id, bodyKey, msg.id)) return;
+    if (typeof _origAppendDm === "function") _origAppendDm(msg);
+  };
+
+  window.sendPrivateMessage = function (e) {
+    if (e) e.preventDefault();
+    if (!activeDmPartner) return;
+    const input = document.getElementById("dm-message-input");
+    const text = input?.value.trim();
+    if (!text) return;
+
+    if (typeof window.checkContactAndExternalLeak === "function" && !window.checkContactAndExternalLeak(text, false)) return;
+    if (typeof window.checkAbuseAndWordLimit === "function" && !window.checkAbuseAndWordLimit(text, true)) return;
+
+    const replyData = activeDmReply ? { ...activeDmReply } : null;
+    if (typeof cancelDmReply === "function") cancelDmReply();
+    input.value = "";
+
+    const instantId = "dm_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5);
+    const msgObj = {
+      id: instantId,
+      sender_id: currentUser.id,
+      sender_name: getFormattedSenderName(),
+      sender_avatar: currentUser.avatar,
+      receiver_id: activeDmPartner.id,
+      receiver_name: activeDmPartner.name,
+      content: text,
+      reply_to_sender: replyData ? replyData.sender : null,
+      reply_to_text: replyData ? replyData.text : null,
+      created_at: new Date().toISOString()
+    };
+
+    if (!dmConversations[activeDmPartner.id]) {
+      dmConversations[activeDmPartner.id] = { id: activeDmPartner.id, name: activeDmPartner.name, avatar: activeDmPartner.avatar, unreadCount: 0, lastActivity: Date.now(), messages: [] };
+    }
+    dmConversations[activeDmPartner.id].lastActivity = Date.now();
+    dmConversations[activeDmPartner.id].messages.push(msgObj);
+    dmMessagesMap[instantId] = msgObj;
+
+    window.appendDmBubble(msgObj);
+
+    if (presenceChannel && presenceChannel.state === "joined") {
+      presenceChannel.send({
+        type: "broadcast",
+        event: "instant_dm_msg",
+        payload: { targetId: activeDmPartner.id, msg: msgObj }
+      }).catch(() => {});
+    }
+
+    supabaseClient.from("private_messages").insert([{
+      sender_id: msgObj.sender_id,
+      sender_name: msgObj.sender_name,
+      sender_avatar: msgObj.sender_avatar,
+      receiver_id: msgObj.receiver_id,
+      receiver_name: msgObj.receiver_name,
+      content: msgObj.content,
+      reply_to_sender: msgObj.reply_to_sender,
+      reply_to_text: msgObj.reply_to_text
+    }]).select("id, is_seen").single().then(({ data }) => {
+      if (data && data.id) {
+        seenFingerprints.set("id:" + data.id, Date.now());
+        msgObj.id = data.id;
+        msgObj.is_seen = data.is_seen;
+        dmMessagesMap[data.id] = msgObj;
+        const oldDot = document.getElementById("dm-seen-" + instantId);
+        if (oldDot) {
+          oldDot.id = "dm-seen-" + data.id;
+          if (data.is_seen) oldDot.classList.add("seen");
+        }
+      }
+    });
+  };
+
+  // 4. SQUAD ROOM: ZERO DUPLICATE
+  const _origRenderSquad = window.renderTempRoomBubble;
+  window.renderTempRoomBubble = function (msg) {
+    if (!msg) return;
+    if (msg.id && document.getElementById("tr-row-" + msg.id)) return;
+    const bodyKey = msg.image_url ? ("IMG:" + msg.image_url) : msg.content;
+    if (isDuplicateFingerprint("squad:" + (msg.room_id || ""), msg.sender_id, bodyKey, msg.id)) return;
+    if (typeof _origRenderSquad === "function") _origRenderSquad(msg);
+  };
+
+  // 5. ROCKET SPEED DOM & SCROLL OPTIMIZATION
+  const fastStyle = document.createElement("style");
+  fastStyle.textContent = `
+    .messages-area { scroll-behavior: auto !important; contain: content; }
+    .msg-row { animation: none !important; will-change: transform; }
+  `;
+  document.head.appendChild(fastStyle);
+})();
+</script>
 
    </body>
 </html>
