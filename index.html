@@ -7767,6 +7767,72 @@
   };
 })();
 </script>
+<!-- === STABLE CROSS-BROWSER DEVICE DNA + INSTANT ADMIN SYNC === -->
+<script>
+(function fixDeviceDnaForAdmin() {
+  if (window._zxDnaFixed) return;
+  window._zxDnaFixed = true;
+
+  // 1. Cross-Browser & Incognito-Proof Hardware DNA (No Canvas Noise!)
+  window.getHardwareDeviceId = async function () {
+    if (window._stableHwDna) return window._stableHwDna;
+    try {
+      const sw = Math.min(screen.width || 0, screen.height || 0);
+      const sh = Math.max(screen.width || 0, screen.height || 0);
+      const cd = screen.colorDepth || 24;
+      const cores = navigator.hardwareConcurrency || 0;
+      const mem = navigator.deviceMemory || 0;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const lang = (navigator.language || "").split("-")[0];
+      const touch = navigator.maxTouchPoints || 0;
+
+      // GPU Renderer (Stable across Chrome, Incognito & WebView)
+      let gpu = "";
+      try {
+        const gl = document.createElement("canvas").getContext("webgl");
+        if (gl) {
+          const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+          gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        }
+      } catch (_) {}
+
+      const rawDNA = `ZX_DNA_V3|${sw}x${sh}x${cd}|c:${cores}|m:${mem}|t:${touch}|tz:${tz}|l:${lang}|g:${gpu}`;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawDNA));
+      const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      window._stableHwDna = "hw_" + hex.substring(0, 20);
+      cachedHardwareId = window._stableHwDna;
+    } catch (e) {
+      window._stableHwDna = "hw_" + (screen.width || 0) + "x" + (screen.height || 0) + "_" + (navigator.hardwareConcurrency || 0);
+      cachedHardwareId = window._stableHwDna;
+    }
+    return window._stableHwDna;
+  };
+
+  // Pre-compute DNA immediately on page load
+  window.getHardwareDeviceId();
+
+  // 2. Guarantee DNA is logged to DB immediately on Login (Before IP fetch!)
+  const _origEnterLobby = window.enterLobby;
+  window.enterLobby = async function () {
+    const dna = await window.getHardwareDeviceId();
+    if (typeof _origEnterLobby === "function") await _origEnterLobby();
+
+    if (supabaseClient && currentUser && currentUser.name) {
+      // Instant DNA log so Admin Panel sees it within 1 second
+      supabaseClient.rpc("log_user_activity", {
+        p_user_id: currentUser.id,
+        p_username: currentUser.name,
+        p_action: currentUser.isReserved ? "Session Active (Reserved)" : "Session Active (Guest)",
+        p_room: currentRoom || "lobby",
+        p_ip: "DNA_SYNC",
+        p_agent: `[HW:${dna}] ` + navigator.userAgent
+      }).then();
+
+      if (typeof syncPresence === "function") syncPresence(true);
+    }
+  };
+})();
+</script>
 
    </body>
 </html>
