@@ -5325,12 +5325,98 @@
       function cancelTempVoice() { tempShouldSendVoice = false; tempMediaRecorder?.stop(); }
       function sendTempVoice() { tempShouldSendVoice = true; tempMediaRecorder?.stop(); }
 
-      async function shareTempRoomWallpaper() {
+            function shareTempRoomWallpaper() {
         if (!window.activeTempRoom) return;
-        const presets = ["linear-gradient(135deg,#0f172a,#1e1b4b)", "linear-gradient(135deg,#064e3b,#0f766e)", "linear-gradient(135deg,#4c0519,#2e1065)", ""];
-        const nextWp = presets[(presets.indexOf(window.activeTempRoom.wallpaper || "") + 1) % presets.length];
-        await supabaseClient.from("temp_rooms").update({ wallpaper: nextWp }).eq("id", window.activeTempRoom.id);
+        let modal = document.getElementById("zx-squad-wp-modal");
+        if (!modal) {
+          const combos = [
+            { name: "Midnight Indigo", bg: "linear-gradient(135deg,#0f172a,#1e1b4b)" },
+            { name: "Emerald Forest", bg: "linear-gradient(135deg,#064e3b,#0f766e)" },
+            { name: "Velvet Wine", bg: "linear-gradient(135deg,#4c0519,#2e1065)" },
+            { name: "Romantic Rose", bg: "linear-gradient(135deg,#ffe4e6,#fbcfe8)" },
+            { name: "Sunset Beach", bg: "linear-gradient(135deg,#ff7e5f,#feb47b)" },
+            { name: "Royal Gold", bg: "linear-gradient(135deg,#1e1b4b,#312e81)" }
+          ];
+          const gridHtml = combos.map((c) => {
+            const isLight = c.name === "Romantic Rose";
+            return `<div onclick="applySquadWallpaperCss('${c.bg}')" style="padding:11px 10px;border-radius:12px;border:1.5px solid var(--border);background:${c.bg};color:${isLight ? '#0f172a' : '#fff'};font-size:12px;font-weight:800;cursor:pointer;text-align:center;">${c.name}</div>`;
+          }).join("");
+
+          modal = document.createElement("div");
+          modal.id = "zx-squad-wp-modal";
+          modal.className = "modal-overlay center-modal";
+          modal.style.zIndex = "1340";
+          modal.onclick = (e) => { if (e.target.id === "zx-squad-wp-modal") closeModal("zx-squad-wp-modal"); };
+          modal.innerHTML = `
+            <div class="warning-card" style="max-width:380px;padding:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h3 style="font-size:16px;color:var(--primary);">Squad Shared Wallpaper</h3>
+                <button type="button" class="btn-sm" style="background:var(--surface-alt);color:var(--text-main);" onclick="closeModal('zx-squad-wp-modal')">✕</button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">${gridHtml}</div>
+              <div style="background:var(--surface-alt);padding:10px;border-radius:12px;border:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <input type="file" id="zx-squad-wp-file" accept="image/*" style="display:none;" onchange="handleSquadWpGalleryFile(event)" />
+                <button type="button" class="btn-sm" style="background:var(--primary);" onclick="document.getElementById('zx-squad-wp-file').click()">Gallery Photo</button>
+                <label style="font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;">Color: <input type="color" value="#1e1b4b" onchange="applySquadWallpaperCss(this.value)" style="width:28px;height:24px;border:none;cursor:pointer;" /></label>
+                <button type="button" class="btn-sm" style="background:#64748b;" onclick="applySquadWallpaperCss('')">Reset</button>
+              </div>
+            </div>`;
+          document.body.appendChild(modal);
+        }
+        modal.classList.add("active");
       }
+
+      async function applySquadWallpaperCss(bgCss) {
+        if (!window.activeTempRoom || !supabaseClient) return;
+        closeModal("zx-squad-wp-modal");
+        window.activeTempRoom.wallpaper = bgCss;
+        const area = document.getElementById("zx-tr-messages-area");
+        if (area) {
+          area.style.background = bgCss;
+          area.style.backgroundSize = "cover";
+          area.style.backgroundPosition = "center";
+        }
+        await supabaseClient.from("temp_rooms").update({ wallpaper: bgCss }).eq("id", window.activeTempRoom.id);
+      }
+
+      function handleSquadWpGalleryFile(e) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file || !window.activeTempRoom || !supabaseClient) return;
+        closeModal("zx-squad-wp-modal");
+
+        const progBar = document.getElementById("zx-tr-upload-prog");
+        const progTxt = document.getElementById("zx-tr-prog-txt");
+        const progFill = document.getElementById("zx-tr-prog-fill");
+        if (progBar) { progBar.style.display = "flex"; progTxt.innerText = "Applying wallpaper..."; progFill.style.width = "45%"; }
+
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          let w = img.width, h = img.height;
+          if (w > 720) { h = Math.round((h * 720) / w); w = 720; }
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(tempUrl);
+
+          c.toBlob(async (blob) => {
+            if (!blob) return;
+            if (progFill) progFill.style.width = "80%";
+            const fName = `wp_tr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+            const { error } = await supabaseClient.storage.from("chat-images").upload(fName, blob, { contentType: "image/jpeg" });
+            if (progBar) { progFill.style.width = "100%"; setTimeout(() => { progBar.style.display = "none"; progFill.style.width = "0%"; }, 250); }
+            if (error) return alert("Wallpaper upload failed: " + error.message);
+
+            const publicUrl = supabaseClient.storage.from("chat-images").getPublicUrl(fName).data.publicUrl;
+            const bgCss = `linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.4)),url('${publicUrl}') center/cover`;
+            await applySquadWallpaperCss(bgCss);
+          }, "image/jpeg", 0.72);
+        };
+        img.src = tempUrl;
+      }
+
 
       // === WATCH TOGETHER (YOUTUBE + INSTAGRAM REEL EMBED & SYNC) ===
       window.parseUniversalSquadMedia = function(rawUrl) {
@@ -7747,6 +7833,203 @@
     if (typeof forceWakeUpAllChannels === "function") forceWakeUpAllChannels();
     setTimeout(() => netBanner.classList.remove("show"), 2400);
   });
+})();
+</script>
+<!-- === FIX: BROKEN-URL SAFE GIF LOADER + ZERO-HANG GALLERY PHOTO PREVIEW === -->
+<script>
+(function fixGifAndPhotoHang() {
+  if (window._zxGifPhotoFixed) return;
+  window._zxGifPhotoFixed = true;
+
+  const P = "https:";
+  const G_HOST = ["media", "giphy", "com"].join(".");
+  const gUrl = (id) => [P, "", G_HOST, "media", id, "giphy.gif"].join("/");
+
+  const FALLBACK_GIFS = {
+    trending: [
+      gUrl("l0MYt5jPR6QX5pnqM"),
+      gUrl("3o7abKhOpu0NwenH3O"),
+      gUrl("26u4cqiYI30juCOGY"),
+      gUrl("l4FGuhL4U2WyjdkaY"),
+      gUrl("xT9IgG50Fb7Mi0prBC"),
+      gUrl("3oz8xIsloV7zOmt81G")
+    ],
+    love: [
+      gUrl("26BRv0ThflsHCqDrG"),
+      gUrl("l4pTdcifPZLpDjL1e"),
+      gUrl("3o6gbbuLW76jkt8vIc")
+    ],
+    funny: [
+      gUrl("10JhviFuU2gWD6"),
+      gUrl("3oEjI6SIIHBdRxXI40"),
+      gUrl("26tPoyDhjiJ2g7rEs")
+    ]
+  };
+
+  window.fetchGifs = async function (query, target) {
+    const grid = document.getElementById(target + "-gif-grid");
+    if (!grid) return;
+
+    const q = (query || "trending").trim().toLowerCase();
+    if (gifMemoryCache[q]) {
+      grid.innerHTML = gifMemoryCache[q].replace(/data-target="[^"]*"/g, `data-target="${target}"`);
+      return;
+    }
+
+    grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:18px;">Loading GIFs...</div>';
+
+    const renderUrls = (urls) => {
+      const html = urls
+        .filter(Boolean)
+        .map((u) => `<img src="${u}" data-target="${target}" loading="lazy" decoding="async" onclick="sendGifMessage('${u}', this.dataset.target)" />`)
+        .join("");
+      gifMemoryCache[q] = html;
+      grid.innerHTML = html || '<div style="grid-column:span 3;text-align:center;font-size:12px;padding:15px;">No GIFs found</div>';
+    };
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const custId = encodeURIComponent((currentUser && currentUser.id) || "zx_user_01");
+      const base = [P, "", ["klipy", "com"].join("."), "api", "v1", KLIPY_API_KEY, "gifs"].join("/");
+      const endpoint = q === "trending"
+        ? `${base}/trending?page=1&per_page=18&customer_id=${custId}&locale=in_IN`
+        : `${base}/search?page=1&per_page=18&q=${encodeURIComponent(q)}&customer_id=${custId}&locale=in_IN`;
+
+      const res = await fetch(endpoint, { signal: controller.signal });
+      clearTimeout(timer);
+      const json = await res.json();
+
+      const rawList = json?.data?.data || (Array.isArray(json?.data) ? json.data : (json?.results || []));
+      const extracted = rawList.map((g) => {
+        const f = g.file || g.media_formats || {};
+        return f.xs?.gif?.url || f.sm?.gif?.url || f.xs?.webp?.url || f.tinygif?.url || g.url || "";
+      }).filter(Boolean);
+
+      if (extracted.length > 0) {
+        renderUrls(extracted);
+        return;
+      }
+    } catch (e) {}
+
+    const fbKey = q.includes("love") ? "love" : (q.includes("fun") ? "funny" : "trending");
+    renderUrls(FALLBACK_GIFS[fbKey]);
+  };
+
+  // Zero-Hang Gallery Photo Preview (0ms Instant ObjectURL)
+  window.showPhotoConfirmModal = function (fileOrBlob) {
+    if (!fileOrBlob) return;
+    pendingPhotoBlob = fileOrBlob;
+
+    if (currentThumbUrl) {
+      try { URL.revokeObjectURL(currentThumbUrl); } catch (e) {}
+      currentThumbUrl = "";
+    }
+
+    const sizeKB = Math.max(1, Math.round(fileOrBlob.size / 1024));
+    const badge = document.getElementById("photo-size-badge");
+    if (badge) badge.innerText = sizeKB > 1024 ? (sizeKB / 1024).toFixed(1) + " MB" : sizeKB + " KB";
+
+    const capEl = document.getElementById("confirm-photo-caption");
+    if (capEl) {
+      capEl.value = (document.getElementById("dm-message-input")?.value || document.getElementById("zx-tr-msg-input")?.value || "").trim();
+    }
+
+    const defPill = document.querySelector('.vl-pill[data-val="0"]');
+    if (defPill && typeof selectPhotoViewLimit === "function") selectPhotoViewLimit(defPill);
+
+    currentThumbUrl = URL.createObjectURL(fileOrBlob);
+    const imgEl = document.getElementById("confirm-preview-img");
+    if (imgEl) {
+      imgEl.decoding = "async";
+      imgEl.src = currentThumbUrl;
+    }
+
+    document.getElementById("photo-confirm-modal")?.classList.add("active");
+  };
+
+  window.prepareFastUploadBlob = function (rawBlob) {
+    return new Promise((resolve) => {
+      if (!rawBlob || rawBlob.size <= 1400 * 1024) return resolve(rawBlob);
+      const tempUrl = URL.createObjectURL(rawBlob);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        try {
+          const maxDim = 1440;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(tempUrl);
+          c.toBlob((b) => resolve(b || rawBlob), "image/jpeg", 0.85);
+        } catch (err) {
+          URL.revokeObjectURL(tempUrl);
+          resolve(rawBlob);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(tempUrl);
+        resolve(rawBlob);
+      };
+      img.src = tempUrl;
+    });
+  };
+})();
+</script>
+<!-- === SMART ONE-TAP '+' BUTTON TOGGLE (CLOSES ALL OPEN TRAYS & MENUS) === -->
+<script>
+(function initSmartPlusReset() {
+  if (window._zxSmartPlusDone) return;
+  window._zxSmartPlusDone = true;
+
+  function closeAllChatTrays() {
+    document.querySelectorAll(".quick-emoji-tray, .fun-tray, .gif-tray").forEach((el) => {
+      el.classList.remove("active");
+    });
+  }
+
+  // 1. '+' button dabane par agar koi tray ya menu khula hai to sab band karein
+  const _origTogglePlus = window.togglePlusMenu;
+  window.togglePlusMenu = function (e, type) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById(type + "-plus-menu");
+    const isMenuOpen = menu && menu.classList.contains("active");
+    const hasOpenTray = !!document.querySelector(".quick-emoji-tray.active, .fun-tray.active, .gif-tray.active");
+
+    if (isMenuOpen || hasOpenTray) {
+      closeAllChatTrays();
+      if (typeof closePlusMenus === "function") closePlusMenus();
+      return;
+    }
+    if (typeof _origTogglePlus === "function") _origTogglePlus(e, type);
+  };
+
+  // 2. Emoji, Fun ya GIF tray kholne par doosri khuli trays automatically band ho jayein
+  const _origEmojiTray = window.toggleQuickEmojiTray;
+  window.toggleQuickEmojiTray = function (trayId) {
+    const target = document.getElementById(trayId);
+    const wasActive = target && target.classList.contains("active");
+    closeAllChatTrays();
+    if (!wasActive && typeof _origEmojiTray === "function") _origEmojiTray(trayId);
+  };
+
+  const _origFunTray = window.toggleFunTray;
+  window.toggleFunTray = function () {
+    const target = document.getElementById("room-fun-tray");
+    const wasActive = target && target.classList.contains("active");
+    closeAllChatTrays();
+    if (!wasActive && typeof _origFunTray === "function") _origFunTray();
+  };
+
+  const _origGifTray = window.toggleGifTray;
+  window.toggleGifTray = function (targetType) {
+    const target = document.getElementById(targetType + "-gif-tray");
+    const wasActive = target && target.classList.contains("active");
+    closeAllChatTrays();
+    if (!wasActive && typeof _origGifTray === "function") _origGifTray(targetType);
+  };
 })();
 </script>
 
