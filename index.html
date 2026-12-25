@@ -7968,36 +7968,60 @@
   }, true);
 })();
 </script>
-<!-- === ROCKET SPEED + ZERO-DUPLICATE MESSAGE ENGINE === -->
+<!-- === ROCKET SPEED + ZERO-DUPLICATE + SQUAD HISTORY + DEEP SWIPE AUTO-KEYBOARD === -->
 <script>
-(function initRocketSpeedAndZeroDuplicate() {
-  if (window._zxRocketFixed) return;
-  window._zxRocketFixed = true;
+(function initRocketSpeedAndSmartSwipe() {
+  if (window._zxRocketFixedV2) return;
+  window._zxRocketFixedV2 = true;
 
   const cleanStr = (s) => String(s || "").trim();
   const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
 
-  // 1. GLOBAL FINGERPRINT DEDUPLICATOR (100% Stops Double Messages in Room, DM & Squad)
+  // 1. SMART FINGERPRINT DEDUPLICATOR (History Load ko block nahi karega)
   const seenFingerprints = new Map();
+  window.clearZonexFingerprints = function () {
+    seenFingerprints.clear();
+  };
+
   function isDuplicateFingerprint(scope, sender, content, explicitId) {
+    // Agar DB se history load ho rahi hai (jiske paas asli DB ID hai aur DOM mein row nahi hai)
     if (explicitId && !String(explicitId).startsWith("msg_") && !String(explicitId).startsWith("dm_") && !String(explicitId).startsWith("tr_opt_")) {
       if (seenFingerprints.has("id:" + explicitId)) return true;
       seenFingerprints.set("id:" + explicitId, Date.now());
+      return false;
     }
     const fp = `${scope}|${cleanNick(sender)}|${cleanStr(content)}`;
     const now = Date.now();
     const prev = seenFingerprints.get(fp);
-    if (prev && (now - prev) < 12000) return true;
+    if (prev && (now - prev) < 10000) return true;
     seenFingerprints.set(fp, now);
 
-    // Purane fingerprints clean rakhein taaki RAM fast rahe
-    if (seenFingerprints.size > 200) {
+    if (seenFingerprints.size > 250) {
       for (const [k, t] of seenFingerprints.entries()) {
         if (now - t > 15000) seenFingerprints.delete(k);
       }
     }
     return false;
   }
+
+  // Room, DM, ya Squad open karte hi cache clear karein taaki purani chat 100% dikhe
+  const _origOpenRoom = window.openRoom;
+  window.openRoom = async function (room) {
+    window.clearZonexFingerprints();
+    if (typeof _origOpenRoom === "function") return await _origOpenRoom(room);
+  };
+
+  const _origStartDm = window.startPrivateChat;
+  window.startPrivateChat = function (id, name, av) {
+    window.clearZonexFingerprints();
+    if (typeof _origStartDm === "function") return _origStartDm(id, name, av);
+  };
+
+  const _origOpenSquad = window.openTempRoomChat;
+  window.openTempRoomChat = async function (roomId) {
+    window.clearZonexFingerprints();
+    if (typeof _origOpenSquad === "function") return await _origOpenSquad(roomId);
+  };
 
   // 2. PUBLIC ROOM: 0ms INSTANT SEND + ZERO DUPLICATE
   const _origRenderRoom = window.renderOrUpdateRoomMessage;
@@ -8046,7 +8070,6 @@
     roomMessagesMap[msgId] = optimisticMsg;
     window.renderOrUpdateRoomMessage(optimisticMsg);
 
-    // Parallel Broadcast + Async DB Save (No UI Blocking)
     if (presenceChannel && presenceChannel.state === "joined") {
       presenceChannel.send({
         type: "broadcast",
@@ -8154,7 +8177,7 @@
     });
   };
 
-  // 4. SQUAD ROOM: ZERO DUPLICATE
+  // 4. SQUAD ROOM: HISTORY + ZERO DUPLICATE
   const _origRenderSquad = window.renderTempRoomBubble;
   window.renderTempRoomBubble = function (msg) {
     if (!msg) return;
@@ -8164,7 +8187,93 @@
     if (typeof _origRenderSquad === "function") _origRenderSquad(msg);
   };
 
-  // 5. ROCKET SPEED DOM & SCROLL OPTIMIZATION
+  // 5. DEEP SWIPE-TO-REPLY (95px) + AUTOMATIC KEYBOARD OPEN
+  function forceOpenChatKeyboard(contextArea) {
+    let targetInp = null;
+    if (contextArea && contextArea.id === "dm-messages-area") {
+      targetInp = document.getElementById("dm-message-input");
+    } else if (contextArea && contextArea.id === "zx-tr-messages-area") {
+      targetInp = document.getElementById("zx-tr-msg-input");
+    } else {
+      targetInp = document.getElementById("message-input");
+    }
+    if (targetInp && !targetInp.disabled) {
+      targetInp.focus();
+      targetInp.click();
+      setTimeout(() => targetInp.focus(), 50);
+    }
+  }
+
+  // Reply functions ko bhi auto-keyboard se jodein (chahe button dabaye ya swipe kare)
+  const _origRoomRep = window.setRoomReply;
+  window.setRoomReply = function (s, t) {
+    if (typeof _origRoomRep === "function") _origRoomRep(s, t);
+    forceOpenChatKeyboard(document.getElementById("messages-area"));
+  };
+
+  const _origDmRep = window.setDmReply;
+  window.setDmReply = function (s, t) {
+    if (typeof _origDmRep === "function") _origDmRep(s, t);
+    forceOpenChatKeyboard(document.getElementById("dm-messages-area"));
+  };
+
+  const _origTempRep = window.setTempReply;
+  window.setTempReply = function (s, t) {
+    if (typeof _origTempRep === "function") _origTempRep(s, t);
+    forceOpenChatKeyboard(document.getElementById("zx-tr-messages-area"));
+  };
+
+  // Purane halka swipe listener ko override karke 95px deep swipe lagayein
+  let swStartX = 0, swStartY = 0, swRow = null, swIsHorizontal = null;
+
+  document.addEventListener("touchstart", (e) => {
+    const row = e.target.closest(".msg-row");
+    if (row && e.touches.length === 1) {
+      swStartX = e.touches[0].clientX;
+      swStartY = e.touches[0].clientY;
+      swRow = row;
+      swIsHorizontal = null;
+      swRow.style.transition = "none";
+    }
+  }, { capture: true, passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!swRow || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - swStartX;
+    const dy = e.touches[0].clientY - swStartY;
+
+    if (swIsHorizontal === null) {
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+        swIsHorizontal = Math.abs(dx) > Math.abs(dy) * 1.4 && dx > 0;
+      }
+    }
+
+    if (swIsHorizontal && dx > 0) {
+      const moveX = Math.min(dx * 0.85, 110);
+      swRow.style.transform = `translateX(${moveX}px)`;
+    }
+  }, { capture: true, passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    if (!swRow) return;
+    const dx = e.changedTouches[0].clientX - swStartX;
+    const area = swRow.closest(".messages-area");
+    const repBtn = swRow.querySelector(".mini-reply-btn");
+
+    swRow.style.transition = "transform 0.18s ease-out";
+    swRow.style.transform = "translateX(0px)";
+
+    // Kam se kam 95px horizontal swipe hone par hi reply select hoga
+    if (swIsHorizontal && dx >= 95 && repBtn) {
+      repBtn.click();
+      forceOpenChatKeyboard(area);
+    }
+
+    swRow = null;
+    swIsHorizontal = null;
+  }, { capture: true });
+
+  // 6. ROCKET SPEED CSS
   const fastStyle = document.createElement("style");
   fastStyle.textContent = `
     .messages-area { scroll-behavior: auto !important; contain: content; }
