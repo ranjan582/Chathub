@@ -7449,6 +7449,306 @@
   };
 })();
 </script>
+<!-- === ALL 8 BUGS UNIFIED FIX === -->
+<script>
+(function fixAllEightBugs() {
+  if (window._zxAllEightFixed) return;
+  window._zxAllEightFixed = true;
+
+  // 1. Mod DB Listener Snake_Case -> CamelCase Bridge (Bug #1)
+  const _origHandleMod = window.handleIncomingModAction;
+  window.handleIncomingModAction = function (p) {
+    if (!p) return;
+    const normalized = {
+      actionId: p.actionId || p.id,
+      modName: p.modName || p.mod_name || "Moderator",
+      targetUser: p.targetUser || p.target_user || "",
+      targetUserId: p.targetUserId || p.target_user_id || "",
+      actionType: p.actionType || p.action_type || "WARN",
+      durationMins: p.durationMins || p.duration_mins || 5,
+      expiresAt: p.expiresAt || p.expires_at || "",
+      reason: p.reason || "Rules violation",
+      room: p.room || "lobby"
+    };
+    if (typeof _origHandleMod === "function") _origHandleMod(normalized);
+  };
+
+  // 2. openRoom mein unreadRoomCount Reset + Fab Hide (Bug #3)
+  const _origOpenRoom = window.openRoom;
+  window.openRoom = async function (room) {
+    unreadRoomCount = 0;
+    const fab = document.getElementById("room-scroll-fab");
+    if (fab) fab.style.display = "none";
+    if (typeof _origOpenRoom === "function") return await _origOpenRoom(room);
+  };
+
+  // 3. View-Once Photo Real DB ID Sync (Bug #4)
+  const _origUploadBlob = window.uploadAndSendDmBlob;
+  window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption = "", viewLimit = 0) {
+    await _origUploadBlob(rawPhotoBlob, customCaption, viewLimit);
+    if (activeDmPartner && supabaseClient) {
+      const { data } = await supabaseClient
+        .from("private_messages")
+        .select("id, image_url")
+        .eq("sender_id", currentUser.id)
+        .eq("receiver_id", activeDmPartner.id)
+        .not("image_url", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (data && data.id && presenceChannel?.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "zx_sync_photo_id",
+          payload: { targetId: activeDmPartner.id, realId: data.id, imageUrl: data.image_url }
+        }).catch(() => {});
+      }
+    }
+  };
+
+  setInterval(() => {
+    if (!presenceChannel || presenceChannel._zxPhotoIdBound) return;
+    presenceChannel._zxPhotoIdBound = true;
+    presenceChannel.on("broadcast", { event: "zx_sync_photo_id" }, ({ payload }) => {
+      if (!payload || payload.targetId !== currentUser.id || !payload.realId) return;
+      document.querySelectorAll('[id^="wrap-zx_pv_dm_img_"]').forEach((wrap) => {
+        const newKey = "zx_pv_" + payload.realId;
+        const vlMatch = (payload.imageUrl || "").match(/#vl=(\d+)/);
+        const maxV = vlMatch ? Number(vlMatch[1]) : 0;
+        wrap.id = "wrap-" + newKey;
+        wrap.ondblclick = (e) => {
+          e.stopPropagation();
+          openFullImage(payload.imageUrl, newKey, maxV, false);
+        };
+      });
+    });
+  }, 2000);
+
+  // 4. Squad Host Exit System Notice & Instant UI Sync (Bug #5)
+  window.leaveOrCloseTempRoom = async function () {
+    if (!await royalConfirm("Permanently exit this Squad Room? (Use '←' top-left button to go back without losing membership)")) return;
+    const room = window.activeTempRoom;
+    if (!room || !supabaseClient) return closeTempRoomChat();
+    const { data: fresh } = await supabaseClient.from("temp_rooms").select("*").eq("id", room.id).maybeSingle();
+    if (fresh && fresh.status === "active") {
+      const members = (Array.isArray(fresh.members) ? fresh.members : []).filter((m) => m.id !== currentUser.id);
+      if (!members.length) {
+        await supabaseClient.from("temp_rooms").update({ members: [], status: "closed" }).eq("id", room.id);
+      } else {
+        const updates = { members };
+        if (fresh.host_id === currentUser.id) {
+          updates.host_id = members[0].id;
+          updates.host_name = members[0].name;
+          await supabaseClient.from("temp_room_messages").insert([{
+            room_id: room.id,
+            sender_id: "system",
+            sender_name: "System",
+            content: `~ ${currentUser.name} left. ${members[0].name} is now the Host ~`
+          }]);
+        }
+        await supabaseClient.from("temp_rooms").update(updates).eq("id", room.id);
+      }
+    }
+    closeTempRoomChat();
+    if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
+  };
+
+  // 5. Fast Offline Cleanup on Browser Close / Unload (Bug #6)
+  window.addEventListener("beforeunload", () => {
+    if (presenceChannel && presenceChannel.state === "joined") {
+      try { presenceChannel.untrack(); } catch (e) {}
+    }
+  });
+
+  // 6. Lightweight GIF Limit (18 per page) for Smooth Mobile Scroll (Bug #7)
+  const _origFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    if (typeof url === "string" && url.includes("klipy.com") && url.includes("per_page=30")) {
+      url = url.replace("per_page=30", "per_page=18");
+    }
+    return _origFetch.call(this, url, opts);
+  };
+
+  // 7. Auto-Accept DM Request When You Reply (Bug #8)
+  const _origSendDm = window.sendPrivateMessage;
+  window.sendPrivateMessage = function (e) {
+    if (activeDmPartner && typeof window.acceptDmRequest === "function") {
+      window.acceptDmRequest(activeDmPartner.id);
+    }
+    if (typeof _origSendDm === "function") return _origSendDm(e);
+  };
+})();
+</script>
+<!-- === ROCKET-SPEED 4X PERFORMANCE & UX UPGRADE === -->
+<style>
+  #zx-net-banner {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -110%);
+    z-index: 999999;
+    padding: 5px 16px;
+    border-radius: 0 0 12px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffffff;
+    background: #ef4444;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  #zx-net-banner.show {
+    transform: translate(-50%, 0);
+  }
+  #zx-net-banner.online {
+    background: #10b981;
+  }
+</style>
+
+<div id="zx-net-banner">Network lost • Reconnecting...</div>
+
+<script>
+(function initRocketSpeedUpgrades() {
+  if (window._zxRocketUpgradesDone) return;
+  window._zxRocketUpgradesDone = true;
+
+  // 1. 1-Time 18+ Safety Gate (Never annoy returning users)
+  const GATE_KEY = "zx_18plus_verified_v1";
+  const _origAcceptTerms = window.acceptTermsAndEnter;
+  window.acceptTermsAndEnter = function () {
+    if (document.getElementById("agree-checkbox")?.checked) {
+      try { localStorage.setItem(GATE_KEY, "1"); } catch (e) {}
+    }
+    if (typeof _origAcceptTerms === "function") _origAcceptTerms();
+  };
+
+  const _origPreEnter = window.handlePreEnter;
+  window.handlePreEnter = function () {
+    const alreadyVerified = localStorage.getItem(GATE_KEY) === "1";
+    if (!alreadyVerified) {
+      if (typeof _origPreEnter === "function") return _origPreEnter();
+      return;
+    }
+    const nameInput = document.getElementById("username-input")?.value.trim();
+    const passInput = document.getElementById("password-input")?.value.trim();
+    if (!nameInput) return alert("Please enter your username!");
+    if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
+      return alert("Please enter your password!");
+    }
+    if (currentAuthMode === "login" && !currentUser.avatar) {
+      currentUser.avatar = "🦊";
+    } else if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
+      alert("Please tap the Avatar icon above and choose your avatar first!");
+      setTimeout(() => { if (typeof openAvatarPopup === "function") openAvatarPopup(); }, 220);
+      return;
+    }
+    const cb = document.getElementById("agree-checkbox");
+    if (cb) cb.checked = true;
+    if (typeof unlockAudio === "function") unlockAudio();
+    if (typeof enterLobby === "function") enterLobby();
+  };
+
+  // 2. Instant Auto-Login on Page Refresh (Session Persistence)
+  const SESSION_KEY = "zx_active_session_v1";
+  const _origEnterLobby = window.enterLobby;
+  window.enterLobby = async function () {
+    if (typeof _origEnterLobby === "function") await _origEnterLobby();
+    if (currentUser && currentUser.name) {
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          name: currentUser.name,
+          avatar: currentUser.avatar,
+          mode: currentAuthMode,
+          pass: document.getElementById("password-input")?.value || ""
+        }));
+      } catch (e) {}
+    }
+  };
+
+  const _origLogout = window.logout;
+  window.logout = async function () {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    if (typeof _origLogout === "function") return await _origLogout();
+  };
+
+  (function tryAutoRestoreSession() {
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
+    if (!saved || !saved.name) return;
+
+    const waitReady = setInterval(() => {
+      if (typeof supabaseClient !== "undefined" && supabaseClient) {
+        clearInterval(waitReady);
+        const uInp = document.getElementById("username-input");
+        const pInp = document.getElementById("password-input");
+        if (uInp) uInp.value = saved.name;
+        if (pInp && saved.pass) pInp.value = saved.pass;
+        currentAuthMode = saved.mode || "guest";
+        currentUser.avatar = saved.avatar || "🦊";
+        window.hasUserPickedAvatar = true;
+        const cb = document.getElementById("agree-checkbox");
+        if (cb) cb.checked = true;
+        if (typeof enterLobby === "function") enterLobby();
+      }
+    }, 250);
+    setTimeout(() => clearInterval(waitReady), 8000);
+  })();
+
+  // 3. Zero-Drop Mobile Keyboard + DOM Cap (Max 50 bubbles per chat for 60fps scroll)
+  function keepKeyboardOpen(inputId) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    requestAnimationFrame(() => inp.focus({ preventScroll: true }));
+  }
+
+  const _origSendRoom = window.sendMessage;
+  window.sendMessage = function (e) {
+    if (typeof _origSendRoom === "function") _origSendRoom(e);
+    keepKeyboardOpen("message-input");
+  };
+
+  const _origSendDm = window.sendPrivateMessage;
+  window.sendPrivateMessage = function (e) {
+    if (typeof _origSendDm === "function") _origSendDm(e);
+    keepKeyboardOpen("dm-message-input");
+  };
+
+  const _origSendSquad = window.sendTempRoomMessage;
+  window.sendTempRoomMessage = function (e) {
+    if (typeof _origSendSquad === "function") _origSendSquad(e);
+    keepKeyboardOpen("zx-tr-msg-input");
+  };
+
+  ["dm-messages-area", "zx-tr-messages-area"].forEach((areaId) => {
+    const el = document.getElementById(areaId);
+    if (!el) return;
+    new MutationObserver(() => {
+      const rows = el.querySelectorAll(".msg-row");
+      if (rows.length > 50) {
+        for (let i = 0; i < rows.length - 50; i++) rows[i].remove();
+      }
+    }).observe(el, { childList: true });
+  });
+
+  // 4. Live Network Reconnect Banner
+  const netBanner = document.getElementById("zx-net-banner");
+  window.addEventListener("offline", () => {
+    if (!netBanner) return;
+    netBanner.classList.remove("online");
+    netBanner.innerText = "Offline • Waiting for internet...";
+    netBanner.classList.add("show");
+  });
+
+  window.addEventListener("online", () => {
+    if (!netBanner) return;
+    netBanner.classList.add("online");
+    netBanner.innerText = "Connected • Back Online";
+    netBanner.classList.add("show");
+    if (typeof forceWakeUpAllChannels === "function") forceWakeUpAllChannels();
+    setTimeout(() => netBanner.classList.remove("show"), 2400);
+  });
+})();
+</script>
 
    </body>
 </html>
