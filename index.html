@@ -7057,30 +7057,33 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   // =========================================================================
   // 4. PUBLIC ROOM & DM ZERO-DUPLICATE + RE-LOGIN OWNERSHIP FIX
   // =========================================================================
-  const seenDbIds = new Set();
-  const _origRenderRoom = window.renderOrUpdateRoomMessage;
-  window.renderOrUpdateRoomMessage = function (msg) {
-    if (!msg) return;
-    const isExisting = msg.id && document.getElementById("msg-row-" + msg.id);
-    if (!isExisting && msg.id && !String(msg.id).startsWith("msg_")) {
-      if (seenDbIds.has("r_" + msg.id)) return;
-      seenDbIds.add("r_" + msg.id);
-    }
+  window.seenDbIds = new Set();
+const _origRenderRoom = window.renderOrUpdateRoomMessage;
+window.renderOrUpdateRoomMessage = function (msg) {
+  if (!msg) return;
+  const isExisting = msg.id && document.getElementById("msg-row-" + msg.id);
+  if (isExisting) return;
+  if (msg.id && !String(msg.id).startsWith("msg_")) {
+    window.seenDbIds.add("r_" + msg.id);
+  }
+
     if (typeof _origRenderRoom === "function") _origRenderRoom(msg);
     if (msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
       document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
     }
   };
 
-  const _origAppendDm = window.appendDmBubble;
+    const _origAppendDm = window.appendDmBubble;
   window.appendDmBubble = function (msg) {
     if (!msg) return;
     if (msg.id && !String(msg.id).startsWith("dm_") && !String(msg.id).startsWith("temp_")) {
-      if (seenDbIds.has("d_" + msg.id)) return;
-      seenDbIds.add("d_" + msg.id);
+      const dmExisting = document.getElementById("dm-row-" + msg.id);
+      if (dmExisting && window.seenDbIds.has("d_" + msg.id)) return;
+      window.seenDbIds.add("d_" + msg.id);
     }
     if (typeof _origAppendDm === "function") _origAppendDm(msg);
   };
+
 
   // =========================================================================
   // 5. 95px DEEP SWIPE-TO-REPLY + AUTOMATIC KEYBOARD OPEN
@@ -8876,6 +8879,20 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     if (typeof _origConfirmPhoto === "function") await _origConfirmPhoto();
     const dmInp = document.getElementById("dm-message-input");
     if (dmInp && activeDmPartner) setTimeout(() => dmInp.focus({ preventScroll: true }), 120);
+  };
+  // =========================================================================
+  // 8. FIX RE-ENTER EMPTY ROOM BUG (RESET DUPLICATE CACHE ON EVERY ROOM ENTRY)
+  // =========================================================================
+  const _origRenderSafeV8 = window.renderOrUpdateRoomMessage;
+  window.renderOrUpdateRoomMessage = function (msg) {
+    if (!msg) return;
+    // Agar DOM mein row maujood nahi hai to stale seenDbIds ki wajah se block na hone dein
+    if (msg.id && !document.getElementById("msg-row-" + msg.id)) {
+      if (typeof seenDbIds !== "undefined" && seenDbIds.clear) {
+        seenDbIds.delete("r_" + msg.id);
+      }
+    }
+    if (typeof _origRenderSafeV8 === "function") return _origRenderSafeV8(msg);
   };
 
 })();
