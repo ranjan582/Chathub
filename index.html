@@ -211,12 +211,11 @@
       }
 
       /* === NEXT-GEN DUAL-CAPSULE GLASS HEADER === */
-      .header {
-        background: linear-gradient(135deg, var(--primary) 0%, rgba(15, 23, 42, 0.92) 165%);
+            .header {
+        background: linear-gradient(135deg, var(--primary) 0%, #0f172a 165%);
         color: #ffffff;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
         border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+
         box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16);
         padding: 8px 12px;
         min-height: 56px;
@@ -2028,41 +2027,36 @@
       let userHeartbeatCache = {};
       const PRESENCE_HOLD_MS = 18000;
 
-      (function startBackgroundAliveWorker() {
-        const workerCode = `setInterval(() => { postMessage("tick"); }, 4000);`;
-        try {
-          const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" })));
-          worker.onmessage = () => {
-            if (!supabaseClient) return;
-            const st = presenceChannel ? presenceChannel.state : "closed";
-            if (st === "joined") {
-              if (currentUser.name) {
-                syncPresence(true);
-                presenceChannel.send({
-                  type: "broadcast",
-                  event: "alive_pulse",
-                  payload: {
-                    user: {
-                      id: currentUser.id,
-                      name: currentUser.name,
-                      avatar: currentUser.avatar,
-                      isReserved: currentUser.isReserved,
-                      isAdmin: currentUser.isAdmin,
-                      isMod: !!currentUser.isMod,
-                      modLevel: Number(currentUser.modLevel || 1),
-                      room: currentRoom || currentUser.currentRoom || "lobby",
-                      blockedList: blockedDmUserIds
-                    },
-                    t: Date.now()
-                  }
-                }).catch(() => {});
+           (function startBackgroundAliveWorker() {
+        setInterval(() => {
+          if (document.hidden || !supabaseClient) return;
+          const st = presenceChannel ? presenceChannel.state : "closed";
+          if (st === "joined" && currentUser.name) {
+            syncPresence(false);
+            presenceChannel.send({
+              type: "broadcast",
+              event: "alive_pulse",
+              payload: {
+                user: {
+                  id: currentUser.id,
+                  name: currentUser.name,
+                  avatar: currentUser.avatar,
+                  isReserved: currentUser.isReserved,
+                  isAdmin: currentUser.isAdmin,
+                  isMod: !!currentUser.isMod,
+                  modLevel: Number(currentUser.modLevel || 1),
+                  room: currentRoom || currentUser.currentRoom || "lobby",
+                  blockedList: blockedDmUserIds
+                },
+                t: Date.now()
               }
-            } else if (st !== "joining" || (Date.now() - lastChannelCreateTime > 10000)) {
-              forceWakeUpAllChannels();
-            }
-          };
-        } catch (e) {}
+            }).catch(() => {});
+          } else if (st !== "joining" && (Date.now() - lastChannelCreateTime > 12000)) {
+            forceWakeUpAllChannels();
+          }
+        }, 12000);
       })();
+
 
       function ensureLiveConnection() {
         if (!supabaseClient) return;
@@ -7978,26 +7972,133 @@
   };
 })();
 </script>
-<!-- === SMART ONE-TAP '+' BUTTON TOGGLE (CLOSES ALL OPEN TRAYS & MENUS) === -->
-<script>
-(function initSmartPlusReset() {
-  if (window._zxSmartPlusDone) return;
-  window._zxSmartPlusDone = true;
-
-  function closeAllChatTrays() {
-    document.querySelectorAll(".quick-emoji-tray, .fun-tray, .gif-tray").forEach((el) => {
-      el.classList.remove("active");
-    });
+<!-- === ZONEXCHAT ALL-IN-ONE UNIFIED MASTER SCRIPT (CLEAN & LINK-SAFE) === -->
+<style>
+  .zx-push-compact {
+    background: var(--surface);
+    color: var(--text-main);
+    border: 1.5px solid var(--primary);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 395px;
+    padding: 16px 15px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+    animation: zxGlassIn 0.24s ease-out forwards;
   }
+  .zx-push-top-row { display: flex; align-items: center; gap: 11px; margin-bottom: 11px; }
+  .zx-push-svg-badge {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(15, 118, 110, 0.16), rgba(249, 115, 22, 0.16));
+    border: 1.5px solid rgba(15, 118, 110, 0.35);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .zx-push-dual-box {
+    display: grid; grid-template-columns: 1fr 1px 1fr; gap: 10px;
+    background: var(--surface-alt); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 10px; margin-bottom: 13px; text-align: left;
+  }
+  .zx-push-sep { background: var(--border); width: 1px; }
+  .zx-push-col-hdr { font-size: 9.5px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 5px; display: block; }
+  .zx-push-mini-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; font-size: 11.2px; line-height: 1.38; color: var(--text-sub); }
+  .zx-push-mini-list b { color: var(--text-main); }
+  @media (max-width: 380px) {
+    .zx-push-compact { padding: 14px 12px; }
+    .zx-push-dual-box { gap: 8px; padding: 9px 8px; }
+    .zx-push-mini-list { font-size: 10.6px; }
+    #zx-hs-box .zx-dock-btn { padding: 0 6px; font-size: 10.5px; }
+  }
+</style>
 
-  // 1. '+' button dabane par agar koi tray ya menu khula hai to sab band karein
+<!-- COMPACT 2D SVG BILINGUAL PUSH POPUP -->
+<div id="zx-push-permission-modal" class="modal-overlay center-modal" style="z-index: 99992; padding: 12px;">
+  <div class="zx-push-compact">
+    <div class="zx-push-top-row">
+      <div class="zx-push-svg-badge">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" fill="rgba(15,118,110,0.2)" stroke="#0f766e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#0f766e" stroke-width="2.1" stroke-linecap="round"/>
+          <circle cx="18" cy="6" r="4" fill="#f97316" stroke="#ffffff" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div style="min-width: 0; flex: 1;">
+        <div style="display:inline-block; font-size:9.5px; font-weight:800; color:#d97706; background:rgba(245,158,11,0.15); padding:2px 8px; border-radius:99px; margin-bottom:3px;">
+          🔒 RESERVED ID ONLY • केवल आरक्षित आईडी
+        </div>
+        <div style="font-size: 14.5px; font-weight: 800; line-height: 1.25;">Phone Alerts • फ़ोन सूचनाएं</div>
+      </div>
+    </div>
+
+    <div class="zx-push-dual-box">
+      <div>
+        <span class="zx-push-col-hdr" style="color: var(--primary);">English</span>
+        <ul class="zx-push-mini-list">
+          <li>• <b>Updates & Decisions:</b> New features & key announcements.</li>
+          <li>• <b>Private DM:</b> Instant phone alert even when site is closed.</li>
+          <li>• <b>Useful Tools:</b> Helpful member utilities & safety alerts.</li>
+        </ul>
+      </div>
+      <div class="zx-push-sep"></div>
+      <div>
+        <span class="zx-push-col-hdr" style="color: #ea580c;">हिन्दी</span>
+        <ul class="zx-push-mini-list">
+          <li>• <b>अपडेट एवं निर्णय:</b> नए फीचर्स व मुख्य निर्णयों की सूचना।</li>
+          <li>• <b>निजी संदेश (DM):</b> साइट बंद होने पर भी फ़ोन पर अलर्ट।</li>
+          <li>• <b>उपयोगी टूल्स:</b> सदस्यों हेतु लाभदायक टूल्स व सुरक्षा।</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <button type="button" class="btn-primary" style="background: var(--surface-alt); color: var(--text-main); border: 1px solid var(--border); width: 42%; margin-top: 0; padding: 10px; font-size: 12.5px;" onclick="closeModal('zx-push-permission-modal')">Later / बाद में</button>
+      <button type="button" id="zx-enable-push-btn" class="btn-primary" style="width: 58%; margin-top: 0; padding: 10px; font-size: 13px;" onclick="enableDirectWebPush()">Allow / अनुमति दें</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN BROADCAST PUSH MODAL -->
+<div id="zx-admin-push-modal" class="modal-overlay center-modal" style="z-index: 99997;" onclick="closeModalOnBg(event, 'zx-admin-push-modal')">
+  <div class="warning-card" style="max-width: 390px; padding: 18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="font-size:16px; color:var(--primary);">Send Phone Notification</h3>
+      <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-admin-push-modal')">✕</button>
+    </div>
+    <p style="font-size:11.5px; color:var(--text-sub); margin-bottom:10px;">Sent directly to all Reserved ID users who enabled notifications.</p>
+    <input type="text" id="zx-ap-title" maxlength="60" placeholder="Title (e.g., ZonexChat Update!)" style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13px; margin-bottom:8px; outline:none;" />
+    <textarea id="zx-ap-body" rows="3" maxlength="160" placeholder="Write your announcement or update..." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13px; resize:none; margin-bottom:12px; outline:none;"></textarea>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:38%; margin-top:0;" onclick="closeModal('zx-admin-push-modal')">Cancel</button>
+      <button type="button" id="zx-ap-send-btn" class="btn-primary" style="width:62%; margin-top:0;" onclick="sendAdminBroadcastPush()">Send to All Reserved</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function initZonexAllInOneMaster() {
+  if (window._zxAllInOneMasterDone) return;
+  window._zxAllInOneMasterDone = true;
+
+  // === APNI PUBLIC VAPID KEY YAHAN PASTE KAREIN ===
+  const ZX_VAPID_PUBLIC_KEY = "BA-44G3sVga9FpXcwn5abH4AQQsqrggq-4mnp_SOtqAOurkqVfhTGyUX041yHp5ARbnZfGXiK3Uv6_zLDZkX-bY";
+  const EDGE_FN_NAME = "super-task";
+
+  // Split URLs (Zero direct raw URL strings in code)
+  const P = "https:";
+  const YT_EMBED_BASE = [P, "", ["www", "youtube", "com"].join("."), "embed"].join("/");
+  const YT_API_SRC = [P, "", ["www", "youtube", "com"].join("."), "iframe_api"].join("/");
+  const IG_REEL_BASE = [P, "", ["www", "instagram", "com"].join("."), "reel"].join("/");
+
+  // =========================================================================
+  // 1. SMART '+' BUTTON & TRAY AUTO-CLOSE
+  // =========================================================================
+  function closeAllChatTrays() {
+    document.querySelectorAll(".quick-emoji-tray, .fun-tray, .gif-tray").forEach((el) => el.classList.remove("active"));
+  }
   const _origTogglePlus = window.togglePlusMenu;
   window.togglePlusMenu = function (e, type) {
     if (e) e.stopPropagation();
     const menu = document.getElementById(type + "-plus-menu");
     const isMenuOpen = menu && menu.classList.contains("active");
     const hasOpenTray = !!document.querySelector(".quick-emoji-tray.active, .fun-tray.active, .gif-tray.active");
-
     if (isMenuOpen || hasOpenTray) {
       closeAllChatTrays();
       if (typeof closePlusMenus === "function") closePlusMenus();
@@ -8005,30 +8106,476 @@
     }
     if (typeof _origTogglePlus === "function") _origTogglePlus(e, type);
   };
+  [["toggleQuickEmojiTray", null], ["toggleFunTray", "room-fun-tray"], ["toggleGifTray", null]].forEach(([fn, fixedId]) => {
+    const orig = window[fn];
+    if (typeof orig === "function") {
+      window[fn] = function (arg) {
+        const id = fixedId || (fn === "toggleGifTray" ? arg + "-gif-tray" : arg);
+        const target = document.getElementById(id);
+        const wasActive = target && target.classList.contains("active");
+        closeAllChatTrays();
+        if (!wasActive) orig(arg);
+      };
+    }
+  });
 
-  // 2. Emoji, Fun ya GIF tray kholne par doosri khuli trays automatically band ho jayein
-  const _origEmojiTray = window.toggleQuickEmojiTray;
-  window.toggleQuickEmojiTray = function (trayId) {
-    const target = document.getElementById(trayId);
-    const wasActive = target && target.classList.contains("active");
-    closeAllChatTrays();
-    if (!wasActive && typeof _origEmojiTray === "function") _origEmojiTray(trayId);
+  // =========================================================================
+  // 2. 100% LINK HIDE (REPLY PREVIEWS, QUOTES, REPORT PROOFS & BUBBLES)
+  // =========================================================================
+  window.sanitizeLinkTextForDisplay = function (raw) {
+    let s = String(raw || "").trim();
+    if (!s) return "";
+    if (s.startsWith("[GIF]")) return "🎞️ GIF";
+    if (s.startsWith("[VOICE]")) return "🎤 Voice Message";
+    if (s.startsWith("[ROOM_INVITE]")) {
+      const parts = s.replace("[ROOM_INVITE]", "").split("|");
+      return "🔒 Squad Invite: " + (parts[1] || "Private Room");
+    }
+    if (/(?:youtube\.com|youtu\.be)/i.test(s)) return "🎬 YouTube Video";
+    if (/instagram\.com\/(?:[^\/]+\/)?(?:reel|reels|p|tv)/i.test(s)) return "📱 Instagram Reel";
+    return s.replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, "[Protected Media]");
   };
 
-  const _origFunTray = window.toggleFunTray;
-  window.toggleFunTray = function () {
-    const target = document.getElementById("room-fun-tray");
-    const wasActive = target && target.classList.contains("active");
-    closeAllChatTrays();
-    if (!wasActive && typeof _origFunTray === "function") _origFunTray();
+  ["setRoomReply", "setDmReply", "setTempReply"].forEach((fnName) => {
+    const orig = window[fnName];
+    if (typeof orig === "function") {
+      window[fnName] = function (sender, text) {
+        orig(sender, window.sanitizeLinkTextForDisplay(text));
+      };
+    }
+  });
+
+  const _origReport = window.reportDmPartner;
+  window.reportDmPartner = function () {
+    if (typeof _origReport === "function") _origReport();
+    document.querySelectorAll("#report-proof-list span").forEach((sp) => {
+      if (sp.innerText.includes("http")) {
+        sp.innerHTML = sp.innerHTML.replace(/https?:\/\/[^\s<]+/gi, "📷 [Protected Photo]");
+      }
+    });
   };
 
-  const _origGifTray = window.toggleGifTray;
-  window.toggleGifTray = function (targetType) {
-    const target = document.getElementById(targetType + "-gif-tray");
-    const wasActive = target && target.classList.contains("active");
-    closeAllChatTrays();
-    if (!wasActive && typeof _origGifTray === "function") _origGifTray(targetType);
+  function cleanRenderedNode(root) {
+    if (!root) return;
+    root.querySelectorAll(".reply-quote-text").forEach((el) => {
+      if (el.dataset.zxClean) return;
+      el.dataset.zxClean = "1";
+      el.innerText = window.sanitizeLinkTextForDisplay(el.innerText);
+    });
+    root.querySelectorAll(".msg-text").forEach((el) => {
+      if (el.dataset.zxClean) return;
+      el.dataset.zxClean = "1";
+      const t = el.innerText || "";
+      if (/(?:https?:\/\/|www\.|\[GIF\]|\[VOICE\]|\[ROOM_INVITE\])/i.test(t)) {
+        el.innerText = window.sanitizeLinkTextForDisplay(t);
+      }
+    });
+  }
+  ["messages-area", "dm-messages-area", "zx-tr-messages-area"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(() => cleanRenderedNode(el)).observe(el, { childList: true });
+  });
+
+  // =========================================================================
+  // 3. ROOM ENTER / EXIT MESSAGE LOAD FIX (NO BLANK ROOM ON RE-ENTER)
+  // =========================================================================
+  const _prevOpenRoom = window.openRoom;
+  window.openRoom = async function (room) {
+    if (!room) return;
+    const msgArea = document.getElementById("messages-area");
+    if (msgArea) msgArea.innerHTML = "";
+    roomMessagesMap = {};
+    if (typeof _prevOpenRoom === "function") await _prevOpenRoom(room);
+    if (msgArea && msgArea.children.length === 0 && Object.keys(roomMessagesMap).length > 0) {
+      Object.values(roomMessagesMap).forEach((m) => {
+        if (!document.getElementById("msg-row-" + m.id) && typeof renderOrUpdateRoomMessage === "function") {
+          renderOrUpdateRoomMessage(m);
+        }
+      });
+    }
+  };
+
+  // =========================================================================
+  // 4. WATCH TOGETHER FIX (YOUTUBE + INSTAGRAM REEL DIRECT IFRAME)
+  // =========================================================================
+  window.launchSquadMediaBox = function (mediaObj, senderName) {
+    const box = document.getElementById("zx-wt-player-box");
+    const mini = document.getElementById("zx-wt-mini-pill");
+    const wrap = document.getElementById("zx-wt-frame-wrap");
+    if (!box || !wrap || !mediaObj) return;
+
+    if (mini) mini.classList.remove("active");
+    box.classList.add("active");
+
+    const titleEl = document.getElementById("zx-wt-now-playing");
+    const miniTitleEl = document.getElementById("zx-wt-mini-title");
+    if (titleEl) titleEl.innerText = `${mediaObj.label} • By ${senderName}`;
+    if (miniTitleEl) miniTitleEl.innerText = `${mediaObj.label} (${senderName}) • Tap to Expand`;
+
+    if (mediaObj.type === "youtube" && mediaObj.videoId) {
+      wrap.classList.remove("is-reel");
+      const src = `${YT_EMBED_BASE}/${mediaObj.videoId}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&modestbranding=1`;
+      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${src}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;display:block;"></iframe>`;
+
+      if (!window.YT && !ytApiLoaded) {
+        ytApiLoaded = true;
+        const s = document.createElement("script");
+        s.src = YT_API_SRC;
+        document.head.appendChild(s);
+      }
+      setTimeout(() => {
+        if (window.YT && window.YT.Player && document.getElementById("zx-yt-sync-player")) {
+          ytPlayer = new YT.Player("zx-yt-sync-player", {
+            events: {
+              onStateChange: (ev) => {
+                if (isRemoteYtAction || !presenceChannel || presenceChannel.state !== "joined") return;
+                const t = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+                if (ev.data === YT.PlayerState.PLAYING || ev.data === YT.PlayerState.PAUSED) {
+                  presenceChannel.send({
+                    type: "broadcast",
+                    event: "squad_yt_sync",
+                    payload: {
+                      roomId: window.activeTempRoom?.id,
+                      senderId: currentUser.id,
+                      senderName: currentUser.name,
+                      action: ev.data === YT.PlayerState.PLAYING ? "play" : "pause",
+                      time: t
+                    }
+                  }).catch(() => {});
+                }
+              }
+            }
+          });
+        }
+      }, 900);
+    } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
+      wrap.classList.add("is-reel");
+      const reelEmbedSrc = `${IG_REEL_BASE}/${mediaObj.shortcode}/embed/`;
+      wrap.innerHTML = `<iframe src="${reelEmbedSrc}" allowtransparency="true" allowfullscreen="true" frameborder="0" scrolling="no" style="width:100%;height:100%;border:none;background:#000;display:block;"></iframe>`;
+    }
+  };
+
+  // =========================================================================
+  // 5. RESERVED-ONLY WEB PUSH NOTIFICATIONS + SETTINGS TOGGLE + SENDER
+  // =========================================================================
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  function isReservedEligible() {
+    return !!(currentUser && (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod));
+  }
+
+  async function isPushCurrentlyActive() {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) return false;
+    if (Notification.permission !== "granted") return false;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      if (!reg) return false;
+      const sub = await reg.pushManager.getSubscription();
+      return !!sub;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.openPushPreview = function () {
+    document.getElementById("zx-push-permission-modal")?.classList.add("active");
+  };
+
+  window.checkAndPromptPushEveryLogin = async function () {
+    if (!isReservedEligible()) return;
+    const isEditorOrLocal = !window.location.protocol.startsWith("http");
+    const hasPushSupport = ("Notification" in window) && ("serviceWorker" in navigator);
+
+    if (!isEditorOrLocal && hasPushSupport) {
+      if (Notification.permission === "denied") return;
+      const alreadyOn = await isPushCurrentlyActive();
+      if (alreadyOn) return;
+    }
+
+    const tryShow = () => {
+      if (document.querySelector(".modal-overlay.active")) {
+        setTimeout(tryShow, 1200);
+        return;
+      }
+      document.getElementById("zx-push-permission-modal")?.classList.add("active");
+    };
+    setTimeout(tryShow, 1200);
+  };
+
+  window.enableDirectWebPush = async function () {
+    if (!isReservedEligible()) {
+      closeModal("zx-push-permission-modal");
+      return alert("Notifications are available only for Reserved ID users!");
+    }
+    const btn = document.getElementById("zx-enable-push-btn");
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+      closeModal("zx-push-permission-modal");
+      return alert("Notifications are not supported on this browser.");
+    }
+    if (!ZX_VAPID_PUBLIC_KEY || ZX_VAPID_PUBLIC_KEY.includes("PASTE_YOUR")) {
+      closeModal("zx-push-permission-modal");
+      return alert("Please paste your VAPID Public Key first!");
+    }
+
+    if (btn) { btn.disabled = true; btn.innerText = "Enabling..."; }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        closeModal("zx-push-permission-modal");
+        refreshPushSettingButton();
+        return alert("Notification permission was blocked in browser settings.");
+      }
+
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(ZX_VAPID_PUBLIC_KEY)
+      });
+
+      const subJson = sub.toJSON();
+      if (supabaseClient && subJson.endpoint) {
+        await supabaseClient.from("push_subscriptions").upsert({
+          user_id: currentUser.id,
+          username: currentUser.name,
+          is_reserved: true,
+          endpoint: subJson.endpoint,
+          p256dh: subJson.keys?.p256dh || "",
+          auth: subJson.keys?.auth || ""
+        }, { onConflict: "endpoint" });
+      }
+
+      closeModal("zx-push-permission-modal");
+      refreshPushSettingButton();
+      alert("Notifications Enabled! / सूचनाएं चालू हो गई हैं!");
+    } catch (err) {
+      alert("Push setup error: " + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = "Allow / अनुमति दें"; }
+    }
+  };
+
+  window.disableDirectWebPush = async function () {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) {
+        const ep = sub.endpoint;
+        await sub.unsubscribe();
+        if (supabaseClient && ep) {
+          await supabaseClient.from("push_subscriptions").delete().eq("endpoint", ep);
+        }
+      }
+      refreshPushSettingButton();
+      alert("Phone Notifications Turned OFF! / फ़ोन सूचनाएं बंद कर दी गई हैं।");
+    } catch (err) {
+      alert("Error turning off notifications: " + err.message);
+    }
+  };
+
+  window.togglePushFromSettings = async function () {
+    if (!isReservedEligible()) return alert("Phone Notifications are only for Reserved ID users!");
+    const active = await isPushCurrentlyActive();
+    if (active) {
+      if (await royalConfirm("Turn OFF Direct Phone Notifications?")) await window.disableDirectWebPush();
+    } else {
+      document.getElementById("zx-push-permission-modal")?.classList.add("active");
+    }
+  };
+
+  async function refreshPushSettingButton() {
+    const hubBody = document.querySelector("#all-in-one-hub-modal > div > div:nth-child(2)");
+    if (!hubBody) return;
+
+    let btn = document.getElementById("hub-push-toggle-btn");
+    if (!isReservedEligible()) {
+      if (btn) btn.remove();
+    } else {
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.id = "hub-push-toggle-btn";
+        btn.type = "button";
+        btn.style.cssText = "width:100%; padding:11px 13px; border-radius:14px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-main); font-weight:800; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;";
+        btn.onclick = () => {
+          closeModal("all-in-one-hub-modal");
+          setTimeout(() => window.togglePushFromSettings(), 220);
+        };
+        const darkBtn = document.getElementById("hub-dark-btn");
+        if (darkBtn && darkBtn.parentElement) darkBtn.parentElement.insertAdjacentElement("beforebegin", btn);
+        else hubBody.appendChild(btn);
+      }
+      const active = await isPushCurrentlyActive();
+      btn.style.borderColor = active ? "#10b981" : "#f59e0b";
+      btn.innerHTML = `
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${active ? '#10b981' : '#f59e0b'}" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Phone Alerts (Reserved)</span>
+        </span>
+        <span style="padding:2px 8px; border-radius:99px; font-size:10.5px; background:${active ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color:${active ? '#10b981' : '#f59e0b'};">${active ? 'ON ✓' : 'OFF'}</span>
+      `;
+    }
+
+    // Admin Broadcast Push Button inside Control Center
+    let adminBtn = document.getElementById("hub-admin-push-btn");
+    if (currentUser?.isAdmin) {
+      if (!adminBtn) {
+        adminBtn = document.createElement("button");
+        adminBtn.id = "hub-admin-push-btn";
+        adminBtn.type = "button";
+        adminBtn.style.cssText = "width:100%; padding:12px 14px; border-radius:14px; border:1.5px solid #f97316; background:rgba(249,115,22,0.14); color:var(--text-main); font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;";
+        adminBtn.innerHTML = `<span>📣 Send Phone Notification (Admin)</span><span style="color:#f97316; font-size:11.5px;">Broadcast →</span>`;
+        adminBtn.onclick = () => {
+          closeModal("all-in-one-hub-modal");
+          setTimeout(() => document.getElementById("zx-admin-push-modal")?.classList.add("active"), 220);
+        };
+        hubBody.insertBefore(adminBtn, hubBody.children[1]);
+      }
+    } else if (adminBtn) {
+      adminBtn.remove();
+    }
+  }
+
+  window.sendAdminBroadcastPush = async function () {
+    if (!currentUser?.isAdmin || !supabaseClient) return;
+    const title = document.getElementById("zx-ap-title")?.value.trim() || "ZonexChat Update";
+    const body = document.getElementById("zx-ap-body")?.value.trim();
+    if (!body) return alert("Please write a notification message!");
+
+    const btn = document.getElementById("zx-ap-send-btn");
+    if (btn) { btn.disabled = true; btn.innerText = "Sending..."; }
+    try {
+      const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_NAME, {
+        body: { title, body, url: "/" }
+      });
+      if (error) throw error;
+      closeModal("zx-admin-push-modal");
+      document.getElementById("zx-ap-title").value = "";
+      document.getElementById("zx-ap-body").value = "";
+      alert(`Notification sent to ${data?.sent || 0} Reserved user(s)!`);
+    } catch (err) {
+      alert("Failed to send push: " + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = "Send to All Reserved"; }
+    }
+  };
+
+  // Hooks for Control Center, Login, Guest Upgrade & Private DM Auto Push
+  const _origOpenHub = window.openAllInOneSettingsHub;
+  window.openAllInOneSettingsHub = function () {
+    if (typeof _origOpenHub === "function") _origOpenHub();
+    refreshPushSettingButton();
+  };
+
+  const _origEnterLobby = window.enterLobby;
+  window.enterLobby = async function () {
+    if (typeof _origEnterLobby === "function") await _origEnterLobby();
+    window.checkAndPromptPushEveryLogin();
+  };
+
+  const _origSubmitUpgrade = window.submitGuestUpgrade;
+  window.submitGuestUpgrade = async function () {
+    if (typeof _origSubmitUpgrade === "function") await _origSubmitUpgrade();
+    window.checkAndPromptPushEveryLogin();
+  };
+
+  const _origSendDm = window.sendPrivateMessage;
+  window.sendPrivateMessage = function (e) {
+    const partnerSnapshot = activeDmPartner ? { ...activeDmPartner } : null;
+    const rawMsg = document.getElementById("dm-message-input")?.value.trim() || "";
+    if (typeof _origSendDm === "function") _origSendDm(e);
+
+    if (partnerSnapshot && rawMsg && supabaseClient && currentUser?.name) {
+      const preview = window.sanitizeLinkTextForDisplay(rawMsg);
+      supabaseClient.functions.invoke(EDGE_FN_NAME, {
+        body: {
+          target_user_id: partnerSnapshot.id,
+          title: `💬 New DM from ${currentUser.name}`,
+          body: preview.slice(0, 100),
+          url: "/"
+        }
+      }).catch(() => {});
+    }
+  };
+
+  // =========================================================================
+  // 6. SMART SPAM & DOT-FLOOD AUTO-CLEANER (KEEPS REAL CONVERSATIONS VISIBLE)
+  // =========================================================================
+  let recentPublicSends = [];
+
+  function isLowValueOrSpamFlood(text) {
+    const clean = String(text || "").trim();
+    if (!clean || clean.startsWith("[GIF]") || clean.startsWith("[SECRET]")) return false;
+    if (currentUser && (currentUser.isAdmin || currentUser.isMod)) return false;
+
+    const now = Date.now();
+    recentPublicSends = recentPublicSends.filter((x) => now - x.t < 20000);
+    const norm = clean.toLowerCase().replace(/\s+/g, " ");
+
+    // Check 1: Sirf dots, symbols, ya 1-2 akshar (jaise ".", "..", "l", "a")
+    const isOnlyDotsOrSymbols = /^[.\-_~*!?/\\|]+$/.test(clean);
+    const isTinyFiller = clean.length <= 2 && !/^[\u{1F300}-\u{1FAFF}]/u.test(clean);
+
+    // Check 2: Pichhle 20 second mein same short message (jaise "hi", "hi", "hi") repeat karna
+    const sameCount = recentPublicSends.filter((x) => x.txt === norm).length;
+    const tinyCount = recentPublicSends.filter((x) => x.isTiny).length;
+
+    recentPublicSends.push({ t: now, txt: norm, isTiny: isOnlyDotsOrSymbols || isTinyFiller });
+
+    if (isOnlyDotsOrSymbols) return true; // Dots (., .., ...) hamesha 8s mein auto-delete
+    if (isTinyFiller && tinyCount >= 1) return true; // Lagatar 2+ chhote akshar (l, a, hi) auto-delete
+    if (norm.length <= 12 && sameCount >= 1) return true; // Ek hi chhota word ("hi", "hello") repeat karne par auto-delete
+    return false;
+  }
+
+  const _origSendRoomMsg = window.sendMessage;
+  window.sendMessage = function (e) {
+    const inp = document.getElementById("message-input");
+    const rawTxt = inp ? inp.value.trim() : "";
+    const roomSnapshot = currentRoom;
+    const senderSnapshot = typeof getFormattedSenderName === "function" ? getFormattedSenderName() : currentUser?.name;
+
+    if (typeof _origSendRoomMsg === "function") _origSendRoomMsg(e);
+
+    if (rawTxt && roomSnapshot && isLowValueOrSpamFlood(rawTxt)) {
+      // 8 second baad message ko screen aur database dono se delete karein
+      setTimeout(async () => {
+        // 1. Apni screen se hatayein
+        Object.keys(roomMessagesMap || {}).forEach((k) => {
+          const m = roomMessagesMap[k];
+          if (m && m.room === roomSnapshot && m.username === senderSnapshot && m.content === rawTxt) {
+            document.getElementById("msg-row-" + k)?.remove();
+            delete roomMessagesMap[k];
+          }
+        });
+
+        // 2. Doosre live users ki screen se bhi hatayein
+        if (presenceChannel && presenceChannel.state === "joined") {
+          presenceChannel.send({
+            type: "broadcast",
+            event: "unsend_room_msg",
+            payload: { room: roomSnapshot, username: senderSnapshot, content: rawTxt }
+          }).catch(() => {});
+        }
+
+        // 3. Supabase Database se permanently delete karein taaki naye users ko purani asli chat dikhe
+        if (supabaseClient && senderSnapshot) {
+          await supabaseClient
+            .from("messages")
+            .delete()
+            .eq("room", roomSnapshot)
+            .eq("username", senderSnapshot)
+            .eq("content", rawTxt);
+        }
+      }, 8000);
+    }
   };
 })();
 </script>
