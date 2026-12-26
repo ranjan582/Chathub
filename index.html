@@ -8342,8 +8342,18 @@
         return;
       }
 
-      const reg = await navigator.serviceWorker.register("/sw.js");
+            let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        try {
+          reg = await navigator.serviceWorker.register("/sw.js");
+        } catch (swErr) {
+          const swCode = `self.addEventListener("push",e=>{const d=e.data?e.data.json():{};e.waitUntil(self.registration.showNotification(d.title||"ZonexChat",{body:d.body||"",icon:"/favicon.png"}))});self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.openWindow("/"))});`;
+          const blobUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
+          reg = await navigator.serviceWorker.register(blobUrl);
+        }
+      }
       await navigator.serviceWorker.ready;
+
 
       let sub = await reg.pushManager.getSubscription();
       if (sub && !silentAutoSync) {
