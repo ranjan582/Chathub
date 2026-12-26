@@ -7799,7 +7799,8 @@
     keepKeyboardOpen("zx-tr-msg-input");
   };
 
-  ["dm-messages-area", "zx-tr-messages-area"].forEach((areaId) => {
+    ["dm-messages-area"].forEach((areaId) => {
+
     const el = document.getElementById(areaId);
     if (!el) return;
     new MutationObserver(() => {
@@ -8193,12 +8194,69 @@
   };
 
   // =========================================================================
-  // 2. SQUAD ROOM FULL HISTORY (250 MSGS) + ADMIN PANEL PERMANENT STORAGE
+   // =========================================================================
+  // 2. SQUAD ROOM UNLIMITED HISTORY (NO MESSAGE LIMIT + LOAD OLDER) + ADMIN SYNC
   // =========================================================================
   let squadLoadSeq = 0;
+  let squadOldestCursor = null;
+  let squadLoadingOlder = false;
+
+  window.loadOlderSquadMessages = async function () {
+    if (!window.activeTempRoom || !supabaseClient || !squadOldestCursor || squadLoadingOlder) return;
+    squadLoadingOlder = true;
+    const btn = document.getElementById("zx-load-older-squad-btn");
+    if (btn) btn.innerText = "Loading older messages...";
+
+    const area = document.getElementById("zx-tr-messages-area");
+    const prevHeight = area ? area.scrollHeight : 0;
+
+    const { data: olderMsgs, error } = await supabaseClient
+      .from("temp_room_messages")
+      .select("*")
+      .eq("room_id", window.activeTempRoom.id)
+      .lt("created_at", squadOldestCursor)
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (btn) btn.remove();
+
+    if (!error && Array.isArray(olderMsgs) && olderMsgs.length > 0) {
+      squadOldestCursor = olderMsgs[olderMsgs.length - 1].created_at;
+      const frag = document.createDocumentFragment();
+
+      olderMsgs.reverse().forEach((m) => {
+        if (!document.getElementById("tr-row-" + m.id)) {
+          renderTempRoomBubble(m);
+          const added = document.getElementById("tr-row-" + m.id);
+          if (added) frag.appendChild(added);
+        }
+      });
+
+      if (area) {
+        area.insertBefore(frag, area.firstChild);
+        if (olderMsgs.length >= 500) addLoadOlderSquadBtn(area);
+        area.scrollTop = area.scrollHeight - prevHeight;
+      }
+    }
+    squadLoadingOlder = false;
+  };
+
+  function addLoadOlderSquadBtn(area) {
+    if (!area || document.getElementById("zx-load-older-squad-btn")) return;
+    const btn = document.createElement("button");
+    btn.id = "zx-load-older-squad-btn";
+    btn.type = "button";
+    btn.innerText = "↑ Load Older Messages";
+    btn.style.cssText = "margin:4px auto 10px auto;padding:6px 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--primary);font-size:11.5px;font-weight:800;cursor:pointer;display:block;";
+    btn.onclick = window.loadOlderSquadMessages;
+    area.insertBefore(btn, area.firstChild);
+  }
+
   window.openTempRoomChat = async function (roomId) {
     if (!supabaseClient) return;
     const seq = ++squadLoadSeq;
+    squadOldestCursor = null;
+    squadLoadingOlder = false;
     cutAllRoomAndSquadSockets();
 
     const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", roomId).maybeSingle();
@@ -8209,24 +8267,26 @@
     document.getElementById("zx-temp-chat-modal").classList.add("active");
 
     const area = document.getElementById("zx-tr-messages-area");
-    area.innerHTML = '<div style="text-align:center;color:var(--text-sub);font-size:12px;padding:18px;">Loading squad messages...</div>';
+    area.innerHTML = '<div style="text-align:center;color:var(--text-sub);font-size:12px;padding:18px;">Loading full squad chat...</div>';
 
     const { data: msgs, error } = await supabaseClient
       .from("temp_room_messages")
       .select("*")
       .eq("room_id", roomId)
       .order("created_at", { ascending: false })
-      .limit(250);
+      .limit(1000);
 
     if (seq !== squadLoadSeq || !window.activeTempRoom || window.activeTempRoom.id !== roomId) return;
 
     area.innerHTML = "";
-    if (!error && Array.isArray(msgs)) {
+    if (!error && Array.isArray(msgs) && msgs.length > 0) {
+      squadOldestCursor = msgs[msgs.length - 1].created_at;
       msgs.reverse().forEach((m) => {
         if (!document.getElementById("tr-row-" + m.id) && typeof renderTempRoomBubble === "function") {
           renderTempRoomBubble(m);
         }
       });
+      if (msgs.length >= 1000) addLoadOlderSquadBtn(area);
     }
     area.scrollTop = area.scrollHeight;
 
@@ -8280,10 +8340,10 @@
     renderTempRoomBubble(optimisticMsg);
 
     const { data, error } = await supabaseClient.from("temp_room_messages").insert([{
-      room_id: squadRoomId,
-      sender_id: currentUser.id,
-      sender_name: senderDisplay,
-      sender_avatar: currentUser.avatar,
+      room_id: optimisticMsg.room_id,
+      sender_id: optimisticMsg.sender_id,
+      sender_name: optimisticMsg.sender_name,
+      sender_avatar: optimisticMsg.sender_avatar,
       content: text,
       reply_to_sender: optimisticMsg.reply_to_sender,
       reply_to_text: optimisticMsg.reply_to_text
