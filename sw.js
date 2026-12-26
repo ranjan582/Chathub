@@ -1,18 +1,38 @@
+// sw.js v9 — ZonexChat Push Service Worker
+self.addEventListener("install", function (event) {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(clients.claim());
+});
+
 self.addEventListener("push", function (event) {
-  let data = { title: "ZonexChat", body: "New update available!", url: "/" };
+  let data = {
+    title: "ZonexChat",
+    body: "New message on ZonexChat!",
+    url: "/"
+  };
+
   try {
-    if (event.data) data = Object.assign(data, event.data.json());
+    if (event.data) {
+      const parsed = event.data.json();
+      data = Object.assign(data, parsed);
+    }
   } catch (e) {
-    if (event.data) data.body = event.data.text();
+    if (event.data) {
+      data.body = event.data.text();
+    }
   }
 
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "/favicon.png",
-            badge: "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 96 96'%3E%3Ctext x='48' y='74' font-family='Arial,sans-serif' font-weight='900' font-size='82' fill='%23ffffff' text-anchor='middle'%3EZ%3C/text%3E%3C/svg%3E",
-
-      vibrate: [200, 100, 200],
+      badge: "/badge.png?v=9",
+      vibrate: [180, 90, 180],
+      tag: data.tag || "zonex-alert",
+      renotify: true,
       data: { url: data.url || "/" }
     })
   );
@@ -20,13 +40,19 @@ self.addEventListener("push", function (event) {
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || "/";
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) return client.focus();
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
+      for (let i = 0; i < clientList.length; i++) {
+        const client = clientList[i];
+        if ("focus" in client) {
+          return client.focus();
+        }
       }
-      if (clients.openWindow) return clients.openWindow(targetUrl);
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
     })
   );
 });
