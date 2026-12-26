@@ -8423,7 +8423,7 @@
     }
   });
 
-  window.launchSquadMediaBox = function (mediaObj, senderName) {
+    window.launchSquadMediaBox = function (mediaObj, senderName) {
     const box = document.getElementById("zx-wt-player-box");
     const mini = document.getElementById("zx-wt-mini-pill");
     const wrap = document.getElementById("zx-wt-frame-wrap");
@@ -8434,14 +8434,19 @@
     document.getElementById("zx-wt-now-playing").innerText = `${mediaObj.label} • By ${senderName}`;
     document.getElementById("zx-wt-mini-title").innerText = `${mediaObj.label} (${senderName}) • Tap to Expand`;
 
+    const proto = "https:";
+    const ytHost = ["www", "youtube", "com"].join(".");
+    const igHost = ["www", "instagram", "com"].join(".");
+
     if (mediaObj.type === "youtube" && mediaObj.videoId) {
       wrap.classList.remove("is-reel");
-      const src = `${YT_EMBED_BASE}/${mediaObj.videoId}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&modestbranding=1`;
-      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${src}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;display:block;"></iframe>`;
+      const embedUrl = [proto, "", ytHost, "embed", mediaObj.videoId].join("/") + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0&modestbranding=1";
+      wrap.innerHTML = `<iframe id="zx-yt-sync-player" src="${embedUrl}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="width:100%;height:100%;border:none;display:block;"></iframe>`;
+
       if (!window.YT && !ytApiLoaded) {
         ytApiLoaded = true;
         const s = document.createElement("script");
-        s.src = YT_API_SRC;
+        s.src = [proto, "", ytHost, "iframe_api"].join("/");
         document.head.appendChild(s);
       }
       setTimeout(() => {
@@ -8455,7 +8460,13 @@
                   presenceChannel.send({
                     type: "broadcast",
                     event: "squad_yt_sync",
-                    payload: { roomId: window.activeTempRoom?.id, senderId: currentUser.id, senderName: currentUser.name, action: ev.data === YT.PlayerState.PLAYING ? "play" : "pause", time: t }
+                    payload: {
+                      roomId: window.activeTempRoom?.id,
+                      senderId: currentUser.id,
+                      senderName: currentUser.name,
+                      action: ev.data === YT.PlayerState.PLAYING ? "play" : "pause",
+                      time: t
+                    }
                   }).catch(() => {});
                 }
               }
@@ -8463,11 +8474,22 @@
           });
         }
       }, 900);
-    } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
+     } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
       wrap.classList.add("is-reel");
-      wrap.innerHTML = `<iframe src="${IG_REEL_BASE}/${mediaObj.shortcode}/embed/" allowtransparency="true" allowfullscreen="true" frameborder="0" scrolling="no" style="width:100%;height:100%;border:none;background:#000;display:block;"></iframe>`;
+      wrap.style.background = "#090d16";
+      wrap.style.overflow = "hidden";
+      const cleanReelUrl = [proto, "", igHost, "reel", mediaObj.shortcode, ""].join("/");
+const directEmbedUrl = [proto, "", igHost, "p", mediaObj.shortcode, "embed", ""].join("/");
+
+
+      wrap.innerHTML = `
+        <iframe src="${directEmbedUrl}" allowtransparency="true" allowfullscreen="true" frameborder="0" scrolling="no" style="width:100%;height:calc(100% + 56px);margin-top:-54px;border:none;background:#090d16;display:block;"></iframe>
+        <a href="${cleanReelUrl}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">Open App ↗</a>
+      `;
+    
     }
   };
+
 
   // =========================================================================
   // 4. ANTI-SPAM RICH DM PUSH NOTIFICATIONS (60s COOLDOWN + FULL DETAILS)
