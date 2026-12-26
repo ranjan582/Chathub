@@ -2470,18 +2470,22 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
     renderUsersView();
   };
 
-  function triggerSilentFullSync() {
+    let lastFullSyncAt = 0;
+  function triggerSilentFullSync(forceNow = false) {
+    if (!forceNow && Date.now() - lastFullSyncAt < 5000) return;
     clearTimeout(admSyncDebounce);
     admSyncDebounce = setTimeout(async () => {
       if (!sb || !admCreds || !admCreds.user) return;
+      lastFullSyncAt = Date.now();
       try {
-                const [{ data }, { data: freshLogs }, r3, r4, r5] = await Promise.all([
+        const [{ data }, { data: freshLogs }, r3, r4, r5] = await Promise.all([
           sb.rpc("admin_verify_and_fetch", { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
           sb.rpc("admin_get_fresh_user_dna", { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
-          sb.from("room_visits").select("*").order("last_seen", { ascending: false }).limit(500),
-          sb.from("private_messages").select("sender_name,receiver_name,created_at").order("created_at", { ascending: false }).limit(500),
-          sb.from("activity_logs").select("username,action,ip_address,user_agent,created_at").order("created_at", { ascending: false }).limit(500)
+          sb.from("room_visits").select("user_id,username,room,last_seen").order("last_seen", { ascending: false }).limit(80),
+          sb.from("private_messages").select("sender_name,receiver_name,created_at").order("created_at", { ascending: false }).limit(80),
+          sb.from("activity_logs").select("username,action,ip_address,user_agent,created_at").order("created_at", { ascending: false }).limit(120)
         ]);
+
                 if (data) {
           const directLogs = Array.isArray(r5?.data) ? r5.data : [];
           data.logs = [...directLogs, ...(Array.isArray(freshLogs) ? freshLogs : []), ...(Array.isArray(data.logs) ? data.logs : [])];
@@ -2556,6 +2560,23 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
   }
 
   const _origRenderShellSync = window.renderShell;
+    // Override refreshAll so Refresh button also loads direct activity_logs (DNA/IP) + Live room_visits
+  window.refreshAll = function () {
+    triggerSilentFullSync();
+    toast("Syncing Live Users, DNA & Logs...");
+  };
+
+  // Keep room_visits live users merged even when WebSocket presence syncs empty
+  const _origConnectPresence = window.connectPresence;
+  window.connectPresence = function () {
+    if (typeof _origConnectPresence === "function") _origConnectPresence();
+    if (presenceCh) {
+      presenceCh.on("presence", { event: "sync" }, () => {
+        triggerSilentFullSync();
+      });
+    }
+  };
+
   window.renderShell = function (initData) {
     if (typeof _origRenderShellSync === "function") _origRenderShellSync(initData);
     triggerSilentFullSync();
@@ -2578,7 +2599,13 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
     if (admAutoSyncSub && sb) sb.removeChannel(admAutoSyncSub);
   });
 })();
+
 </script>
+<style>
+  /* Mobile GPU Rocket-Speed Optimization (Zero Hang) */
+  .zx-pulse-ring::after, .adm-radar-dot::after { animation: none !important; display: none !important; }
+  .msg-bubble, .room-card, .zx-bento-card { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important; }
+</style>
 
 </body>
 </html>
