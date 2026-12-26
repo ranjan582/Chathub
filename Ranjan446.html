@@ -1831,335 +1831,126 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
 
                 
   </script>
-  <!-- === ADMIN PANEL: 2D SVG MOD MANAGER + LOGS/COMPLAINTS + EMOJI USER ("😏") FIX === -->
+ <!-- === ZONEXCHAT ADMIN PRO 3.0: ZERO-OVERWRITE BUG-FREE MASTER ENGINE === -->
 <style>
-  @keyframes admPopSpring {
-    0% { opacity: 0; transform: scale(0.93) translateY(10px); }
-    100% { opacity: 1; transform: scale(1) translateY(0); }
-  }
-  .adm-vec-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.15s ease, background 0.2s ease;
-  }
-  .adm-vec-pill:active { transform: scale(0.95); }
-  .adm-mod-log-card {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 9px 11px;
-    margin-top: 7px;
-    font-size: 12px;
-    animation: admPopSpring 0.25s ease-out;
-  }
-</style>
-
-<script>
-(function initAdminModAndEmojiFix2D() {
-  if (window._admModLoaded) return;
-  window._admModLoaded = true;
-
-  const ADM_SVG = {
-    shield: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-    check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-    trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
-    alert: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`
-  };
-
-  // 1. FIX: Emoji Usernames ("😏") ko empty hone se bachana
-  const _origBuildUsersMap = window.buildUsersMap;
-  window.buildUsersMap = function() {
-    _origBuildUsersMap();
-    const blockedSet = new Set((allBlocked || []).map(b => (b.username || '').trim().toLowerCase()));
-    const addEmojiSafeUser = (rawName, ip, ua, timeVal, actionTxt) => {
-      const clean = String(rawName || '').replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, '').trim();
-      const key = clean.toLowerCase();
-      if (!key || key === 'admin' || key === 'visitor') return;
-      if (!usersMap[key]) {
-        usersMap[key] = {
-          name: clean, key, ip: ip || 'Unknown', hwId: '', ua: ua || '',
-          online: false, uid: '', room: '', firstTime: timeVal, lastTime: timeVal,
-          banned: blockedSet.has(key), history: []
-        };
-      }
-      if (timeVal) {
-        if (!usersMap[key].firstTime || new Date(timeVal) < new Date(usersMap[key].firstTime)) usersMap[key].firstTime = timeVal;
-        if (!usersMap[key].lastTime || new Date(timeVal) > new Date(usersMap[key].lastTime)) usersMap[key].lastTime = timeVal;
-      }
-      if (actionTxt) {
-        usersMap[key].history.push({ action: actionTxt, ip: ip || '', ua: ua || '', time: timeVal });
-      }
-    };
-
-    (allLogs || []).forEach(l => addEmojiSafeUser(l.username, l.ip_address, l.user_agent, l.created_at, l.action || 'Activity'));
-    (liveUsers || []).forEach(u => {
-      const n = u.name || u.username;
-      addEmojiSafeUser(n, 'Online', '', new Date().toISOString(), '');
-      const k = String(n || '').trim().toLowerCase();
-      if (usersMap[k]) {
-        usersMap[k].online = true;
-        usersMap[k].uid = u.id || '';
-        usersMap[k].room = u.room || 'Online';
-      }
-    });
-    const stUsr = document.getElementById('st-usr');
-    if (stUsr) stUsr.textContent = Object.keys(usersMap).length;
-  };
-
-  // 2. 2D Vector SVG Mod Manager Popup (RLS-Safe RPC Check)
-  window.openAdminModManager = async function(targetUsername) {
-    const cleanName = String(targetUsername || '').replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, '').trim();
-    const { data: chk, error } = await sb.rpc('admin_check_mod_status', {
-      p_admin_user: admCreds.user,
-      p_admin_hash: admCreds.hash,
-      p_target_user: cleanName
-    });
-
-    if (error || !chk || !chk.success) {
-      return toast(chk?.error || error?.message || 'Verification error!', 'err');
-    }
-
-    if (!chk.is_reserved) {
-      return toast(`"${cleanName}" is a Guest user. Only Reserved IDs can be appointed as Mod.`, 'err');
-    }
-
-    const isMod = !!chk.is_mod;
-    const curLvl = Number(chk.mod_level || 1);
-
-    openModal(`
-      <div style="animation:admPopSpring 0.28s cubic-bezier(0.22,1,0.36,1)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <div style="display:inline-flex;align-items:center;gap:8px">
-            <span style="width:30px;height:30px;border-radius:9px;background:rgba(14,165,233,0.16);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center">${ADM_SVG.shield}</span>
-            <h3 style="font-size:15px">Modship Manager: ${esc(cleanName)}</h3>
-          </div>
-          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
-        </div>
-        <div style="background:var(--bg);border:1px solid var(--border);padding:11px;border-radius:12px;font-size:12px;margin-bottom:12px">
-          <div>Status: <b style="color:${isMod ? '#38bdf8' : 'var(--muted)'}">${isMod ? `Active Mod (Rank L${curLvl})` : 'Standard Reserved User'}</b></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5">
-            • <b>Rank L1:</b> Max 5m Mute, 3 Kicks/24h<br>
-            • <b>Rank L2:</b> Max 15m Mute, 5 Kicks/24h
-          </div>
-        </div>
-        <label style="font-size:11.5px;color:var(--muted);font-weight:600">Select Mod Rank:</label>
-        <select id="adm-mod-lvl-sel" class="inp" style="margin-top:5px">
-          <option value="1" ${curLvl === 1 ? 'selected' : ''}>Rank L1 — Standard Mod (5m Mute, 3 Kicks)</option>
-          <option value="2" ${curLvl === 2 ? 'selected' : ''}>Rank L2 — Senior Mod (15m Mute, 5 Kicks)</option>
-        </select>
-        <input id="adm-mod-note-inp" class="inp" value="${esc(chk.mod_notes || '')}" placeholder="Admin note (optional)..." />
-        <div style="display:flex;gap:8px;margin-top:6px">
-          <button class="btn" style="background:#0284c7;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName)}', true)">
-            ${ADM_SVG.check} <span>${isMod ? 'Update Rank' : 'Appoint Mod'}</span>
-          </button>
-          ${isMod ? `<button class="btn" style="background:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName)}', false)">${ADM_SVG.trash} <span>Revoke</span></button>` : ''}
-        </div>
-      </div>
-    `);
-  };
-
-
-  window.saveAdminModStatus = async function(targetName, makeMod) {
-    const lvl = Number(document.getElementById('adm-mod-lvl-sel')?.value || 1);
-    const notes = document.getElementById('adm-mod-note-inp')?.value.trim() || '';
-    const { data, error } = await sb.rpc('admin_manage_mod', {
-      p_admin_user: admCreds.user,
-      p_admin_hash: admCreds.hash,
-      p_target_user: targetName,
-      p_make_mod: makeMod,
-      p_mod_level: lvl,
-      p_notes: notes
-    });
-    if (error || !data || !data.success) return toast(data?.error || error?.message || 'Error!', 'err');
-    closeModal();
-    toast(makeMod ? `${targetName} appointed as Mod (Rank L${lvl})` : `${targetName} removed from Mod`);
-    refreshAll();
-  };
-
-  // Inject "Manage Mod" 2D SVG button inside User Timeline Modal
-  const _origShowTimeline = window.showTimeline;
-  window.showTimeline = function(key) {
-    _origShowTimeline(key);
-    const u = usersMap[key];
-    if (!u) return;
-    const btnRow = document.querySelector('#modal-body div[style*="flex-wrap:wrap"]');
-    if (btnRow && !document.getElementById('adm-tl-mod-btn')) {
-      const mBtn = document.createElement('button');
-      mBtn.id = 'adm-tl-mod-btn';
-      mBtn.className = 'pill';
-      mBtn.style.cssText = 'background:#0284c7;color:#fff';
-      mBtn.innerHTML = `${ADM_SVG.shield} <span>Manage Mod</span>`;
-      mBtn.onclick = () => openAdminModManager(u.name);
-      btnRow.appendChild(mBtn);
-    }
-  };
-
-  // 3. 2D SVG Mod Activity Logs & User Complaints Panel inside Rep/Ban Tab
-  const _origRenderRepBan = window.renderRepBanView;
-  window.renderRepBanView = async function() {
-    _origRenderRepBan();
-    const container = document.getElementById('v-bans');
-    if (!container) return;
-
-    const { data: modLogs } = await sb.from('mod_actions').select('*').order('created_at', { ascending: false }).limit(40);
-    const { data: activeMods } = await sb.from('reserved_users').select('username, mod_level').eq('is_mod', true);
-
-    const modBox = document.createElement('div');
-    modBox.className = 'card';
-    modBox.style.borderLeft = '3px solid #0ea5e9';
-    modBox.style.marginBottom = '14px';
-
-    const modsBadges = (activeMods || []).map(m =>
-      `<span class="adm-vec-pill" onclick="openAdminModManager('${esc(m.username)}')" style="background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8">
-        ${ADM_SVG.shield} <span>${esc(m.username)} (L${m.mod_level || 1})</span>
-      </span>`
-    ).join(' ');
-
-    const logsHtml = (modLogs || []).map(l => `
-      <div class="adm-mod-log-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-          <span style="display:inline-flex;align-items:center;gap:5px;color:#38bdf8;font-weight:700">
-            ${ADM_SVG.shield} <span>${esc(l.mod_name)}</span>
-            <span style="color:#f8fafc;font-weight:600">• ${esc(l.action_type)} on ${esc(l.target_user)}</span>
-          </span>
-          <span style="font-size:10px;color:var(--muted)">${fmtTime(l.created_at)}</span>
-        </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px">Room: ${esc(l.room)} • Reason: ${esc(l.reason)}</div>
-        ${l.user_complaint ? `<div style="margin-top:6px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;padding:6px 9px;border-radius:8px;font-size:11.5px;display:flex;align-items:center;gap:6px">${ADM_SVG.alert}<span><b>User Complaint:</b> ${esc(l.user_complaint)}</span></div>` : ''}
-      </div>
-    `).join('') || '<div style="font-size:12px;color:var(--muted);margin-top:6px">No moderator actions recorded yet.</div>';
-
-    modBox.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div style="display:inline-flex;align-items:center;gap:7px;color:#38bdf8">
-          ${ADM_SVG.shield}
-          <h3 style="font-size:14.5px">Active Mods & Live Logs</h3>
-        </div>
-        <button class="pill" style="background:var(--card2);color:#fff" onclick="renderRepBanView()">${ADM_SVG.refresh} <span>Refresh</span></button>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        ${modsBadges || '<span style="font-size:11px;color:var(--muted)">No active Mods yet (Tap any Reserved User in Users tab -> Manage Mod).</span>'}
-      </div>
-      <div style="max-height:260px;overflow-y:auto">${logsHtml}</div>
-    `;
-
-    container.insertBefore(modBox, container.firstChild);
-  };
-})();
-</script>
-<!-- === ZONEXCHAT ADMIN PRO: ALL-IN-ONE BUG-FREE MASTER UPGRADE (2D SVG + MOD + 3-LAYER ALTS) === -->
-<style>
+  .topbar, .modal-bg { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  .topbar { background: #111827 !important; }
+  .modal-bg { background: rgba(9, 13, 22, 0.88) !important; }
   @keyframes admSpringIn {
-    0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+    0% { opacity: 0; transform: scale(0.95) translateY(8px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
   }
-  .bnav {
-    padding: 6px 2px !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
-  }
+  .bnav { padding: 6px 2px !important; overflow-x: auto !important; scrollbar-width: none; }
   .bnav::-webkit-scrollbar { display: none; }
-  .bitem {
-    min-width: 44px;
-    font-size: 10px !important;
-    transition: background 0.18s ease, color 0.18s ease;
-  }
-  .modal-box {
-    animation: admSpringIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  .bitem { min-width: 44px; font-size: 10px !important; }
+  .modal-box { animation: admSpringIn 0.22s ease-out; }
   .adm-vec-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.18s ease;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
-  .adm-vec-pill:active { transform: scale(0.95); }
   .adm-mod-log-card {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 9px 11px;
-    margin-top: 7px;
-    font-size: 12px;
-    animation: admSpringIn 0.22s ease-out;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 11px;
+    padding: 9px 11px; margin-top: 7px; font-size: 12px;
   }
-  .adm-quick-filter-bar {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
+  .adm-quick-filter-bar { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
   .adm-quick-filter-bar::-webkit-scrollbar { display: none; }
 </style>
 
 <script>
-(function initZonexAdminMasterPro() {
-  if (window._zxAdminMasterProReady) return;
-  window._zxAdminMasterProReady = true;
+(function initZonexAdminMasterV3() {
+  if (window._zxAdminMasterV3Done) return;
+  window._zxAdminMasterV3Done = true;
 
-  // 2D Vector SVG Library (Zero Emojis)
+  const EDGE_PUSH_FN = "super-task";
+  let userFilterPill = "ALL"; // ALL | ONLINE | ALTS | BANNED
+  let admAutoSyncSub = null;
+  let admSyncDebounce = null;
+
   const SVG = {
     shield: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
     check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
     trash: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
     alert: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
     refresh: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
-    users: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>`,
     ban: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
-    msg: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+    bell: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`
   };
 
-  let userFilterPill = 'ALL'; // 'ALL' | 'ONLINE' | 'ALTS' | 'BANNED'
-
-  // 1. Safe Username Cleaner (Preserves Emoji Names like "😏", removes [MOD:1] / [ADMIN] / 🔒)
-  window.cleanZonexUsername = function(raw) {
-    return String(raw || '')
-      .replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, '')
-      .replace(/\s+/g, ' ')
+  // =========================================================================
+  // 1. EMOJI, SPACE & SYMBOL SAFE USERNAME NORMALIZER
+  // =========================================================================
+  window.cleanZonexUsername = function (raw) {
+    return String(raw || "")
+      .replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒|🌱|⚡|🔥|💎/gi, "")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\s+/g, " ")
       .trim();
   };
 
-  function extractDeviceModelSig(ua) {
-    if (!ua) return '';
-    const noHw = String(ua).replace(/\[HW:[^\]]+\]/gi, '').trim();
-    const m = noHw.match(/\(([^)]+)\)/);
-    return m ? m[1].toLowerCase().trim() : '';
+  // Extracts core letters/digits if user padded name with emojis/spaces (e.g. "😏 Rahul 😏" -> "rahul")
+  function getCoreBaseName(cleanName) {
+    const stripped = String(cleanName || "")
+      .replace(/[^\p{L}\p{N}]/gu, "")
+      .toLowerCase();
+    return stripped.length >= 2 ? stripped : "";
   }
 
-  // 2. Zero-Duplicate, Null-Safe, Emoji-Safe Users Map Builder
-  window.buildUsersMap = function() {
+  function resolveUserByKeyOrName(input) {
+    if (!input) return null;
+    if (usersMap[input]) return usersMap[input];
+    const k = cleanZonexUsername(input).toLowerCase();
+    if (usersMap[k]) return usersMap[k];
+    return Object.values(usersMap).find((u) => u.name.toLowerCase() === k) || null;
+  }
+
+  // Global Safe Event Delegation (Zero quote/emoji breaking in onclick!)
+  document.addEventListener("click", function (e) {
+    const tlBtn = e.target.closest("[data-open-tl]");
+    if (tlBtn) {
+      e.stopPropagation();
+      window.showTimeline(tlBtn.getAttribute("data-open-tl"));
+      return;
+    }
+    const altBtn = e.target.closest("[data-open-alts]");
+    if (altBtn) {
+      e.stopPropagation();
+      window.showSameDevicePopup(altBtn.getAttribute("data-open-alts"));
+      return;
+    }
+    const modBtn = e.target.closest("[data-open-mod]");
+    if (modBtn) {
+      e.stopPropagation();
+      window.openAdminModManager(modBtn.getAttribute("data-open-mod"));
+      return;
+    }
+  });
+
+  // =========================================================================
+  // 2. SINGLE ZERO-DUPLICATE USERS MAP BUILDER (WITH MULTI-DNA & BASE-NAME LINKING)
+  // =========================================================================
+  window.buildUsersMap = function () {
     const prevMap = usersMap || {};
     usersMap = {};
-    const blockedSet = new Set((allBlocked || []).map(b => cleanZonexUsername(b.username).toLowerCase()));
+    const blockedSet = new Set((allBlocked || []).map((b) => cleanZonexUsername(b.username).toLowerCase()));
 
     const ensureUser = (rawName) => {
       const clean = cleanZonexUsername(rawName);
       const key = clean.toLowerCase();
-      if (!key || key === 'admin' || key === 'visitor' || key === 'system') return null;
+      if (!key || key === "admin" || key === "visitor" || key === "system") return null;
       if (!usersMap[key]) {
         const old = prevMap[key];
         usersMap[key] = {
           name: clean,
           key,
-          ip: (old && old.ip && old.ip !== 'Unknown') ? old.ip : 'Unknown',
-          hwId: (old && old.hwId) ? old.hwId : '',
-          ua: (old && old.ua) ? old.ua : '',
+          baseName: getCoreBaseName(clean),
+          ip: old && old.ip && old.ip !== "Unknown" ? old.ip : "Unknown",
+          hwId: old && old.hwId ? old.hwId : "",
+          allHwIds: new Set(old && old.allHwIds ? old.allHwIds : []),
+          allIps: new Set(old && old.allIps ? old.allIps : []),
+          ua: old && old.ua ? old.ua : "",
           online: false,
-          uid: '',
-          room: '',
+          uid: "",
+          room: "",
           firstTime: old ? old.firstTime : null,
           lastTime: old ? old.lastTime : null,
           banned: blockedSet.has(key),
@@ -2170,26 +1961,34 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       return usersMap[key];
     };
 
-    (liveUsers || []).forEach(u => {
+    (liveUsers || []).forEach((u) => {
       const obj = ensureUser(u.name || u.username);
       if (!obj) return;
       obj.online = true;
-      obj.uid = u.id || u.userId || '';
-      obj.room = u.room || 'Online';
-      if (u.hwId) obj.hwId = String(u.hwId).trim();
+      obj.uid = u.id || u.userId || "";
+      obj.room = u.room || "Online";
+      if (u.hwId) {
+        const cleanHw = String(u.hwId).trim();
+        obj.hwId = cleanHw;
+        obj.allHwIds.add(cleanHw.toLowerCase());
+      }
     });
 
-    (allLogs || []).forEach(l => {
+    (allLogs || []).forEach((l) => {
       const obj = ensureUser(l.username);
       if (!obj) return;
-      if (l.ip_address && l.ip_address !== 'Unknown' && (!obj.ip || obj.ip === 'Unknown')) {
-        obj.ip = String(l.ip_address).trim();
+      if (l.ip_address && l.ip_address !== "Unknown") {
+        const cleanIp = String(l.ip_address).trim();
+        if (!obj.ip || obj.ip === "Unknown") obj.ip = cleanIp;
+        obj.allIps.add(cleanIp);
       }
       if (l.user_agent) {
         if (!obj.ua) obj.ua = l.user_agent;
         const hwMatch = String(l.user_agent).match(/\[HW:([^\]]+)\]/i);
-        if (hwMatch && hwMatch[1] && !obj.hwId) {
-          obj.hwId = hwMatch[1].trim();
+        if (hwMatch && hwMatch[1]) {
+          const cleanHw = hwMatch[1].trim();
+          obj.hwId = cleanHw;
+          obj.allHwIds.add(cleanHw.toLowerCase());
         }
       }
       if (l.created_at) {
@@ -2199,171 +1998,86 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       const sig = `${l.action}|${l.created_at}|${l.ip_address}`;
       if (!obj._seenSigs.has(sig)) {
         obj._seenSigs.add(sig);
-        obj.history.push({ action: l.action || 'Activity', ip: l.ip_address || '', ua: l.user_agent || '', time: l.created_at });
+        obj.history.push({ action: l.action || "Activity", ip: l.ip_address || "", ua: l.user_agent || "", time: l.created_at });
       }
     });
 
-    const stUsr = document.getElementById('st-usr');
+    const stUsr = document.getElementById("st-usr");
     if (stUsr) stUsr.textContent = Object.keys(usersMap).length;
   };
-  // === 100% EXACT HARDWARE DNA ALTS MATCH (ZERO FALSE POSITIVES) ===
-  window.findUserAltsList = function(target) {
-    if (!target) return [];
-    const targetHw = (target.hwId || '').trim().toLowerCase();
-    if (!targetHw) return []; // Bina exact Phone DNA ke kisi doosre user ko match nahi karega
 
-    return Object.values(usersMap).filter(u => {
-      if (u.key === target.key) return false;
-      const uHw = (u.hwId || '').trim().toLowerCase();
-      return Boolean(uHw && targetHw === uHw);
-    }).sort((a, b) => new Date(b.lastTime || 0) - new Date(a.lastTime || 0));
-  };
+  window.applyFetchedData = function (d) {
+    if (!d) return;
+    if (Array.isArray(d.reports)) allReports = d.reports;
+    if (Array.isArray(d.blocked)) allBlocked = d.blocked;
 
-  window.showSameDevicePopup = function(key) {
-    const cleanKey = cleanZonexUsername(key).toLowerCase();
-    const target = usersMap[cleanKey] || usersMap[key];
-    if (!target) return toast('User record nahi mila!', 'err');
-
-    const alts = findUserAltsList(target);
-    const targetHw = (target.hwId || '').trim();
-
-    openModal(`
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div style="display:inline-flex;align-items:center;gap:7px">
-            <span style="width:28px;height:28px;border-radius:8px;background:rgba(124,58,237,0.18);color:#a78bfa;display:inline-flex;align-items:center;justify-content:center">${SVG.shield}</span>
-            <h3 style="font-size:15px">Exact Same Phone (${alts.length})</h3>
-          </div>
-          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
-        </div>
-
-        <div style="background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:10px;font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.5">
-          <div><b>Target User:</b> <span style="color:#fff">${esc(target.name)}</span></div>
-          <div><b>Exact Phone DNA:</b> <code style="color:#c4b5fd">${esc(targetHw || 'Not captured yet')}</code></div>
-          <div><b>Current IP:</b> <code style="color:#93c5fd">${esc(target.ip || 'Unknown')}</code></div>
-        </div>
-
-        <div style="max-height:52vh;overflow-y:auto">
-          ${alts.length ? alts.map(a => {
-            const safeAltKey = esc(a.key).replace(/'/g, "\\'");
-            return `
-              <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid #ef4444">
-                <div style="min-width:0;flex:1">
-                  <strong>${esc(a.name)}</strong> ${a.banned ? '<span style="color:var(--red);font-size:10px;font-weight:700">[BANNED]</span>' : ''}
-                  <div style="margin-top:4px">
-                    <span style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800">100% SAME PHONE HARDWARE</span>
-                  </div>
-                  <div style="font-size:10.5px;color:var(--muted);margin-top:4px">IP: ${esc(a.ip)} • Last: ${fmtTime(a.lastTime)}</div>
-                </div>
-                <div style="display:flex;gap:5px;flex-shrink:0">
-                  <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${safeAltKey}')">Info</button>
-                  <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(a.name)}','${esc(a.ip)}')">Ban</button>
-                </div>
-              </div>`;
-          }).join('') : `<div class="card" style="color:var(--muted);font-size:12.5px;text-align:center;padding:18px">Is phone hardware (${esc(targetHw || 'N/A')}) se abhi tak koi doosri ID login nahi hui hai.</div>`}
-        </div>
-      </div>
-    `);
-  };
-
-  if (document.getElementById('v-users')) {
-    renderUsersView();
-  }
-
- 
-  // 3. Upgraded Users View with Quick Filter Chips + 2D SVG Buttons (Guard against null on Login Screen)
-  window.setAdmUserFilterPill = function(mode) {
-    userFilterPill = mode;
-    renderUsersView();
-  };
-
-  window.renderUsersView = function() {
-    const vUsersEl = document.getElementById('v-users');
-    if (!vUsersEl) return; // Prevents null innerHTML crash before login
-
-    const q = (document.getElementById('u-search')?.value || '').toLowerCase();
-    let fullList = Object.values(usersMap).sort((a, b) => (b.online - a.online) || (new Date(b.lastTime || 0) - new Date(a.lastTime || 0)));
-
-    // Precompute alts count cleanly
-    const altsCountMap = {};
-    fullList.forEach(u => { altsCountMap[u.key] = findUserAltsList(u).length; });
-
-    if (userFilterPill === 'ONLINE') fullList = fullList.filter(u => u.online);
-    else if (userFilterPill === 'ALTS') fullList = fullList.filter(u => altsCountMap[u.key] > 0);
-    else if (userFilterPill === 'BANNED') fullList = fullList.filter(u => u.banned);
-
-    const filtered = q ? fullList.filter(u => (u.name + ' ' + u.ip + ' ' + (u.hwId || '')).toLowerCase().includes(q)) : fullList;
-    const isFiltering = Boolean(q || userFilterPill !== 'ALL');
-    const visibleList = isFiltering ? filtered : filtered.slice(0, userLimit);
-    const hasMoreUsers = !isFiltering && filtered.length > userLimit;
-
-    vUsersEl.innerHTML = `
-      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-        <input id="u-search" class="inp" style="margin:0;flex:1" value="${esc(q)}" placeholder="Search user, emoji, IP or DNA (${Object.keys(usersMap).length} total)..." oninput="renderUsersView()" />
-        <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">${SVG.ban} <span>Ban Selected</span></button>
-      </div>
-
-      <div class="adm-quick-filter-bar">
-        <button class="pill" style="background:${userFilterPill==='ALL'?'var(--pri)':'var(--card2)'};color:#fff" onclick="setAdmUserFilterPill('ALL')">All (${Object.keys(usersMap).length})</button>
-        <button class="pill" style="background:${userFilterPill==='ONLINE'?'var(--grn)':'var(--card2)'};color:${userFilterPill==='ONLINE'?'#000':'#fff'}" onclick="setAdmUserFilterPill('ONLINE')">Online (${Object.values(usersMap).filter(u=>u.online).length})</button>
-        <button class="pill" style="background:${userFilterPill==='ALTS'?'var(--amb)':'var(--card2)'};color:${userFilterPill==='ALTS'?'#000':'#fff'}" onclick="setAdmUserFilterPill('ALTS')">Multi-ID Alts (${Object.values(usersMap).filter(u=>altsCountMap[u.key]>0).length})</button>
-        <button class="pill" style="background:${userFilterPill==='BANNED'?'var(--red)':'var(--card2)'};color:#fff" onclick="setAdmUserFilterPill('BANNED')">Banned (${Object.values(usersMap).filter(u=>u.banned).length})</button>
-      </div>
-
-      <div id="u-sel-bar" style="display:none;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--pri)">
-        <span id="u-sel-cnt" style="font-size:12px;font-weight:600">0 Selected</span>
-        <div style="display:flex;gap:6px">
-          <button class="pill" style="background:var(--card);color:#fff" onclick="clearUserSel()">Deselect</button>
-          <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">Ban Now</button>
-        </div>
-      </div>
-
-      ${visibleList.map(u => {
-        const altCount = altsCountMap[u.key] || 0;
-        const safeKeyAttr = esc(u.key).replace(/'/g, "\\'");
-        return `
-        <div class="card u-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;${altCount > 0 ? 'border-left:3px solid #f59e0b;' : ''}">
-          <label onclick="event.stopPropagation()" style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
-            <input type="checkbox" class="u-box" value="${esc(u.name)}|${esc(u.ip)}" onchange="updateUserSelBar()" style="width:19px;height:19px;accent-color:var(--pri)" />
-          </label>
-          <div style="flex:1;cursor:pointer;min-width:0" onclick="showTimeline('${safeKeyAttr}')">
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-              <strong>${esc(u.name)}</strong>
-              ${altCount > 0 ? `<span onclick="event.stopPropagation();showSameDevicePopup('${safeKeyAttr}')" style="font-size:10px;background:rgba(245,158,11,.2);color:#fbbf24;border:1px solid #f59e0b;padding:1px 6px;border-radius:6px;cursor:pointer">+${altCount} Alts</span>` : ''}
-              ${u.online ? `<span style="font-size:10px;background:rgba(16,185,129,.2);color:var(--grn);padding:2px 6px;border-radius:5px">Live: ${esc(u.room)}</span>` : ''}
-              ${u.banned ? `<span style="font-size:10px;background:var(--red);color:#fff;padding:2px 6px;border-radius:5px">BANNED</span>` : ''}
-            </div>
-            <div style="font-size:11px;color:var(--muted);margin-top:3px">
-              IP: <span style="color:#93c5fd;text-decoration:underline dotted;cursor:pointer" onclick="event.stopPropagation();showIpPopup('${esc(u.ip)}')">${esc(u.ip)}</span>
-              ${u.hwId ? ` • <span style="color:#c4b5fd">${esc(u.hwId.slice(0,10))}</span>` : ''}
-              • ${u.history.length} logs • ${fmtTime(u.lastTime)}
-            </div>
-          </div>
-          <div style="display:flex;gap:5px;flex-shrink:0">
-            <button class="pill" style="background:#7c3aed;color:#fff" onclick="event.stopPropagation();showSameDevicePopup('${safeKeyAttr}')" title="Check Same Phone Alts">Alts</button>
-            <button class="pill" style="background:var(--card2);color:#fff" onclick="event.stopPropagation();showTimeline('${safeKeyAttr}')" title="User Timeline & Mod">Info</button>
-          </div>
-        </div>`;
-      }).join('') || '<div class="card" style="color:var(--muted);font-size:13px">No matching users found.</div>'}
-
-      ${hasMoreUsers ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="userLimit+=30;renderUsersView()">Load More Users (${filtered.length - userLimit} remaining)</button>` : ''}
-    `;
-
-    if (q) {
-      const inp = document.getElementById('u-search');
-      if (inp) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
+    if (Array.isArray(d.logs) && d.logs.length > 0) {
+      const merged = [...d.logs, ...allLogs];
+      const seen = new Set();
+      allLogs = merged.filter((l) => {
+        const uKey = cleanZonexUsername(l.username).toLowerCase();
+        if (!uKey) return false;
+        const tBucket = l.created_at ? Math.floor(new Date(l.created_at).getTime() / 3000) : 0;
+        const actKey = String(l.action || "").trim().toLowerCase();
+        const sig = `${uKey}|${actKey}|${tBucket}`;
+        if (seen.has(sig)) return false;
+        seen.add(sig);
+        return true;
+      });
     }
+
+    const stRep = document.getElementById("st-rep");
+    const stBan = document.getElementById("st-ban");
+    if (stRep) stRep.textContent = allReports.length;
+    if (stBan) stBan.textContent = allBlocked.length;
+
+    buildUsersMap();
+    renderUsersView();
+    if (document.getElementById("v-bans")?.style.display !== "none") renderRepBanView();
   };
 
-  // 4. Fixed 3-Layer Alts Popup (Works for Emoji Names, TrebEdit, Incognito & Wi-Fi)
-  window.showSameDevicePopup = function(key) {
-    const cleanKey = cleanZonexUsername(key).toLowerCase();
-    const target = usersMap[cleanKey] || usersMap[key];
-    if (!target) return toast('User record nahi mila!', 'err');
+  // =========================================================================
+  // 3. 3-LAYER EXACT ALT DETECTOR (HARDWARE DNA + SHARED IP + EMOJI VARIATIONS)
+  // =========================================================================
+  window.findUserAltsList = function (target) {
+    if (!target) return [];
+    const targetHws = target.allHwIds || new Set();
+    const targetIps = target.allIps || new Set();
+    const targetBase = target.baseName || "";
+
+    return Object.values(usersMap)
+      .filter((u) => {
+        if (u.key === target.key) return false;
+        let sameHw = false;
+        for (const hw of targetHws) {
+          if (u.allHwIds && u.allHwIds.has(hw)) { sameHw = true; break; }
+        }
+        let sameIp = false;
+        for (const ip of targetIps) {
+          if (u.allIps && u.allIps.has(ip)) { sameIp = true; break; }
+        }
+        const sameBaseWithSpecial = Boolean(targetBase && u.baseName && targetBase === u.baseName);
+                const tModel = String(target.ua || "").replace(/\[HW:[^\]]+\]/gi, "").trim().toLowerCase();
+        const uModel = String(u.ua || "").replace(/\[HW:[^\]]+\]/gi, "").trim().toLowerCase();
+        const sameModelAndIp = Boolean(!targetHws.size && !u.allHwIds?.size && sameIp && tModel && uModel && tModel === uModel);
+        return sameHw || sameIp || sameBaseWithSpecial || sameModelAndIp;
+
+        
+      })
+      .sort((a, b) => {
+        const aHw = [...targetHws].some((h) => a.allHwIds?.has(h)) ? 2 : 0;
+        const bHw = [...targetHws].some((h) => b.allHwIds?.has(h)) ? 2 : 0;
+        return bHw - aHw || new Date(b.lastTime || 0) - new Date(a.lastTime || 0);
+      });
+  };
+
+  window.showSameDevicePopup = function (key) {
+    const target = resolveUserByKeyOrName(key);
+    if (!target) return toast("User record nahi mila!", "err");
 
     const alts = findUserAltsList(target);
-    const targetHw = (target.hwId || '').toLowerCase();
-    const targetIp = (target.ip && target.ip !== 'Unknown') ? target.ip : '';
+    const targetHws = target.allHwIds || new Set();
+    const targetIps = target.allIps || new Set();
 
     openModal(`
       <div>
@@ -2377,93 +2091,190 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
 
         <div style="background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:10px;font-size:11.5px;color:var(--muted);margin-bottom:10px;line-height:1.5">
           <div><b>Target User:</b> <span style="color:#fff">${esc(target.name)}</span></div>
-          <div><b>Device DNA:</b> <code style="color:#c4b5fd">${esc(target.hwId || 'Not recorded yet')}</code></div>
-          <div><b>Network IP:</b> <code style="color:#93c5fd">${esc(target.ip || 'Unknown')}</code></div>
+          <div><b>Device DNA:</b> <code style="color:#c4b5fd">${esc(target.hwId || "Not captured yet")}</code></div>
+          <div><b>IP Address:</b> <code style="color:#93c5fd">${esc(target.ip || "Unknown")}</code></div>
         </div>
 
-        <div style="max-height:52vh;overflow-y:auto">
-          ${alts.length ? alts.map(a => {
-            const sameHw = targetHw && (a.hwId || '').toLowerCase() === targetHw;
-            const sameIp = targetIp && a.ip === targetIp;
-            const safeAltKey = esc(a.key).replace(/'/g, "\\'");
-            let badge = '<span style="background:rgba(14,165,233,0.18);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700">SAME PHONE MODEL</span>';
-            if (sameHw && sameIp) {
-              badge = '<span style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800">100% SAME PHONE + IP</span>';
-            } else if (sameHw) {
-              badge = '<span style="background:rgba(124,58,237,0.22);color:#d8b4fe;border:1px solid #a855f7;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800">100% SAME PHONE (Incognito/App)</span>';
-            } else if (sameIp) {
-              badge = '<span style="background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid #f59e0b;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700">SAME IP / NETWORK</span>';
-            }
+        ${alts.length > 1 ? `
+          <button class="btn" style="background:var(--red);margin-bottom:10px;padding:9px;font-size:12.5px" data-ban-all-alts="${esc(target.key)}">
+            🚫 Ban All ${alts.length} Linked Alt IDs
+          </button>
+        ` : ""}
 
-            return `
-              <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid ${sameHw ? '#ef4444' : '#f59e0b'}">
-                <div style="min-width:0;flex:1">
-                  <strong>${esc(a.name)}</strong> ${a.banned ? '<span style="color:var(--red);font-size:10px;font-weight:700">[BANNED]</span>' : ''}
-                  <div style="margin-top:4px">${badge}</div>
-                  <div style="font-size:10.5px;color:var(--muted);margin-top:4px">IP: ${esc(a.ip)} • Last: ${fmtTime(a.lastTime)}</div>
-                </div>
-                <div style="display:flex;gap:5px;flex-shrink:0">
-                  <button class="pill" style="background:var(--card2);color:#fff" onclick="showTimeline('${safeAltKey}')">Info</button>
-                  <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(a.name)}','${esc(a.ip)}')">Ban</button>
-                </div>
-              </div>`;
-          }).join('') : '<div class="card" style="color:var(--muted);font-size:12.5px;text-align:center;padding:18px">Is device DNA ya IP se abhi tak koi doosri ID login nahi hui hai.</div>'}
+        <div style="max-height:50vh;overflow-y:auto">
+          ${
+            alts.length
+              ? alts
+                  .map((a) => {
+                    const sameHw = [...targetHws].some((h) => a.allHwIds?.has(h));
+                    const sameIp = [...targetIps].some((ip) => a.allIps?.has(ip));
+                    let badge = `<span style="background:rgba(14,165,233,0.18);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700">EMOJI / NAME VARIATION</span>`;
+                    if (sameHw && sameIp) {
+                      badge = `<span style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800">100% SAME PHONE + IP</span>`;
+                    } else if (sameHw) {
+                      badge = `<span style="background:rgba(124,58,237,0.22);color:#d8b4fe;border:1px solid #a855f7;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800">100% SAME PHONE (Incognito/App)</span>`;
+                    } else if (sameIp) {
+                      badge = `<span style="background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid #f59e0b;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700">SAME IP / NETWORK</span>`;
+                    }
+
+                    return `
+                    <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-left:3px solid ${sameHw ? "#ef4444" : "#f59e0b"}">
+                      <div style="min-width:0;flex:1">
+                        <strong>${esc(a.name)}</strong> ${a.banned ? '<span style="color:var(--red);font-size:10px;font-weight:700">[BANNED]</span>' : ""}
+                        <div style="margin-top:4px">${badge}</div>
+                        <div style="font-size:10.5px;color:var(--muted);margin-top:4px">IP: ${esc(a.ip)} • Last: ${fmtTime(a.lastTime)}</div>
+                      </div>
+                      <div style="display:flex;gap:5px;flex-shrink:0">
+                        <button class="pill" style="background:var(--card2);color:#fff" data-open-tl="${esc(a.key)}">Info</button>
+                        <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(a.name).replace(/'/g, "\\'")}','${esc(a.ip)}')">Ban</button>
+                      </div>
+                    </div>`;
+                  })
+                  .join("")
+              : '<div class="card" style="color:var(--muted);font-size:12.5px;text-align:center;padding:18px">Is device DNA, IP, ya name pattern se abhi tak koi doosri ID login nahi hui hai.</div>'
+          }
         </div>
       </div>
     `);
-  };
 
-  // 5. Clean Modal Close (Unsubscribes Squad Mirror Stream to stop memory leak)
-  const _origCloseModal = window.closeModal;
-  window.closeModal = function() {
-    window._admActiveSquadId = null;
-    if (typeof admSquadSub !== 'undefined' && admSquadSub && sb) {
-      sb.removeChannel(admSquadSub);
-      admSquadSub = null;
-    }
-    if (typeof _origCloseModal === 'function') _origCloseModal();
-  };
-
-  // 6. Smart Scroll Lock in Live Chat Mirror (Does not jump while reading older messages)
-  const _origRenderChats = window.renderChatsView;
-  window.renderChatsView = function() {
-    const oldFeed = document.getElementById('chat-feed');
-    const wasNearBottom = !oldFeed || (oldFeed.scrollHeight - oldFeed.scrollTop - oldFeed.clientHeight < 120);
-    const prevScrollTop = oldFeed ? oldFeed.scrollTop : 0;
-
-    if (typeof _origRenderChats === 'function') _origRenderChats();
-
-    const newFeed = document.getElementById('chat-feed');
-    if (newFeed && !wasNearBottom) {
-      newFeed.scrollTop = prevScrollTop;
+    const banAllBtn = document.querySelector("[data-ban-all-alts]");
+    if (banAllBtn) {
+      banAllBtn.onclick = async () => {
+        if (!(await askBox(`🚫 ${alts.length} linked Alt IDs ko ek saath Global Ban karna hai?`))) return;
+        for (const alt of alts) {
+          if (!alt.banned) await banTarget(alt.name, alt.ip, true);
+        }
+        toast(`🚫 ${alts.length} Alt IDs globally ban kar di gayi!`);
+        closeModal();
+        refreshAll();
+      };
     }
   };
 
-  // 7. Instant Unban UI Sync (Removes BANNED badge immediately without lag)
-  const _origUnbanSingle = window.unbanSingle;
-  window.unbanSingle = async function(username) {
-    if (typeof _origUnbanSingle === 'function') await _origUnbanSingle(username);
-    const k = cleanZonexUsername(username).toLowerCase();
-    allBlocked = (allBlocked || []).filter(b => cleanZonexUsername(b.username).toLowerCase() !== k);
-    if (usersMap[k]) usersMap[k].banned = false;
+  // =========================================================================
+  // 4. USERS TAB VIEW (EMOJI & QUOTE SAFE + QUICK FILTER PILLS)
+  // =========================================================================
+  window.setAdmUserFilterPill = function (mode) {
+    userFilterPill = mode;
     renderUsersView();
   };
 
-  // 8. 2D Vector SVG Mod Manager (Appoint / Update Rank L1-L2 / Revoke)
-  window.openAdminModManager = async function(targetUsername) {
+  window.renderUsersView = function () {
+    const vUsersEl = document.getElementById("v-users");
+    if (!vUsersEl) return;
+
+    const q = (document.getElementById("u-search")?.value || "").toLowerCase();
+    let fullList = Object.values(usersMap).sort((a, b) => b.online - a.online || new Date(b.lastTime || 0) - new Date(a.lastTime || 0));
+
+    const altsCountMap = {};
+    fullList.forEach((u) => {
+      altsCountMap[u.key] = findUserAltsList(u).length;
+    });
+
+    if (userFilterPill === "ONLINE") fullList = fullList.filter((u) => u.online);
+    else if (userFilterPill === "ALTS") fullList = fullList.filter((u) => altsCountMap[u.key] > 0);
+    else if (userFilterPill === "BANNED") fullList = fullList.filter((u) => u.banned);
+
+    const filtered = q ? fullList.filter((u) => (u.name + " " + u.ip + " " + (u.hwId || "")).toLowerCase().includes(q)) : fullList;
+    const isFiltering = Boolean(q || userFilterPill !== "ALL");
+    const visibleList = isFiltering ? filtered : filtered.slice(0, userLimit);
+    const hasMoreUsers = !isFiltering && filtered.length > userLimit;
+
+    vUsersEl.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <input id="u-search" class="inp" style="margin:0;flex:1" value="${esc(q)}" placeholder="Search user, emoji, IP or DNA (${Object.keys(usersMap).length} total)..." oninput="renderUsersView()" />
+        <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">${SVG.ban} <span>Ban Selected</span></button>
+      </div>
+
+      <div class="adm-quick-filter-bar">
+        <button class="pill" style="background:${userFilterPill === "ALL" ? "var(--pri)" : "var(--card2)"};color:#fff" onclick="setAdmUserFilterPill('ALL')">All (${Object.keys(usersMap).length})</button>
+        <button class="pill" style="background:${userFilterPill === "ONLINE" ? "var(--grn)" : "var(--card2)"};color:${userFilterPill === "ONLINE" ? "#000" : "#fff"}" onclick="setAdmUserFilterPill('ONLINE')">Online (${Object.values(usersMap).filter((u) => u.online).length})</button>
+        <button class="pill" style="background:${userFilterPill === "ALTS" ? "var(--amb)" : "var(--card2)"};color:${userFilterPill === "ALTS" ? "#000" : "#fff"}" onclick="setAdmUserFilterPill('ALTS')">Multi-ID Alts (${Object.values(usersMap).filter((u) => altsCountMap[u.key] > 0).length})</button>
+        <button class="pill" style="background:${userFilterPill === "BANNED" ? "var(--red)" : "var(--card2)"};color:#fff" onclick="setAdmUserFilterPill('BANNED')">Banned (${Object.values(usersMap).filter((u) => u.banned).length})</button>
+      </div>
+
+      <div id="u-sel-bar" style="display:none;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--pri)">
+        <span id="u-sel-cnt" style="font-size:12px;font-weight:600">0 Selected</span>
+        <div style="display:flex;gap:6px">
+          <button class="pill" style="background:var(--card);color:#fff" onclick="clearUserSel()">Deselect</button>
+          <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanSelected()">Ban Now</button>
+        </div>
+      </div>
+
+      ${
+        visibleList
+          .map((u) => {
+            const altCount = altsCountMap[u.key] || 0;
+            return `
+            <div class="card u-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;${altCount > 0 ? "border-left:3px solid #f59e0b;" : ""}">
+              <label onclick="event.stopPropagation()" style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
+                <input type="checkbox" class="u-box" value="${esc(u.name)}|${esc(u.ip)}" onchange="updateUserSelBar()" style="width:19px;height:19px;accent-color:var(--pri)" />
+              </label>
+              <div style="flex:1;cursor:pointer;min-width:0" data-open-tl="${esc(u.key)}">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                  <strong>${esc(u.name)}</strong>
+                  ${altCount > 0 ? `<span data-open-alts="${esc(u.key)}" style="font-size:10px;background:rgba(245,158,11,.2);color:#fbbf24;border:1px solid #f59e0b;padding:1px 6px;border-radius:6px;cursor:pointer">+${altCount} Alts</span>` : ""}
+                  ${u.online ? `<span style="font-size:10px;background:rgba(16,185,129,.2);color:var(--grn);padding:2px 6px;border-radius:5px">Live: ${esc(u.room)}</span>` : ""}
+                  ${u.banned ? `<span style="font-size:10px;background:var(--red);color:#fff;padding:2px 6px;border-radius:5px">BANNED</span>` : ""}
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:3px">
+                  IP: <span style="color:#93c5fd;text-decoration:underline dotted;cursor:pointer" onclick="event.stopPropagation();showIpPopup('${esc(u.ip)}')">${esc(u.ip)}</span>
+                  ${u.hwId ? ` • <span style="color:#c4b5fd">${esc(u.hwId.slice(0, 10))}</span>` : ""}
+                  • ${u.history.length} logs • ${fmtTime(u.lastTime)}
+                </div>
+              </div>
+              <div style="display:flex;gap:5px;flex-shrink:0">
+                <button class="pill" style="background:#7c3aed;color:#fff" data-open-alts="${esc(u.key)}">Alts</button>
+                <button class="pill" style="background:var(--card2);color:#fff" data-open-tl="${esc(u.key)}">Info</button>
+              </div>
+            </div>`;
+          })
+          .join("") || '<div class="card" style="color:var(--muted);font-size:13px">No matching users found.</div>'
+      }
+
+      ${hasMoreUsers ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="userLimit+=30;renderUsersView()">Load More Users (${filtered.length - userLimit} remaining)</button>` : ""}
+    `;
+
+    if (q) {
+      const inp = document.getElementById("u-search");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(q.length, q.length);
+      }
+    }
+  };
+
+  // =========================================================================
+  // 5. TIMELINE POPUP + MOD MANAGER + DIRECT PHONE PUSH BROADCASTER
+  // =========================================================================
+  const _origShowTimeline = window.showTimeline;
+  window.showTimeline = function (key) {
+    const u = resolveUserByKeyOrName(key);
+    if (!u) return toast("User timeline nahi mili!", "err");
+    if (typeof _origShowTimeline === "function") _origShowTimeline(u.key);
+
+    const btnRow = document.querySelector('#modal-body div[style*="flex-wrap:wrap"]');
+    if (btnRow && !document.getElementById("adm-tl-mod-btn")) {
+      const mBtn = document.createElement("button");
+      mBtn.id = "adm-tl-mod-btn";
+      mBtn.className = "pill";
+      mBtn.style.cssText = "background:#0284c7;color:#fff";
+      mBtn.setAttribute("data-open-mod", u.name);
+      mBtn.innerHTML = `${SVG.shield} <span>Manage Mod</span>`;
+      btnRow.appendChild(mBtn);
+    }
+  };
+
+  window.openAdminModManager = async function (targetUsername) {
     const cleanName = cleanZonexUsername(targetUsername);
-    const { data: chk, error } = await sb.rpc('admin_check_mod_status', {
+    const { data: chk, error } = await sb.rpc("admin_check_mod_status", {
       p_admin_user: admCreds.user,
       p_admin_hash: admCreds.hash,
       p_target_user: cleanName
     });
 
-    if (error || !chk || !chk.success) {
-      return toast(chk?.error || error?.message || 'Verification error!', 'err');
-    }
-    if (!chk.is_reserved) {
-      return toast(`"${cleanName}" is a Guest user. Only Reserved IDs can be appointed as Mod.`, 'err');
-    }
+    if (error || !chk || !chk.success) return toast(chk?.error || error?.message || "Verification error!", "err");
+    if (!chk.is_reserved) return toast(`"${cleanName}" is a Guest user. Only Reserved IDs can be appointed as Mod.`, "err");
 
     const isMod = !!chk.is_mod;
     const curLvl = Number(chk.mod_level || 1);
@@ -2478,7 +2289,7 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
         </div>
         <div style="background:var(--bg);border:1px solid var(--border);padding:11px;border-radius:12px;font-size:12px;margin-bottom:12px">
-          <div>Status: <b style="color:${isMod ? '#38bdf8' : 'var(--muted)'}">${isMod ? `Active Mod (Rank L${curLvl})` : 'Standard Reserved User'}</b></div>
+          <div>Status: <b style="color:${isMod ? "#38bdf8" : "var(--muted)"}">${isMod ? `Active Mod (Rank L${curLvl})` : "Standard Reserved User"}</b></div>
           <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5">
             • <b>Rank L1:</b> Max 5m Mute, 3 Kicks/24h<br>
             • <b>Rank L2:</b> Max 15m Mute, 5 Kicks/24h
@@ -2486,24 +2297,24 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         </div>
         <label style="font-size:11.5px;color:var(--muted);font-weight:600">Select Mod Rank:</label>
         <select id="adm-mod-lvl-sel" class="inp" style="margin-top:5px">
-          <option value="1" ${curLvl === 1 ? 'selected' : ''}>Rank L1 — Standard Mod (5m Mute, 3 Kicks)</option>
-          <option value="2" ${curLvl === 2 ? 'selected' : ''}>Rank L2 — Senior Mod (15m Mute, 5 Kicks)</option>
+          <option value="1" ${curLvl === 1 ? "selected" : ""}>Rank L1 — Standard Mod (5m Mute, 3 Kicks)</option>
+          <option value="2" ${curLvl === 2 ? "selected" : ""}>Rank L2 — Senior Mod (15m Mute, 5 Kicks)</option>
         </select>
-        <input id="adm-mod-note-inp" class="inp" value="${esc(chk.mod_notes || '')}" placeholder="Admin note (optional)..." />
+        <input id="adm-mod-note-inp" class="inp" value="${esc(chk.mod_notes || "")}" placeholder="Admin note (optional)..." />
         <div style="display:flex;gap:8px;margin-top:6px">
-          <button class="btn" style="background:#0284c7;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName)}', true)">
-            ${SVG.check} <span>${isMod ? 'Update Rank' : 'Appoint Mod'}</span>
+          <button class="btn" style="background:#0284c7;display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName).replace(/'/g, "\\'")}', true)">
+            ${SVG.check} <span>${isMod ? "Update Rank" : "Appoint Mod"}</span>
           </button>
-          ${isMod ? `<button class="btn" style="background:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName)}', false)">${SVG.trash} <span>Revoke</span></button>` : ''}
+          ${isMod ? `<button class="btn" style="background:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:6px" onclick="saveAdminModStatus('${esc(cleanName).replace(/'/g, "\\'")}', false)">${SVG.trash} <span>Revoke</span></button>` : ""}
         </div>
       </div>
     `);
   };
 
-  window.saveAdminModStatus = async function(targetName, makeMod) {
-    const lvl = Number(document.getElementById('adm-mod-lvl-sel')?.value || 1);
-    const notes = document.getElementById('adm-mod-note-inp')?.value.trim() || '';
-    const { data, error } = await sb.rpc('admin_manage_mod', {
+  window.saveAdminModStatus = async function (targetName, makeMod) {
+    const lvl = Number(document.getElementById("adm-mod-lvl-sel")?.value || 1);
+    const notes = document.getElementById("adm-mod-note-inp")?.value.trim() || "";
+    const { data, error } = await sb.rpc("admin_manage_mod", {
       p_admin_user: admCreds.user,
       p_admin_hash: admCreds.hash,
       p_target_user: targetName,
@@ -2511,59 +2322,45 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       p_mod_level: lvl,
       p_notes: notes
     });
-    if (error || !data || !data.success) return toast(data?.error || error?.message || 'Error!', 'err');
+    if (error || !data || !data.success) return toast(data?.error || error?.message || "Error!", "err");
     closeModal();
     toast(makeMod ? `${targetName} appointed as Mod (Rank L${lvl})` : `${targetName} removed from Mod`);
-    if (document.getElementById('v-bans')?.style.display !== 'none') renderRepBanView();
+    if (document.getElementById("v-bans")?.style.display !== "none") renderRepBanView();
     refreshAll();
   };
 
-  // Inject "Manage Mod" 2D SVG button inside User Timeline Modal
-  const _origShowTimeline = window.showTimeline;
-  window.showTimeline = function(key) {
-    const cleanKey = cleanZonexUsername(key).toLowerCase();
-    const resolvedKey = usersMap[cleanKey] ? cleanKey : key;
-    if (typeof _origShowTimeline === 'function') _origShowTimeline(resolvedKey);
-    const u = usersMap[resolvedKey];
-    if (!u) return;
-    const btnRow = document.querySelector('#modal-body div[style*="flex-wrap:wrap"]');
-    if (btnRow && !document.getElementById('adm-tl-mod-btn')) {
-      const mBtn = document.createElement('button');
-      mBtn.id = 'adm-tl-mod-btn';
-      mBtn.className = 'pill';
-      mBtn.style.cssText = 'background:#0284c7;color:#fff';
-      mBtn.innerHTML = `${SVG.shield} <span>Manage Mod</span>`;
-      mBtn.onclick = () => openAdminModManager(u.name);
-      btnRow.appendChild(mBtn);
-    }
-  };
-
-  // 9. Mod Activity & User Complaints Panel in Rep/Ban Tab
+  // Mod Logs & Complaints in Rep/Ban Tab
   const _origRenderRepBan = window.renderRepBanView;
-  window.renderRepBanView = async function() {
-    if (typeof _origRenderRepBan === 'function') _origRenderRepBan();
-    const container = document.getElementById('v-bans');
+  window.renderRepBanView = async function () {
+    if (typeof _origRenderRepBan === "function") _origRenderRepBan();
+    const container = document.getElementById("v-bans");
     if (!container) return;
 
     const [{ data: modLogs }, { data: activeMods }] = await Promise.all([
-      sb.from('mod_actions').select('*').order('created_at', { ascending: false }).limit(40),
-      sb.from('reserved_users').select('username, mod_level').eq('is_mod', true)
+      sb.from("mod_actions").select("*").order("created_at", { ascending: false }).limit(40),
+      sb.from("reserved_users").select("username, mod_level").eq("is_mod", true)
     ]);
 
-    document.getElementById('adm-mod-monitor-box')?.remove();
-    const modBox = document.createElement('div');
-    modBox.id = 'adm-mod-monitor-box';
-    modBox.className = 'card';
-    modBox.style.borderLeft = '3px solid #0ea5e9';
-    modBox.style.marginBottom = '14px';
+    document.getElementById("adm-mod-monitor-box")?.remove();
+    const modBox = document.createElement("div");
+    modBox.id = "adm-mod-monitor-box";
+    modBox.className = "card";
+    modBox.style.borderLeft = "3px solid #0ea5e9";
+    modBox.style.marginBottom = "14px";
 
-    const modsBadges = (activeMods || []).map(m =>
-      `<span class="adm-vec-pill" onclick="openAdminModManager('${esc(m.username)}')" style="background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8">
+    const modsBadges = (activeMods || [])
+      .map(
+        (m) =>
+          `<span class="adm-vec-pill" data-open-mod="${esc(m.username)}" style="background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8">
         ${SVG.shield} <span>${esc(m.username)} (L${m.mod_level || 1})</span>
       </span>`
-    ).join(' ');
+      )
+      .join(" ");
 
-    const logsHtml = (modLogs || []).map(l => `
+    const logsHtml =
+      (modLogs || [])
+        .map(
+          (l) => `
       <div class="adm-mod-log-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
           <span style="display:inline-flex;align-items:center;gap:5px;color:#38bdf8;font-weight:700">
@@ -2573,9 +2370,10 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           <span style="font-size:10px;color:var(--muted)">${fmtTime(l.created_at)}</span>
         </div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px">Room: ${esc(l.room)} • Reason: ${esc(l.reason)}</div>
-        ${l.user_complaint ? `<div style="margin-top:6px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;padding:6px 9px;border-radius:8px;font-size:11.5px;display:flex;align-items:center;gap:6px">${SVG.alert}<span><b>User Complaint:</b> ${esc(l.user_complaint)}</span></div>` : ''}
-      </div>
-    `).join('') || '<div style="font-size:12px;color:var(--muted);margin-top:6px">No moderator actions recorded yet.</div>';
+        ${l.user_complaint ? `<div style="margin-top:6px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;padding:6px 9px;border-radius:8px;font-size:11.5px;display:flex;align-items:center;gap:6px">${SVG.alert}<span><b>User Complaint:</b> ${esc(l.user_complaint)}</span></div>` : ""}
+      </div>`
+        )
+        .join("") || '<div style="font-size:12px;color:var(--muted);margin-top:6px">No moderator actions recorded yet.</div>';
 
     modBox.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -2586,209 +2384,176 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         <button class="pill" style="background:var(--card2);color:#fff" onclick="renderRepBanView()">${SVG.refresh} <span>Refresh</span></button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        ${modsBadges || '<span style="font-size:11px;color:var(--muted)">No active Mods yet (Tap any Reserved User in Users tab -> Manage Mod).</span>'}
+        ${modsBadges || '<span style="font-size:11px;color:var(--muted)">No active Mods yet (Tap any Reserved User in Users tab -> Info -> Manage Mod).</span>'}
       </div>
       <div style="max-height:260px;overflow-y:auto">${logsHtml}</div>
     `;
-
     container.insertBefore(modBox, container.firstChild);
   };
 
-  // Safe Boot: Render only if dashboard is already unlocked
-  if (document.getElementById('v-users')) {
-    buildUsersMap();
-    renderUsersView();
-  }
-      window.findUserAltsList = function(target) {
-    if (!target) return [];
-    const targetHw = (target.hwId || '').trim().toLowerCase();
-    const targetIp = (target.ip && target.ip !== 'Unknown') ? target.ip : '';
-    const targetUa = (target.ua || '').replace(/\[HW:[^\]]+\]/gi, '').trim().toLowerCase();
+  // Direct Phone Push Notification Broadcaster inside Inbox Tab
+  window.sendAdminPhonePushFromPanel = async function () {
+    const title = document.getElementById("adm-push-title")?.value.trim() || "ZonexChat Update";
+    const body = document.getElementById("adm-push-body")?.value.trim();
+    if (!body) return toast("Pehle notification message likhein!", "err");
 
-    return Object.values(usersMap).filter(u => {
-      if (u.key === target.key) return false;
-      const uHw = (u.hwId || '').trim().toLowerCase();
-
-      if (targetHw && uHw) {
-        return targetHw === uHw;
-      }
-
-      if (!targetHw && !uHw && targetIp && targetUa) {
-        const uIp = (u.ip && u.ip !== 'Unknown') ? u.ip : '';
-        const uUa = (u.ua || '').replace(/\[HW:[^\]]+\]/gi, '').trim().toLowerCase();
-        return targetIp === uIp && targetUa === uUa;
-      }
-
-      return false;
-    }).sort((a, b) => new Date(b.lastTime || 0) - new Date(a.lastTime || 0));
+    const btn = document.getElementById("adm-push-send-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+    try {
+      const { data, error } = await sb.functions.invoke(EDGE_PUSH_FN, {
+        body: { title, body, url: "/" }
+      });
+      if (error) throw error;
+      document.getElementById("adm-push-title").value = "";
+      document.getElementById("adm-push-body").value = "";
+      toast(`🔔 Phone Push sent to ${data?.sent || 0} Reserved user(s)!`);
+    } catch (err) {
+      toast("Push Error: " + err.message, "err");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Send Push"; }
+    }
   };
 
-  if (document.getElementById('v-users')) {
+  const _origLoadInboxV3 = window.loadInboxTab;
+  window.loadInboxTab = async function () {
+    if (typeof _origLoadInboxV3 === "function") await _origLoadInboxV3();
+    const inboxView = document.getElementById("v-inbox");
+    if (inboxView && !document.getElementById("adm-phone-push-card")) {
+      const pushCard = document.createElement("div");
+      pushCard.id = "adm-phone-push-card";
+      pushCard.className = "card";
+      pushCard.style.borderLeft = "3px solid #10b981";
+      pushCard.innerHTML = `
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;color:#10b981">
+          ${SVG.bell}
+          <h3 style="font-size:14.5px">Direct Phone Notification (Reserved Users)</h3>
+        </div>
+        <input id="adm-push-title" class="inp" style="margin-bottom:6px" maxlength="60" placeholder="Notification Title (e.g., ZonexChat Update!)" />
+        <div style="display:flex;gap:6px">
+          <input id="adm-push-body" class="inp" style="margin:0;flex:1" maxlength="160" placeholder="Message for Reserved users' phones..." />
+          <button id="adm-push-send-btn" class="pill" style="background:var(--grn);color:#000" onclick="sendAdminPhonePushFromPanel()">Send Push</button>
+        </div>
+      `;
+      inboxView.insertBefore(pushCard, inboxView.firstChild);
+    }
+  };
+
+  // =========================================================================
+  // 6. CLEAN MODAL CLOSE, SMART SCROLL LOCK & BATTERY-SAFE REALTIME SYNC
+  // =========================================================================
+  const _origCloseModal = window.closeModal;
+  window.closeModal = function () {
+    window._admActiveSquadId = null;
+    if (typeof admSquadSub !== "undefined" && admSquadSub && sb) {
+      sb.removeChannel(admSquadSub);
+      admSquadSub = null;
+    }
+    if (typeof _origCloseModal === "function") _origCloseModal();
+  };
+
+  const _origRenderChats = window.renderChatsView;
+  window.renderChatsView = function () {
+    const oldFeed = document.getElementById("chat-feed");
+    const wasNearBottom = !oldFeed || oldFeed.scrollHeight - oldFeed.scrollTop - oldFeed.clientHeight < 120;
+    const prevScrollTop = oldFeed ? oldFeed.scrollTop : 0;
+    if (typeof _origRenderChats === "function") _origRenderChats();
+    const newFeed = document.getElementById("chat-feed");
+    if (newFeed && !wasNearBottom) newFeed.scrollTop = prevScrollTop;
+  };
+
+  const _origUnbanSingle = window.unbanSingle;
+  window.unbanSingle = async function (username) {
+    if (typeof _origUnbanSingle === "function") await _origUnbanSingle(username);
+    const k = cleanZonexUsername(username).toLowerCase();
+    allBlocked = (allBlocked || []).filter((b) => cleanZonexUsername(b.username).toLowerCase() !== k);
+    if (usersMap[k]) usersMap[k].banned = false;
     renderUsersView();
-  }
-
-
-})();
-   // === REAL-TIME AUTO-SYNC ENGINE (KHULTE HI FRESH DATA • NO MANUAL REFRESH NEEDED) ===
-  let admAutoSyncSub = null;
-  let admSyncDebounce = null;
+  };
 
   function triggerSilentFullSync() {
     clearTimeout(admSyncDebounce);
     admSyncDebounce = setTimeout(async () => {
       if (!sb || !admCreds || !admCreds.user) return;
       try {
-        const [{ data }, { data: freshLogs }, r3, r4] = await Promise.all([
-          sb.rpc('admin_verify_and_fetch', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
-          sb.rpc('admin_get_fresh_user_dna', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
-          sb.from('room_visits').select('*').order('last_seen', { ascending: false }).limit(500),
-          sb.from('private_messages').select('sender_name,receiver_name,created_at').order('created_at', { ascending: false }).limit(500)
+                const [{ data }, { data: freshLogs }, r3, r4, r5] = await Promise.all([
+          sb.rpc("admin_verify_and_fetch", { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
+          sb.rpc("admin_get_fresh_user_dna", { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash }),
+          sb.from("room_visits").select("*").order("last_seen", { ascending: false }).limit(500),
+          sb.from("private_messages").select("sender_name,receiver_name,created_at").order("created_at", { ascending: false }).limit(500),
+          sb.from("activity_logs").select("username,action,ip_address,user_agent,created_at").order("created_at", { ascending: false }).limit(500)
         ]);
+        if (data) {
+          const directLogs = Array.isArray(r5?.data) ? r5.data : [];
+          data.logs = [...directLogs, ...(Array.isArray(freshLogs) ? freshLogs : []), ...(Array.isArray(data.logs) ? data.logs : [])];
+        }
 
         if (data) {
           const newestFirst = Array.isArray(freshLogs) ? freshLogs : [];
           const baseLogs = Array.isArray(data.logs) ? data.logs : [];
           data.logs = [...newestFirst, ...baseLogs];
 
-          const existingKeys = new Set(data.logs.map(l => cleanZonexUsername(l.username).toLowerCase()));
+          const existingKeys = new Set(data.logs.map((l) => cleanZonexUsername(l.username).toLowerCase()));
           const addMissingUser = (rawName, actionTxt, timeVal) => {
             const clean = cleanZonexUsername(rawName);
             const k = clean.toLowerCase();
-            if (k && k !== 'admin' && k !== 'visitor' && !existingKeys.has(k)) {
+            if (k && k !== "admin" && k !== "visitor" && !existingKeys.has(k)) {
               existingKeys.add(k);
-              data.logs.push({ username: clean, action: actionTxt, ip_address: 'Unknown', created_at: timeVal });
+              data.logs.push({ username: clean, action: actionTxt, ip_address: "Unknown", created_at: timeVal });
             }
           };
-
-          (r3.data || []).forEach(v => addMissingUser(v.username, 'Visited ' + (v.room || 'room'), v.last_seen));
-          (r4.data || []).forEach(m => {
-            addMissingUser(m.sender_name, 'Sent DM', m.created_at);
-            addMissingUser(m.receiver_name, 'Received DM', m.created_at);
+          (r3.data || []).forEach((v) => addMissingUser(v.username, "Visited " + (v.room || "room"), v.last_seen));
+          (r4.data || []).forEach((m) => {
+            addMissingUser(m.sender_name, "Sent DM", m.created_at);
+            addMissingUser(m.receiver_name, "Received DM", m.created_at);
           });
-
           applyFetchedData(data);
         }
       } catch (e) {}
-    }, 350);
+    }, 400);
   }
 
   function startRealtimeAdminWatchers() {
     if (!sb || admAutoSyncSub) return;
-    admAutoSyncSub = sb.channel('admin-realtime-master-sync')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_logs' }, () => {
+    admAutoSyncSub = sb
+      .channel("admin-realtime-master-sync")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_logs" }, () => triggerSilentFullSync())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports" }, () => {
+        toast("🚨 New User Report Received!");
         triggerSilentFullSync();
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reports' }, () => {
-        toast('🚨 New User Report Received!');
-        triggerSilentFullSync();
+      .on("postgres_changes", { event: "*", schema: "public", table: "mod_actions" }, () => {
+        if (document.getElementById("v-bans")?.style.display !== "none") renderRepBanView();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'mod_actions' }, () => {
-        if (document.getElementById('v-bans')?.style.display !== 'none') renderRepBanView();
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_feedback' }, () => {
-        toast('📩 New Message in Contact Inbox!');
-        if (document.getElementById('v-inbox')?.style.display !== 'none') loadInboxTab();
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_feedback" }, () => {
+        toast("📩 New Message in Contact Inbox!");
+        if (document.getElementById("v-inbox")?.style.display !== "none") loadInboxTab();
       })
       .subscribe();
   }
 
-  // Hook renderShell so the moment Admin Panel opens, it loads 100% fresh real data automatically
   const _origRenderShellSync = window.renderShell;
-  window.renderShell = function(initData) {
-    if (typeof _origRenderShellSync === 'function') _origRenderShellSync(initData);
+  window.renderShell = function (initData) {
+    if (typeof _origRenderShellSync === "function") _origRenderShellSync(initData);
     triggerSilentFullSync();
     startRealtimeAdminWatchers();
   };
 
-  // If Admin Panel is ALREADY open right now, sync immediately & start live listeners
-  if (document.getElementById('v-users') && admCreds && admCreds.user) {
+  if (document.getElementById("v-users") && admCreds && admCreds.user) {
+    buildUsersMap();
+    renderUsersView();
     triggerSilentFullSync();
     startRealtimeAdminWatchers();
   }
 
-  // Background safety sync every 25 seconds (only when tab is visible)
   setInterval(() => {
-    if (!document.hidden && document.getElementById('v-users') && admCreds && admCreds.user) {
+    if (!document.hidden && document.getElementById("v-users") && admCreds && admCreds.user) {
       triggerSilentFullSync();
     }
-  }, 25000);
-  // === ZERO-DUPLICATE ENTRY FIX + DEEP MULTI-DNA ALTS LINKER ===
-  window.applyFetchedData = function(d) {
-    if (!d) return;
-    if (Array.isArray(d.reports)) allReports = d.reports;
-    if (Array.isArray(d.blocked)) allBlocked = d.blocked;
-
-    if (Array.isArray(d.logs) && d.logs.length > 0) {
-      const merged = [...d.logs, ...allLogs];
-      const seen = new Set();
-      allLogs = merged.filter(l => {
-        const uKey = cleanZonexUsername(l.username).toLowerCase();
-        if (!uKey) return false;
-        // Normalize timestamp to 3-second bucket so +00:00 vs Z never creates duplicate rows
-        const tBucket = l.created_at ? Math.floor(new Date(l.created_at).getTime() / 3000) : 0;
-        const actKey = String(l.action || '').trim().toLowerCase();
-        const sig = `${uKey}|${actKey}|${tBucket}`;
-        if (seen.has(sig)) return false;
-        seen.add(sig);
-        return true;
-      });
-    }
-
-    const stRep = document.getElementById('st-rep');
-    const stBan = document.getElementById('st-ban');
-    if (stRep) stRep.textContent = allReports.length;
-    if (stBan) stBan.textContent = allBlocked.length;
-
-    buildUsersMap();
-    renderUsersView();
-    if (document.getElementById('v-bans')?.style.display !== 'none') renderRepBanView();
-  };
-
-  // Collect ALL hwIds ever used by each user (so old hwId + new hwId both link together!)
-  const _prevBuildMap2 = window.buildUsersMap;
-  window.buildUsersMap = function() {
-    if (typeof _prevBuildMap2 === 'function') _prevBuildMap2();
-
-    Object.values(usersMap).forEach(u => {
-      u.allHwIds = new Set();
-      if (u.hwId) u.allHwIds.add(u.hwId.toLowerCase());
-    });
-
-    (allLogs || []).forEach(l => {
-      const k = cleanZonexUsername(l.username).toLowerCase();
-      const u = usersMap[k];
-      if (!u || !l.user_agent) return;
-      const m = String(l.user_agent).match(/\[HW:([^\]]+)\]/i);
-      if (m && m[1]) {
-        const cleanHw = m[1].trim().toLowerCase();
-        u.allHwIds.add(cleanHw);
-        u.hwId = m[1].trim(); // Keep latest hwId as primary
-      }
-    });
-  };
-
-  // Match users if ANY of their recorded hwIds overlap (100% catches Chrome + Incognito + TrebEdit)
-  window.findUserAltsList = function(target) {
-    if (!target) return [];
-    const targetSet = target.allHwIds || new Set(target.hwId ? [target.hwId.toLowerCase()] : []);
-    if (targetSet.size === 0) return [];
-
-    return Object.values(usersMap).filter(u => {
-      if (u.key === target.key) return false;
-      const uSet = u.allHwIds || new Set(u.hwId ? [u.hwId.toLowerCase()] : []);
-      for (const hw of targetSet) {
-        if (uSet.has(hw)) return true;
-      }
-      return false;
-    }).sort((a, b) => new Date(b.lastTime || 0) - new Date(a.lastTime || 0));
-  };
-
-  if (document.getElementById('v-users')) {
-    buildUsersMap();
-    renderUsersView();
-  }
-
-
+  }, 30000);
+    window.addEventListener("beforeunload", () => {
+    if (admAutoSyncSub && sb) sb.removeChannel(admAutoSyncSub);
+  });
+})();
 </script>
 
 </body>
