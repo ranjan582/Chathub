@@ -8288,7 +8288,7 @@
     document.getElementById("zx-push-permission-modal")?.classList.add("active");
   };
 
-  window.checkAndPromptPushEveryLogin = async function () {
+    window.checkAndPromptPushEveryLogin = async function () {
     if (!isReservedEligible()) return;
     const isEditorOrLocal = !window.location.protocol.startsWith("http");
     const hasPushSupport = ("Notification" in window) && ("serviceWorker" in navigator);
@@ -8296,7 +8296,10 @@
     if (!isEditorOrLocal && hasPushSupport) {
       if (Notification.permission === "denied") return;
       const alreadyOn = await isPushCurrentlyActive();
-      if (alreadyOn) return;
+      if (alreadyOn) {
+        window.enableDirectWebPush(true);
+        return;
+      }
     }
 
     const tryShow = () => {
@@ -8309,59 +8312,82 @@
     setTimeout(tryShow, 1200);
   };
 
-  window.enableDirectWebPush = async function () {
+  window.enableDirectWebPush = async function (silentAutoSync = false) {
     if (!isReservedEligible()) {
-      closeModal("zx-push-permission-modal");
-      return alert("Notifications are available only for Reserved ID users!");
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        alert("Notifications are available only for Reserved ID users!");
+      }
+      return;
     }
     const btn = document.getElementById("zx-enable-push-btn");
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      closeModal("zx-push-permission-modal");
-      return alert("Notifications are not supported on this browser.");
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        alert("Notifications are not supported on this browser.");
+      }
+      return;
     }
     if (!ZX_VAPID_PUBLIC_KEY || ZX_VAPID_PUBLIC_KEY.includes("PASTE_YOUR")) {
-      closeModal("zx-push-permission-modal");
-      return alert("Please paste your VAPID Public Key first!");
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        alert("Please paste your VAPID Public Key first!");
+      }
+      return;
     }
 
-    if (btn) { btn.disabled = true; btn.innerText = "Enabling..."; }
+    if (btn && !silentAutoSync) { btn.disabled = true; btn.innerText = "Enabling..."; }
     try {
-      const permission = await Notification.requestPermission();
+      const permission = silentAutoSync ? Notification.permission : await Notification.requestPermission();
       if (permission !== "granted") {
-        closeModal("zx-push-permission-modal");
-        refreshPushSettingButton();
-        return alert("Notification permission was blocked in browser settings.");
+        if (!silentAutoSync) {
+          closeModal("zx-push-permission-modal");
+          refreshPushSettingButton();
+          alert("Browser notification permission is blocked. Please allow notifications in site settings.");
+        }
+        return;
       }
 
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
 
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(ZX_VAPID_PUBLIC_KEY)
-      });
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(ZX_VAPID_PUBLIC_KEY)
+        });
+      }
 
       const subJson = sub.toJSON();
       if (supabaseClient && subJson.endpoint) {
-        await supabaseClient.from("push_subscriptions").upsert({
-          user_id: currentUser.id,
-          username: currentUser.name,
+        const { error: dbErr } = await supabaseClient.from("push_subscriptions").upsert({
+          user_id: String(currentUser.id || currentUser.name),
+          username: String(currentUser.name || "ReservedUser"),
           is_reserved: true,
           endpoint: subJson.endpoint,
           p256dh: subJson.keys?.p256dh || "",
           auth: subJson.keys?.auth || ""
         }, { onConflict: "endpoint" });
+
+        if (dbErr) {
+          if (!silentAutoSync) alert("Database Save Error: " + dbErr.message);
+          return;
+        }
       }
 
-      closeModal("zx-push-permission-modal");
-      refreshPushSettingButton();
-      alert("Notifications Enabled! / सूचनाएं चालू हो गई हैं!");
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        refreshPushSettingButton();
+        alert("Notifications Enabled & Saved! / सूचनाएं चालू हो गई हैं!");
+      }
     } catch (err) {
-      alert("Push setup error: " + err.message);
+      if (!silentAutoSync) alert("Push setup error: " + err.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.innerText = "Allow / अनुमति दें"; }
+      if (btn && !silentAutoSync) { btn.disabled = false; btn.innerText = "Allow / अनुमति दें"; }
     }
   };
+
 
   window.disableDirectWebPush = async function () {
     try {
