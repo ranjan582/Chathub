@@ -1654,7 +1654,11 @@
         const s = document.createElement("script");
         s.src = ["https:", "", "cdn.jsdelivr.net", "npm", "@supabase", "supabase-js@2.45.0", "dist", "umd", "supabase.min.js"].join("/");
         s.onload = () => {
-          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+Object.keys(localStorage).forEach((k) => { if (k.startsWith("sb-")) localStorage.removeItem(k); });
+supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+});
+
           if (!document.getElementById("home-screen").classList.contains("active")) {
             setupPresence(true);
           }
@@ -8424,6 +8428,8 @@
   });
 
     window.launchSquadMediaBox = function (mediaObj, senderName) {
+      window.open = function () { return null; };
+
     const box = document.getElementById("zx-wt-player-box");
     const mini = document.getElementById("zx-wt-mini-pill");
     const wrap = document.getElementById("zx-wt-frame-wrap");
@@ -8474,20 +8480,40 @@
           });
         }
       }, 900);
-     } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
+          } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
+      wrap.removeAttribute("style");
       wrap.classList.add("is-reel");
       wrap.style.background = "#090d16";
-      wrap.style.overflow = "hidden";
       const cleanReelUrl = [proto, "", igHost, "reel", mediaObj.shortcode, ""].join("/");
-const directEmbedUrl = [proto, "", igHost, "p", mediaObj.shortcode, "embed", ""].join("/");
+      const igEmbedScript = [proto, "", igHost, "embed.js"].join("/");
 
-
+      // Zero external exit buttons (No Open App link — user stays 100% inside ZonexChat)
       wrap.innerHTML = `
-        <iframe src="${directEmbedUrl}" allowtransparency="true" allowfullscreen="true" frameborder="0" scrolling="no" style="width:100%;height:calc(100% + 56px);margin-top:-54px;border:none;background:#090d16;display:block;"></iframe>
-        <a href="${cleanReelUrl}" target="_blank" rel="noopener" style="position:absolute;bottom:8px;right:8px;background:rgba(15,23,42,0.88);color:#fff;font-size:10px;padding:4px 9px;border-radius:6px;text-decoration:none;font-weight:700;z-index:10;">Open App ↗</a>
+        <blockquote class="instagram-media" data-instgrm-permalink="${cleanReelUrl}?utm_source=ig_embed&amp;utm_campaign=loading" data-instgrm-version="14" style="background:#090d16; border:0; border-radius:12px; margin:0 auto; max-width:100%; min-width:260px; padding:0; width:100%;"></blockquote>
       `;
-    
+
+      const runIgEmbed = () => {
+        if (window.instgrm && window.instgrm.Embeds) {
+          window.instgrm.Embeds.process();
+        }
+      };
+
+      if (window.instgrm && window.instgrm.Embeds) {
+        runIgEmbed();
+      } else {
+        const oldScript = document.getElementById("zx-ig-embed-js");
+        if (oldScript) oldScript.remove();
+        const s = document.createElement("script");
+        s.id = "zx-ig-embed-js";
+        s.async = true;
+        s.src = igEmbedScript;
+        s.onload = runIgEmbed;
+        document.body.appendChild(s);
+      }
+      setTimeout(runIgEmbed, 700);
+      setTimeout(runIgEmbed, 1800);
     }
+
   };
 
 
