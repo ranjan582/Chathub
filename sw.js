@@ -10,7 +10,7 @@ self.addEventListener("push", function (event) {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "/favicon.png",
-      badge: "/favicon.png",
+      badge: '/badge.png',
       vibrate: [200, 100, 200],
       data: { url: data.url || "/" }
     })
