@@ -8312,7 +8312,7 @@
     setTimeout(tryShow, 1200);
   };
 
-  window.enableDirectWebPush = async function (silentAutoSync = false) {
+    window.enableDirectWebPush = async function (silentAutoSync = false) {
     if (!isReservedEligible()) {
       if (!silentAutoSync) {
         closeModal("zx-push-permission-modal");
@@ -8328,13 +8328,6 @@
       }
       return;
     }
-    if (!ZX_VAPID_PUBLIC_KEY || ZX_VAPID_PUBLIC_KEY.includes("PASTE_YOUR")) {
-      if (!silentAutoSync) {
-        closeModal("zx-push-permission-modal");
-        alert("Please paste your VAPID Public Key first!");
-      }
-      return;
-    }
 
     if (btn && !silentAutoSync) { btn.disabled = true; btn.innerText = "Enabling..."; }
     try {
@@ -8343,7 +8336,7 @@
         if (!silentAutoSync) {
           closeModal("zx-push-permission-modal");
           refreshPushSettingButton();
-          alert("Browser notification permission is blocked. Please allow notifications in site settings.");
+          alert("Browser notification permission is blocked. Please allow notifications in browser site settings.");
         }
         return;
       }
@@ -8351,7 +8344,7 @@
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
 
-            let sub = await reg.pushManager.getSubscription();
+      let sub = await reg.pushManager.getSubscription();
       if (sub && !silentAutoSync) {
         await sub.unsubscribe().catch(() => {});
         sub = null;
@@ -8363,28 +8356,39 @@
         });
       }
 
-            const subJson = sub.toJSON();
-      if (supabaseClient && subJson.endpoint) {
-        await supabaseClient.from("push_subscriptions").delete().eq("endpoint", subJson.endpoint);
-        const { error: dbErr } = await supabaseClient.from("push_subscriptions").insert({
+      const subJson = sub.toJSON();
+      if (!supabaseClient) {
+        if (!silentAutoSync) alert("Server not connected yet, try again in 2 seconds!");
+        return;
+      }
+      if (!subJson || !subJson.endpoint) {
+        if (!silentAutoSync) alert("Browser did not return a push endpoint!");
+        return;
+      }
+
+      await supabaseClient.from("push_subscriptions").delete().eq("endpoint", subJson.endpoint);
+      const { data: insertedRow, error: dbErr } = await supabaseClient
+        .from("push_subscriptions")
+        .insert({
           user_id: String(currentUser.id || currentUser.name),
           username: String(currentUser.name || "ReservedUser"),
           is_reserved: true,
           endpoint: subJson.endpoint,
           p256dh: subJson.keys?.p256dh || "",
           auth: subJson.keys?.auth || ""
-        });
+        })
+        .select("id")
+        .single();
 
-        if (dbErr) {
-          alert("Push DB Error: " + dbErr.message);
-          return;
-        }
+      if (dbErr || !insertedRow) {
+        alert("Push DB Save Failed: " + (dbErr?.message || "Row not saved. Run the GRANT SQL in Supabase!"));
+        return;
       }
 
       if (!silentAutoSync) {
         closeModal("zx-push-permission-modal");
         refreshPushSettingButton();
-        alert("Notifications Enabled & Saved! / सूचनाएं चालू हो गई हैं!");
+        alert(`Notifications Enabled & Verified! (Saved for ${currentUser.name})`);
       }
     } catch (err) {
       if (!silentAutoSync) alert("Push setup error: " + err.message);
@@ -8392,7 +8396,6 @@
       if (btn && !silentAutoSync) { btn.disabled = false; btn.innerText = "Allow / अनुमति दें"; }
     }
   };
-
 
   window.disableDirectWebPush = async function () {
     try {
