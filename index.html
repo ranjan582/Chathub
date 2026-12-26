@@ -8503,9 +8503,9 @@
   };
 
   // Hooks for Control Center, Login, Guest Upgrade & Private DM Auto Push
-  const _origOpenHub = window.openAllInOneSettingsHub;
+  const _origOpenHubPush = window.openAllInOneSettingsHub;
   window.openAllInOneSettingsHub = function () {
-    if (typeof _origOpenHub === "function") _origOpenHub();
+    if (typeof _origOpenHubPush === "function") _origOpenHubPush();
     refreshPushSettingButton();
   };
 
