@@ -1,0 +1,14 @@
+(function(){
+  const c = document.createElement("canvas");
+  c.width = 96; c.height = 96;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 74px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Z", 48, 52);
+  const a = document.createElement("a");
+  a.download = "badge.png";
+  a.href = c.toDataURL("image/png");
+  a.click();
+})();
