@@ -3007,7 +3007,7 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           msgArea.appendChild(row);
 
           const allRows = msgArea.querySelectorAll(".msg-row");
-          if (allRows.length > 25) {
+          if (allRows.length > 150) {
             const firstId = allRows[0].id.replace("msg-row-", "");
             delete roomMessagesMap[firstId];
             allRows[0].remove();
@@ -8861,6 +8861,23 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       });
     } catch (e) {}
   }
+    // =========================================================================
+  // 7. FINAL POLISH: 150 PUBLIC ROOM CAP + EXTERNAL LINK EXIT LOCK
+  // =========================================================================
+  document.addEventListener("click", function (ev) {
+    const anchor = ev.target && ev.target.closest ? ev.target.closest("a[target='_blank']") : null;
+    if (anchor && anchor.href && !anchor.href.includes(window.location.hostname)) {
+      ev.preventDefault();
+    }
+  }, true);
+
+  const _origConfirmPhoto = window.confirmAndSendPhoto;
+  window.confirmAndSendPhoto = async function () {
+    if (typeof _origConfirmPhoto === "function") await _origConfirmPhoto();
+    const dmInp = document.getElementById("dm-message-input");
+    if (dmInp && activeDmPartner) setTimeout(() => dmInp.focus({ preventScroll: true }), 120);
+  };
+
 })();
 </script>
 </body>
