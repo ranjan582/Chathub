@@ -2482,15 +2482,37 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           sb.from("private_messages").select("sender_name,receiver_name,created_at").order("created_at", { ascending: false }).limit(500),
           sb.from("activity_logs").select("username,action,ip_address,user_agent,created_at").order("created_at", { ascending: false }).limit(500)
         ]);
-        if (data) {
+                if (data) {
           const directLogs = Array.isArray(r5?.data) ? r5.data : [];
           data.logs = [...directLogs, ...(Array.isArray(freshLogs) ? freshLogs : []), ...(Array.isArray(data.logs) ? data.logs : [])];
-        }
 
-        if (data) {
-          const newestFirst = Array.isArray(freshLogs) ? freshLogs : [];
-          const baseLogs = Array.isArray(data.logs) ? data.logs : [];
-          data.logs = [...newestFirst, ...baseLogs];
+          // Hybrid Live Users: WebSocket Presence + room_visits (last 90 seconds active)
+          const nowMs = Date.now();
+          const activeVisits = (r3?.data || []).filter((v) => v.last_seen && nowMs - new Date(v.last_seen).getTime() <= 90000);
+          const mergedLiveMap = new Map();
+
+          (liveUsers || []).forEach((u) => {
+            const k = cleanZonexUsername(u.name || u.username).toLowerCase();
+            if (k) mergedLiveMap.set(k, u);
+          });
+
+          activeVisits.forEach((v) => {
+            const clean = cleanZonexUsername(v.username);
+            const k = clean.toLowerCase();
+            if (k && k !== "admin" && k !== "visitor" && !mergedLiveMap.has(k)) {
+              mergedLiveMap.set(k, {
+                name: clean,
+                username: clean,
+                room: v.room || "lobby",
+                id: v.user_id || k
+              });
+            }
+          });
+
+          liveUsers = Array.from(mergedLiveMap.values());
+          const stOn = document.getElementById("st-on");
+          if (stOn) stOn.textContent = liveUsers.length;
+          if (typeof renderLiveView === "function") renderLiveView();
 
           const existingKeys = new Set(data.logs.map((l) => cleanZonexUsername(l.username).toLowerCase()));
           const addMissingUser = (rawName, actionTxt, timeVal) => {
@@ -2501,12 +2523,14 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
               data.logs.push({ username: clean, action: actionTxt, ip_address: "Unknown", created_at: timeVal });
             }
           };
-          (r3.data || []).forEach((v) => addMissingUser(v.username, "Visited " + (v.room || "room"), v.last_seen));
-          (r4.data || []).forEach((m) => {
+          (r3?.data || []).forEach((v) => addMissingUser(v.username, "Visited " + (v.room || "room"), v.last_seen));
+          (r4?.data || []).forEach((m) => {
             addMissingUser(m.sender_name, "Sent DM", m.created_at);
             addMissingUser(m.receiver_name, "Received DM", m.created_at);
           });
           applyFetchedData(data);
+        
+
         }
       } catch (e) {}
     }, 400);
