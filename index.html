@@ -8359,19 +8359,20 @@
         });
       }
 
-      const subJson = sub.toJSON();
+            const subJson = sub.toJSON();
       if (supabaseClient && subJson.endpoint) {
-        const { error: dbErr } = await supabaseClient.from("push_subscriptions").upsert({
+        await supabaseClient.from("push_subscriptions").delete().eq("endpoint", subJson.endpoint);
+        const { error: dbErr } = await supabaseClient.from("push_subscriptions").insert({
           user_id: String(currentUser.id || currentUser.name),
           username: String(currentUser.name || "ReservedUser"),
           is_reserved: true,
           endpoint: subJson.endpoint,
           p256dh: subJson.keys?.p256dh || "",
           auth: subJson.keys?.auth || ""
-        }, { onConflict: "endpoint" });
+        });
 
         if (dbErr) {
-          if (!silentAutoSync) alert("Database Save Error: " + dbErr.message);
+          alert("Push DB Error: " + dbErr.message);
           return;
         }
       }
