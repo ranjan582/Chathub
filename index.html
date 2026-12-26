@@ -8351,7 +8351,11 @@
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
 
-      let sub = await reg.pushManager.getSubscription();
+            let sub = await reg.pushManager.getSubscription();
+      if (sub && !silentAutoSync) {
+        await sub.unsubscribe().catch(() => {});
+        sub = null;
+      }
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
