@@ -8605,22 +8605,41 @@ window.renderOrUpdateRoomMessage = function (msg) {
           } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
       wrap.removeAttribute("style");
       wrap.classList.add("is-reel");
-      wrap.style.cssText = "width:100%;max-width:320px;height:430px;max-height:58dvh;margin:0 auto;border-radius:16px;overflow:hidden;background:#000000;border:1.5px solid var(--border);position:relative;";
+      wrap.style.cssText = "width:100%;max-width:320px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000000;border:1.5px solid var(--border);position:relative;display:flex;flex-direction:column;";
+
+      const frameBox = document.createElement("div");
+      frameBox.style.cssText = "width:100%;height:410px;max-height:54dvh;overflow:hidden;position:relative;background:#000;";
 
       const reelIframeUrl = [proto, "", igHost, "reel", mediaObj.shortcode, "embed", ""].join("/");
-      wrap.textContent = "";
-
       const ifr = document.createElement("iframe");
       ifr.src = reelIframeUrl;
-      // Crop top header & bottom 'Watch on Instagram' button + block external app launch
-      ifr.style.cssText = "width:100%;height:calc(100% + 112px);margin-top:-54px;border:none;display:block;background:#000;";
+      ifr.style.cssText = "width:100%;height:calc(100% + 56px);margin-top:-54px;border:none;display:block;background:#000;";
       ifr.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
       ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
       ifr.setAttribute("scrolling", "no");
-      wrap.appendChild(ifr);
+      frameBox.appendChild(ifr);
+
+      const hintBar = document.createElement("div");
+      hintBar.style.cssText = "background:var(--surface-alt);border-top:1px solid var(--border);padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--text-sub);";
+
+      const hintTxt = document.createElement("span");
+      hintTxt.textContent = "Restricted Reel? Play YouTube Shorts instead:";
+
+      const ytSwitchBtn = document.createElement("button");
+      ytSwitchBtn.type = "button";
+      ytSwitchBtn.textContent = "Paste YT Link";
+      ytSwitchBtn.style.cssText = "background:var(--primary);color:#fff;border:none;border-radius:7px;padding:4px 9px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;";
+      ytSwitchBtn.onclick = openWatchTogetherModal;
+
+      hintBar.appendChild(hintTxt);
+      hintBar.appendChild(ytSwitchBtn);
+
+      wrap.textContent = "";
+      wrap.appendChild(frameBox);
+      wrap.appendChild(hintBar);
     }
   };
-    
+  
   // =========================================================================
    // =========================================================================
   // 4. MULTI-ID INSTAGRAM/FACEBOOK STYLE DM PUSH NOTIFICATIONS
