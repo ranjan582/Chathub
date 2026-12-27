@@ -1,4 +1,4 @@
-// sw.js v18 - Multi-ID Stack + Deep-Link Navigation + PNG Badge
+// sw.js v19 - Suppress Push When App Tab is Actively Visible + Multi-ID Stack
 self.addEventListener("install", function (event) {
   self.skipWaiting();
 });
@@ -15,18 +15,30 @@ self.addEventListener("push", function (event) {
     if (event.data) data.body = event.data.text();
   }
 
-  // Unique tag per ID + sender so multiple IDs never overwrite each other
   const uniqueTag = data.tag || ("zx-notif-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6));
 
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: ["", "favicon.png"].join("/"),
-      badge: ["", "badge.png?v=18"].join("/"),
-      vibrate: [180, 90, 180],
-      tag: uniqueTag,
-      renotify: true,
-      data: { url: data.url || "/" }
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clientList) {
+      // Check karein ki kya user ka tab abhi screen par open aur visible hai
+      const isAppVisible = clientList.some(function (c) {
+        return c.visibilityState === "visible" || c.focused === true;
+      });
+
+      // Agar user abhi site chala raha hai aur yeh Admin Broadcast nahi hai, to phone notification mat dikhayein
+      const isAdminBroadcast = uniqueTag.indexOf("zx-admin-broadcast") === 0;
+      if (isAppVisible && !isAdminBroadcast) {
+        return;
+      }
+
+      return self.registration.showNotification(data.title, {
+        body: data.body,
+        icon: ["", "favicon.png"].join("/"),
+        badge: ["", "badge.png?v=19"].join("/"),
+        vibrate: [180, 90, 180],
+        tag: uniqueTag,
+        renotify: true,
+        data: { url: data.url || "/" }
+      });
     })
   );
 });
