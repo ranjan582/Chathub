@@ -9159,6 +9159,28 @@ window.renderOrUpdateRoomMessage = function (msg) {
     }
     if (typeof _origRenderSafeV8 === "function") return _origRenderSafeV8(msg);
   };
+  const _origUploadSyncV9 = window.uploadAndSendDmBlob;
+  window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption, viewLimit) {
+    await _origUploadSyncV9(rawPhotoBlob, customCaption || "", viewLimit || 0);
+    if (activeDmPartner && supabaseClient && Number(viewLimit || 0) > 0) {
+      const res = await supabaseClient
+        .from("private_messages")
+        .select("id, image_url")
+        .eq("sender_id", currentUser.id)
+        .eq("receiver_id", activeDmPartner.id)
+        .not("image_url", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (res.data && res.data.id && presenceChannel && presenceChannel.state === "joined") {
+        presenceChannel.send({
+          type: "broadcast",
+          event: "zx_sync_photo_id",
+          payload: { targetId: activeDmPartner.id, realId: res.data.id, imageUrl: res.data.image_url }
+        }).catch(function () {});
+      }
+    }
+  };
 
 })();
 
