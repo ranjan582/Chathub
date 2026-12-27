@@ -754,68 +754,48 @@
     </style>
 
     <div class="app-container">
-      <!-- 18+ FULL-SCREEN SAFETY GATE MODAL -->
-      <div id="age-policy-modal" class="modal-overlay" style="z-index: 9999; padding: 0; align-items: stretch; background: var(--bg);">
-        <div class="zx-gate-screen" id="zx-gate-scroll-box" style="width:100%; height:100dvh; background:var(--bg); color:var(--text-main); display:flex; flex-direction:column; overflow-y:auto;">
-          <div class="header" style="padding:11px 14px; position:sticky; top:0; z-index:10;">
-            <div class="zx-hdr-inner">
-              <div class="zx-hdr-left-cap">
-                <button type="button" class="btn-sm" onclick="closePolicyModal()">← Back</button>
-                <div style="font-weight:800; font-size:15px;">ZonexChat Safety Gate</div>
-              </div>
-              <button type="button" class="icon-btn" onclick="toggleDarkMode()" title="Theme">🌙</button>
+            <!-- 18+ SAFETY & DPDP CONSENT GATE MODAL -->
+      <div id="age-policy-modal" class="modal-overlay center-modal" style="z-index: 1140; padding: 14px;" onclick="if(event.target.id==='age-policy-modal') closePolicyModal()">
+        <div class="warning-card" style="max-width: 410px; padding: 0; border-radius: 22px; overflow: hidden; border: 1.5px solid var(--border); box-shadow: 0 20px 45px rgba(0,0,0,0.35);">
+          <div style="background: linear-gradient(135deg, rgba(15,118,110,0.16), rgba(249,115,22,0.12)); border-bottom: 1px solid var(--border); padding: 18px 18px 14px 18px; text-align: center; position: relative;">
+            <button type="button" onclick="closePolicyModal()" title="Close" style="position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); font-size: 12px; font-weight: 800; cursor: pointer;">✕</button>
+            <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); color: #ef4444; font-size: 10.5px; font-weight: 800; padding: 3px 11px; border-radius: 99px; margin-bottom: 8px;">
+              <span>18+ ADULT COMMUNITY &amp; DPDP GATE</span>
             </div>
+            <h2 style="font-size: 19px; font-weight: 800; color: var(--text-main); margin-bottom: 3px;">Age &amp; Safety Verification</h2>
+            <p style="font-size: 12px; color: var(--text-sub);">Confirm your age (18+) and accept community rules to continue.</p>
           </div>
 
-          <div style="width:100%; max-width:540px; margin:auto; padding:20px 18px 36px 18px; display:flex; flex-direction:column; gap:14px;">
-            <div style="background:linear-gradient(135deg, rgba(15,118,110,0.12), rgba(249,115,22,0.1)); border:1.5px solid var(--border); border-radius:22px; padding:18px 16px; text-align:center;">
-              <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.35); color:#ef4444; font-size:11px; font-weight:800; padding:4px 12px; border-radius:99px; margin-bottom:8px;">
-                <span>18+ ADULT COMMUNITY & PRIVACY GATE</span>
+          <div style="padding: 16px 18px 18px 18px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 9px; font-size: 12.2px; color: var(--text-sub); line-height: 1.42;">
+              <div style="display: flex; align-items: flex-start; gap: 9px;">
+                <span style="color: var(--primary); font-weight: 900;">✓</span>
+                <span><b style="color: var(--text-main);">18+ Only:</b> Strictly for adults. Zero tolerance for CSAM, abuse, or explicit media (IT Act Sec 67/67A).</span>
               </div>
-              <div style="margin:6px auto 10px auto; width:130px; height:86px;">
-                <svg viewBox="0 0 160 105" width="100%" height="100%" fill="none">
-                  <rect x="14" y="22" width="54" height="36" rx="10" fill="rgba(15,118,110,0.16)" stroke="#0f766e" stroke-width="2.2"/>
-                  <circle cx="31" cy="40" r="3" fill="#0f766e"/><circle cx="41" cy="40" r="3" fill="#0f766e"/><circle cx="51" cy="40" r="3" fill="#0f766e"/>
-                  <rect x="92" y="42" width="54" height="36" rx="10" fill="rgba(249,115,22,0.16)" stroke="#f97316" stroke-width="2.2"/>
-                  <line x1="104" y1="56" x2="134" y2="56" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
-                  <line x1="104" y1="64" x2="124" y2="64" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
-                  <path d="M80 12L104 22V46C104 64 93 78 80 86C67 78 56 64 56 46V22L80 12Z" fill="#0f766e" stroke="#ffffff" stroke-width="2.5"/>
-                  <polyline points="71 49 77 55 90 41" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+              <div style="display: flex; align-items: flex-start; gap: 9px;">
+                <span style="color: #0ea5e9; font-weight: 900;">✓</span>
+                <span><b style="color: var(--text-main);">Auto-Privacy:</b> Chats auto-delete in 7 days &amp; photos in 24 hours. Never share phone or UPI.</span>
               </div>
-              <h2 style="font-size:21px; font-weight:800; margin-bottom:4px;">Welcome to ZonexChat</h2>
-              <p style="font-size:12.5px; color:var(--text-sub);">Confirm your age (18+) and accept our rules to enter live rooms.</p>
+              <div style="display: flex; align-items: flex-start; gap: 9px;">
+                <span style="color: #f59e0b; font-weight: 900;">✓</span>
+                <span><b style="color: var(--text-main);">Security Shield:</b> Temporary IP &amp; device hash logging prevents spam and ban evasion.</span>
+              </div>
             </div>
 
-            <div style="display:flex; align-items:flex-start; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px 14px;">
-              <div style="width:40px; height:40px; border-radius:12px; background:rgba(15,118,110,0.12); color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-              </div>
-              <div><div style="font-size:13.5px; font-weight:800;">1. 18+ Mature & Respectful Space</div><div style="font-size:12px; color:var(--text-sub);">Zero tolerance for abuse, harassment, or spam.</div></div>
-            </div>
-
-            <div style="display:flex; align-items:flex-start; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px 14px;">
-              <div style="width:40px; height:40px; border-radius:12px; background:rgba(249,115,22,0.12); color:#f97316; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </div>
-              <div><div style="font-size:13.5px; font-weight:800;">2. Auto-Privacy Protection</div><div style="font-size:12px; color:var(--text-sub);">Never share phone/UPI. Chats delete in 7d & photos in 24h.</div></div>
-            </div>
-
-            <div style="display:flex; align-items:flex-start; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px 14px;">
-              <div style="width:40px; height:40px; border-radius:12px; background:rgba(239,68,68,0.12); color:#ef4444; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <div><div style="font-size:13.5px; font-weight:800;">3. 24/7 Automated Safety Shield</div><div style="font-size:12px; color:var(--text-sub);">Device & IP logs prevent rule violations automatically.</div></div>
-            </div>
-
-            <label for="agree-checkbox" style="display:flex; align-items:center; gap:11px; background:var(--surface); border:2px solid var(--primary); border-radius:15px; padding:13px 14px; cursor:pointer; font-size:13px; font-weight:700;">
-              <input type="checkbox" id="agree-checkbox" style="width:20px; height:20px; accent-color:var(--primary); flex-shrink:0;" />
-              <span>I confirm I am <b>18+ years old</b> & agree to <b>Guidelines & Privacy Policy</b>.</span>
+            <label for="agree-checkbox" style="display: flex; align-items: flex-start; gap: 10px; background: var(--surface); border: 1.5px solid var(--primary); border-radius: 13px; padding: 11px 12px; cursor: pointer; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--text-main);">
+              <input type="checkbox" id="agree-checkbox" style="width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0;" />
+              <span>I confirm I am <b>18+ years old</b>, consent to <b>security device/IP logging</b> under DPDP Act 2023, and agree to the rules below.</span>
             </label>
 
-            <button type="button" class="btn-primary" style="padding:16px 20px; border-radius:16px; font-size:17px; display:flex; align-items:center; justify-content:center; gap:10px;" onclick="acceptTermsAndEnter()">
-              <span>I Agree (18+) & Enter Chat</span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <div style="text-align: center; font-size: 11.5px; color: var(--text-sub);">
+              <a onclick="openLegalHub('privacy')" style="color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer;">Privacy Policy</a> • 
+              <a onclick="openLegalHub('terms')" style="color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer;">Terms &amp; IT Rules</a> • 
+              <a onclick="openLegalHub('guidelines')" style="color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer;">Guidelines</a>
+            </div>
+
+            <button type="button" class="btn-primary" style="padding: 13px 16px; border-radius: 13px; font-size: 15px; margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="acceptTermsAndEnter()">
+              <span>I Agree (18+) &amp; Enter Chat</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
           </div>
         </div>
@@ -1551,25 +1531,53 @@
         </div>
       </div>
 
-      <!-- PHOTO SEND CONFIRMATION MODAL -->
-      <div id="photo-confirm-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(0,0,0,0.92);">
-        <div style="width: 100%; max-width: 360px; background: #1e293b; border-radius: 14px; padding: 14px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
-          <div style="color: white; font-weight: 700; font-size: 15px; margin-bottom: 10px;">Send Photo Preview <span id="photo-size-badge" style="font-size: 11px; background: #0f766e; color: #ccfbf1; padding: 2px 8px; border-radius: 10px; margin-left: 6px;"></span></div>
-          <img id="confirm-preview-img" src="" style="max-width: 100%; max-height: 55vh; border-radius: 10px; object-fit: contain; background: #000;" />
-          <input type="text" id="confirm-photo-caption" placeholder="Write a caption (optional)..." style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 13px; margin-top: 10px; outline: none;" />
-          <input type="hidden" id="confirm-photo-view-limit" value="0" />
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; background:#0f172a; padding:6px 8px; border-radius:10px; border:1px solid #334155;">
-            <span style="color:#94a3b8; font-size:11.5px; font-weight:700; padding-left:4px;">View Limit</span>
-            <div style="display:flex; gap:4px; background:#1e293b; padding:3px; border-radius:8px;">
-              <button type="button" class="vl-pill active" data-val="0" onclick="selectPhotoViewLimit(this)" style="border:none; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer; background:#0f766e; color:#fff;">24h</button>
-              <button type="button" class="vl-pill" data-val="1" onclick="selectPhotoViewLimit(this)" style="border:none; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#94a3b8;">1x</button>
-              <button type="button" class="vl-pill" data-val="2" onclick="selectPhotoViewLimit(this)" style="border:none; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:700; cursor:pointer; background:transparent; color:#94a3b8;">2x</button>
+           <!-- PHOTO SEND CONFIRMATION MODAL (MODERN & THEME-MATCHED) -->
+      <div id="photo-confirm-modal" class="modal-overlay center-modal" style="z-index: 9999; background: rgba(9, 13, 22, 0.88); backdrop-filter: blur(8px); padding: 14px;" onclick="if(event.target.id==='photo-confirm-modal') cancelPhotoSend()">
+        <div style="width: 100%; max-width: 390px; background: var(--surface); color: var(--text-main); border: 1.5px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: 0 22px 48px rgba(0,0,0,0.45); display: flex; flex-direction: column;">
+          
+          <!-- Header -->
+          <div style="padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface);">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-weight: 800; font-size: 15px; color: var(--text-main);">Send Photo</span>
+              <span id="photo-size-badge" style="font-size: 10.5px; font-weight: 800; background: rgba(15, 118, 110, 0.14); color: var(--primary); border: 1px solid rgba(15, 118, 110, 0.28); padding: 2px 8px; border-radius: 99px;"></span>
+            </div>
+            <button type="button" onclick="cancelPhotoSend()" title="Close" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-sub); font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✕</button>
+          </div>
+
+          <!-- Image Preview Stage -->
+          <div style="background: #090d16; padding: 10px; display: flex; align-items: center; justify-content: center; min-height: 190px; max-height: 46vh;">
+            <img id="confirm-preview-img" src="" style="max-width: 100%; max-height: 44vh; border-radius: 10px; object-fit: contain; display: block;" />
+          </div>
+
+          <!-- Controls & Caption -->
+          <div style="padding: 14px 16px 16px 16px; display: flex; flex-direction: column; gap: 10px;">
+            <input type="text" id="confirm-photo-caption" maxlength="140" placeholder="Add a caption (optional)..." style="width: 100%; padding: 10px 13px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-alt); color: var(--text-main); font-size: 13.5px; outline: none;" />
+            
+            <input type="hidden" id="confirm-photo-view-limit" value="0" />
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-alt); padding: 7px 10px; border-radius: 12px; border: 1px solid var(--border);">
+              <span style="color: var(--text-sub); font-size: 12px; font-weight: 700;">Auto-Expire Limit</span>
+              <div style="display: flex; gap: 4px; background: var(--surface); padding: 3px; border-radius: 9px; border: 1px solid var(--border);">
+                <button type="button" class="vl-pill active" data-val="0" onclick="selectPhotoViewLimit(this)" style="border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer; background: #0f766e; color: #fff;">24h</button>
+                <button type="button" class="vl-pill" data-val="1" onclick="selectPhotoViewLimit(this)" style="border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; background: transparent; color: #94a3b8;">1x</button>
+                <button type="button" class="vl-pill" data-val="2" onclick="selectPhotoViewLimit(this)" style="border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; background: transparent; color: #94a3b8;">2x</button>
+              </div>
+            </div>
+
+            <!-- Legal Compliance Disclaimer -->
+            <div style="font-size: 10.5px; color: var(--text-sub); line-height: 1.38; opacity: 0.85;">
+              By sending, you confirm this photo is legal, non-explicit, and respects copyright &amp; privacy laws (IT Act Sec 67/67A).
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 9px; margin-top: 2px;">
+              <button type="button" onclick="cancelPhotoSend()" style="width: 38%; padding: 11px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-alt); color: var(--text-main); font-size: 13.5px; font-weight: 700; cursor: pointer;">Cancel</button>
+              <button type="button" id="confirm-send-photo-btn" onclick="confirmAndSendPhoto()" style="width: 62%; padding: 11px; border-radius: 12px; border: none; background: var(--primary); color: #ffffff; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;">
+                <span>Send Photo</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
             </div>
           </div>
-          <div style="margin-top: 12px; display: flex; gap: 10px;">
-            <button type="button" class="btn-primary" style="background: #ef4444; width: 40%; margin-top: 0;" onclick="cancelPhotoSend()">Cancel</button>
-            <button type="button" class="btn-primary" id="confirm-send-photo-btn" style="background: #22c55e; width: 60%; margin-top: 0;" onclick="confirmAndSendPhoto()">Send Photo</button>
-          </div>
+
         </div>
       </div>
 
@@ -3866,12 +3874,19 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         }, 30);
       }
 
-      function cancelPhotoSend() {
+            function cancelPhotoSend() {
         pendingPhotoBlob = null;
-        document.getElementById("confirm-preview-img").src = "";
-        document.getElementById("confirm-photo-caption").value = "";
+        if (currentThumbUrl) {
+          try { URL.revokeObjectURL(currentThumbUrl); } catch (e) {}
+          currentThumbUrl = "";
+        }
+        const imgEl = document.getElementById("confirm-preview-img");
+        if (imgEl) imgEl.removeAttribute("src");
+        const capEl = document.getElementById("confirm-photo-caption");
+        if (capEl) capEl.value = "";
         closeModal("photo-confirm-modal");
       }
+
 
       async function confirmAndSendPhoto() {
         if (!pendingPhotoBlob) return;
@@ -3887,6 +3902,34 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         e.target.value = "";
         if (file && activeDmPartner) setTimeout(() => showPhotoConfirmModal(file), 40);
       }
+// Direct Clipboard Image Paste (DM & Squad Room)
+function bindDirectImagePaste(inputId, mode) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  el.addEventListener("paste", function (e) {
+    const items = (e.clipboardData || window.clipboardData)?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        e.preventDefault();
+        if (mode === "room") {
+          return alert("Images can only be pasted inside Private DMs or Private Squad Rooms for safety!");
+        }
+        if (mode === "dm" && !activeDmPartner) return;
+        if (mode === "squad" && !window.activeTempRoom) return;
+        const raw = items[i].getAsFile();
+        if (raw) {
+          const ext = raw.type.split("/")[1] || "png";
+          showPhotoConfirmModal(new File([raw], `pasted_${Date.now()}.${ext}`, { type: raw.type }));
+        }
+        break;
+      }
+    }
+  });
+}
+bindDirectImagePaste("dm-message-input", "dm");
+bindDirectImagePaste("zx-tr-msg-input", "squad");
+bindDirectImagePaste("message-input", "room");
 
       async function prepareFastUploadBlob(rawBlob) {
         if (!rawBlob || rawBlob.size <= 1600 * 1024 || !("createImageBitmap" in window)) return rawBlob;
@@ -4022,41 +4065,63 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
       // === REPORT USER, KLIPY GIF ENGINE & UTILITIES ===
       function reportDmPartner() {
-        if (!activeDmPartner) return;
-        const cleanName = activeDmPartner.name.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
-        document.getElementById("report-target-name").innerText = cleanName;
-        const proofList = document.getElementById("report-proof-list");
-        proofList.innerHTML = "";
-        const conv = dmConversations[activeDmPartner.id];
-        if (conv && conv.messages.length > 0) {
-          conv.messages.slice(-15).reverse().forEach((m) => {
-            const tag = m.sender_id === activeDmPartner.id ? cleanName : "You";
-            const val = m.image_url ? `[${tag} Photo]: ${m.image_url}` : `[${tag}]: ${m.content}`;
-            const label = document.createElement("label");
-            label.style.cssText = "display:flex; align-items:center; gap:8px; background:var(--surface); padding:6px; border-radius:6px; border:1px solid var(--border); font-size:12px;";
-            label.innerHTML = `<input type="checkbox" class="report-proof-cb" value="${escapeHtml(val)}" /><span><b>${escapeHtml(tag)}:</b> ${m.image_url ? "Photo" : escapeHtml(m.content)}</span>`;
-            proofList.appendChild(label);
-          });
-        }
-        document.getElementById("dm-report-modal").classList.add("active");
-      }
+  if (!activeDmPartner) return;
+  reportContextMode = "dm";
+  reportRoomTargetName = "";
 
-      function toggleCustomReportReason() {
-        document.getElementById("report-custom-reason").style.display = document.getElementById("report-reason-select").value === "other" ? "block" : "none";
-      }
+  const cleanName = activeDmPartner.name.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
+  document.getElementById("report-target-name").innerText = cleanName;
+  document.getElementById("report-reason-select").value = "Abusive Language";
+  document.getElementById("report-custom-reason").style.display = "none";
+  document.getElementById("report-custom-reason").value = "";
 
-      async function submitDmReport() {
-        if (!activeDmPartner) return;
-        const cleanName = activeDmPartner.name.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
-        const sel = document.getElementById("report-reason-select").value;
-        const reason = sel === "other" ? document.getElementById("report-custom-reason").value.trim() : sel;
-        if (!reason) return alert("Please enter a reason!");
-        const boxes = Array.from(document.querySelectorAll(".report-proof-cb:checked"));
-        if (boxes.length === 0) return alert("Select at least 1 proof!");
-        const { error } = await supabaseClient.from("reports").insert([{ reported_user: cleanName, reporter_name: currentUser.name, room: "Private DM", reason, message_proof: boxes.map((c) => c.value).join(" || ") }]);
-        closeModal("dm-report-modal");
-        alert(error ? "Error: " + error.message : `Report against "${cleanName}" sent to Admin!`);
-      }
+  const proofList = document.getElementById("report-proof-list");
+  proofList.innerHTML = "";
+  const conv = dmConversations[activeDmPartner.id];
+  if (conv && conv.messages.length > 0) {
+    conv.messages.slice(-15).reverse().forEach((m) => {
+      const tag = m.sender_id === activeDmPartner.id ? cleanName : "You";
+      const val = m.image_url ? `[${tag} Photo]: ${m.image_url}` : `[${tag}]: ${m.content}`;
+      const label = document.createElement("label");
+      label.style.cssText = "display:flex; align-items:center; gap:8px; background:var(--surface); padding:7px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px; cursor:pointer;";
+      label.innerHTML = `<input type="checkbox" class="report-proof-cb" value="${escapeHtml(val)}" style="accent-color:#dc2626;" /><span><b>${escapeHtml(tag)}:</b> ${m.image_url ? "📷 Photo" : escapeHtml(m.content)}</span>`;
+      proofList.appendChild(label);
+    });
+  }
+  document.getElementById("dm-report-modal").classList.add("active");
+}
+
+function toggleCustomReportReason() {
+  document.getElementById("report-custom-reason").style.display = document.getElementById("report-reason-select").value === "other" ? "block" : "none";
+}
+
+async function submitDmReport() {
+  const isRoomMode = reportContextMode === "room";
+  if (!isRoomMode && !activeDmPartner) return;
+
+  const cleanName = isRoomMode
+    ? reportRoomTargetName
+    : activeDmPartner.name.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
+
+  const sel = document.getElementById("report-reason-select").value;
+  const reason = sel === "other" ? document.getElementById("report-custom-reason").value.trim() : sel;
+  if (!reason) return alert("Please enter a reason!");
+
+  const boxes = Array.from(document.querySelectorAll(".report-proof-cb:checked"));
+  if (boxes.length === 0) return alert("Select at least 1 proof message/photo!");
+
+  const roomLabel = isRoomMode ? `Room: ${currentRoom || "Lobby"}` : "Private DM";
+  const { error } = await supabaseClient.from("reports").insert([{
+    reported_user: cleanName,
+    reporter_name: currentUser.name,
+    room: roomLabel,
+    reason,
+    message_proof: boxes.map((c) => c.value).join(" || ")
+  }]);
+
+  closeModal("dm-report-modal");
+  alert(error ? "Error: " + error.message : `Report against "${cleanName}" sent to Admin!`);
+}
 
       const KLIPY_API_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
       let gifSearchTimer = null;
@@ -4652,9 +4717,53 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         document.getElementById("pub-prof-mood").innerText = u.mood || "Chilling & Vibing";
         document.getElementById("pub-prof-bio").innerText = u.bio ? `"${u.bio}"` : "Hey there! I am using ZonexChat.";
         const safeN = escapeHtml(u.name || "User").replace(/'/g, "&#39;");
-        document.getElementById("pub-prof-actions").innerHTML = `<button type="button" class="btn-primary" style="margin-top:0;" onclick="closeModal('public-user-profile-modal'); startPrivateChat('${u.id}','${safeN}','${u.avatar || "🦊"}');">Message</button>`;
+          document.getElementById("pub-prof-actions").innerHTML = `
+    <button type="button" onclick="closeModal('public-user-profile-modal'); reportRoomUser('${safeN}');" style="width:36%; padding:11px; border-radius:var(--radius-btn); border:1.5px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.08); color:#ef4444; font-size:13px; font-weight:800; cursor:pointer;">Report</button>
+    <button type="button" class="btn-primary" style="width:64%; margin-top:0;" onclick="closeModal('public-user-profile-modal'); startPrivateChat('${u.id}','${safeN}','${u.avatar || "🦊"}');">Message</button>
+  `;
+
         document.getElementById("public-user-profile-modal").classList.add("active");
       }
+      let reportContextMode = "dm";
+let reportRoomTargetName = "";
+
+function reportRoomUser(targetName) {
+  const cleanName = String(targetName || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim();
+  if (!cleanName) return;
+
+  reportContextMode = "room";
+  reportRoomTargetName = cleanName;
+
+  document.getElementById("report-target-name").innerText = cleanName;
+  document.getElementById("report-reason-select").value = "Abusive Language";
+  document.getElementById("report-custom-reason").style.display = "none";
+  document.getElementById("report-custom-reason").value = "";
+
+  const proofList = document.getElementById("report-proof-list");
+  proofList.innerHTML = "";
+
+  // Sirf current session me screen par dikhe us user ke last 20 messages (No old DB leak)
+  const visibleMsgs = Object.values(roomMessagesMap || {})
+    .filter((m) => m && m.username && m.username.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase() === cleanName.toLowerCase())
+    .slice(-20)
+    .reverse();
+
+  if (visibleMsgs.length > 0) {
+    visibleMsgs.forEach((m) => {
+      const cleanTxt = m.content?.startsWith("[GIF]") ? "GIF Media" : (m.content || "");
+      const val = `[${cleanName} in ${currentRoom}]: ${cleanTxt}`;
+      const label = document.createElement("label");
+      label.style.cssText = "display:flex; align-items:center; gap:8px; background:var(--surface); padding:7px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px; cursor:pointer;";
+      label.innerHTML = `<input type="checkbox" class="report-proof-cb" value="${escapeHtml(val)}" style="accent-color:#dc2626;" /><span><b>${escapeHtml(cleanName)}:</b> ${escapeHtml(cleanTxt)}</span>`;
+      proofList.appendChild(label);
+    });
+  } else {
+    proofList.innerHTML = `<label style="display:flex; align-items:center; gap:8px; background:var(--surface); padding:8px; border-radius:8px; border:1px solid var(--border); font-size:12px; cursor:pointer;"><input type="checkbox" class="report-proof-cb" value="[Profile / Behavior Report in ${currentRoom || "Lobby"}]" checked style="accent-color:#dc2626;" /><span>Report user profile / room behavior (No recent messages visible)</span></label>`;
+  }
+
+  document.getElementById("dm-report-modal").classList.add("active");
+}
+
       function openSiteThemeModal() {
         const cur = localStorage.getItem("zonex_global_site_theme") || "default";
         document.getElementById("site-theme-list").innerHTML = window.ZONEX_SITE_THEMES.map((t) =>
@@ -4748,22 +4857,23 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       }
 
       const legalDocsData = {
-        privacy: `<h3>Privacy Policy & Data Transparency</h3><p>ZonexChat never asks for your phone number, email, or address. Public and private text messages auto-delete within <strong>7 days</strong>, and shared DM photos expire in <strong>24 hours</strong>.</p>`,
-        terms: `<h3>Terms & Conditions</h3><p>You must be at least <strong>18 years of age</strong> to enter ZonexChat. Spam, abuse, impersonation, and external links are strictly prohibited.</p>`,
-        guidelines: `<h3>Community Guidelines</h3><p>Be respectful in all rooms and private DMs. Use the Report button with proof attachments if anyone violates community rules.</p>`,
-        disclaimer: `<h3>Disclaimer</h3><p>All chat messages and media are user-generated content. Users interact at their own discretion.</p>`,
-        dmca: `<h3>DMCA & Copyright Policy</h3><p>Private images auto-delete in 24 hours. For copyright inquiries, contact <strong>zonexchatofficial@gmail.com</strong>.</p>`,
-        about: `<h3>About ZonexChat</h3><p>ZonexChat is a fast, distraction-free social chat platform with 8+ live rooms, Squad Watch-Together, 1v1 Handshake, and encrypted-feel privacy tools.</p>`,
-        advertise: `<h3>Advertise With ZonexChat</h3><p>Promote your brand or channel to an active mobile-first audience. Reach us via Contact Us or <strong>zonexchatofficial@gmail.com</strong>.</p>`,
-        contact: `<h3>Contact Us</h3><p>Email support: <strong>zonexchatofficial@gmail.com</strong> or use the in-app Contact Admin form for fast replies within 24–48 hours.</p>`,
-        help: `<h3>Help & Support Center</h3><p>Need assistance with Reserved IDs, room rules, or reporting? Check our How to Use guide or message Admin directly.</p>`,
-        howto: `<h3>How to Use ZonexChat</h3><p>Choose an avatar, enter as Guest or Reserve ID, join any of the 8 rooms, or start a Private Squad Room to watch YouTube & Reels together.</p>`,
-        dosdonts: `<h3>Do's & Don'ts</h3><p><strong>DO:</strong> Use polls, GIFs, themes, and report rule-breakers. <strong>DON'T:</strong> Never share phone numbers, social IDs, or external links.</p>`,
-        safety_tips: `<h3>Online Chat Safety Tips</h3><p>Never share OTPs, bank/UPI details, or personal contacts with strangers. Use 1x/2x View-Once mode for sensitive photos.</p>`,
-        penalties: `<h3>Ban & Mute Rules</h3><p>Sharing links, phone numbers, or abusive words triggers automated blocks or moderator mutes/kicks.</p>`,
-        troubleshoot: `<h3>Troubleshooting Guide</h3><p>If connection pauses on mobile background switch, simply tap anywhere or reopen the tab for instant auto-reconnect.</p>`,
-        faq_full: `<h3>Complete User FAQ</h3><p>ZonexChat is 100% free. Messages auto-delete in 7 days and photos in 24 hours.</p>`
-      };
+  privacy: `<h3>Privacy Policy &amp; DPDP Act 2023 Notice</h3><p><strong>1. Data Collected:</strong> ZonexChat does not ask for your phone number, real name, or Aadhaar. For anti-spam, ban enforcement, and security, we process temporary session IDs, IP addresses, and a one-way cryptographic device hash (SHA-256).</p><p><strong>2. Auto-Deletion:</strong> Public &amp; DM text messages auto-delete within <strong>7 days</strong>. Shared photos expire within <strong>24 hours</strong> (or immediately after 1x/2x views). Security logs are retained temporarily for legal compliance.</p><p><strong>3. Age Limit (18+):</strong> Per the DPDP Act 2023, users under 18 years are strictly prohibited.</p><p><strong>4. Grievance Officer (IT Rules 2021):</strong> Compliance Officer, ZonexChat • Email: <strong>zonexchatofficial@gmail.com</strong> • Response: 24 hrs (Urgent) / 15 days (General).</p>`,
+terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1. Intermediary Status:</strong> ZonexChat is an online intermediary under Section 79 of the IT Act, 2000. Users are solely responsible for all text, voice, and images they paste or upload.</p><p><strong>2. Prohibited Content:</strong> CSAM, non-consensual intimate images (NCII), sexually explicit content (IT Act Sec 67/67A), hate speech, impersonation, scams, or copyrighted media are strictly prohibited and result in permanent bans and law enforcement reporting.</p>`,
+
+  guidelines: `<h3>Community Guidelines</h3><p>Be respectful in all rooms, Squads, and DMs. Use the Report button with proof if anyone violates rules. Valid takedowns are processed within 24–36 hours.</p>`,
+  disclaimer: `<h3>Disclaimer</h3><p>All chat messages, voice notes, and pasted/uploaded images are user-generated content. Users interact at their own discretion.</p>`,
+  dmca: `<h3>DMCA & Copyright Policy</h3><p>Only upload or paste images you own or have permission to share. All photos auto-delete in 24 hours. Send copyright takedown requests to our Grievance Officer at <strong>zonexchatofficial@gmail.com</strong>.</p>`,
+  about: `<h3>About ZonexChat</h3><p>ZonexChat is a fast, distraction-free social chat platform with 8+ live rooms, Squad Watch-Together, 1v1 Handshake, and auto-expiring privacy tools.</p>`,
+  advertise: `<h3>Advertise With ZonexChat</h3><p>Promote your brand or channel to an active mobile-first audience.</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="text" id="ad-brand-name" placeholder="Brand / Channel Name *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><input type="email" id="ad-brand-email" placeholder="Business Email *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="ad-brand-msg" rows="4" placeholder="Ad package & details... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitAdInquiryForm()" class="btn-primary">Submit Ad Inquiry</button></div>`,
+  contact: `<h3>Contact Us & Grievance Officer</h3><p><strong>Grievance & Nodal Officer:</strong> Compliance Desk, ZonexChat<br><strong>Official Email:</strong> zonexchatofficial@gmail.com<br><strong>Resolution SLA:</strong> 24 hours (Urgent Takedowns) / 15 days (General).</p><div style="display:flex;flex-direction:column;gap:8px;background:var(--surface-alt);padding:12px;border-radius:12px;border:1px solid var(--border);margin-top:10px;"><input type="email" id="public-contact-email" placeholder="Your Email Address *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);" /><textarea id="public-contact-msg" rows="4" placeholder="Write your message or takedown request... *" style="width:100%;padding:10px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);resize:none;"></textarea><button type="button" onclick="submitPublicContactForm()" class="btn-primary">Submit Request</button></div>`,
+  help: `<h3>Help & Support Center</h3><p>Need help with Reserved IDs, room rules, or reporting? Check How to Use or message Admin directly.</p>`,
+  howto: `<h3>How to Use ZonexChat</h3><p>Choose an avatar, enter as Guest or Reserve ID, join any of the 8 rooms, or start a Private Squad Room to watch YouTube & Reels together.</p>`,
+  dosdonts: `<h3>Do's & Don'ts</h3><p><strong>DO:</strong> Use polls, GIFs, themes, and report rule-breakers. <strong>DON'T:</strong> Never share phone numbers, social IDs, or external links.</p>`,
+  safety_tips: `<h3>Online Chat Safety Tips</h3><p>Never share OTPs, bank/UPI details, or personal contacts with strangers. Use 1x/2x View-Once mode for sensitive photos.</p>`,
+  penalties: `<h3>Ban & Mute Rules</h3><p>Sharing links, phone numbers, illegal images, or abusive words triggers automated blocks, mutes, or permanent device bans.</p>`,
+  troubleshoot: `<h3>Troubleshooting Guide</h3><p>If connection pauses on mobile background switch, tap anywhere or reopen the tab for instant auto-reconnect.</p>`,
+  faq_full: `<h3>Complete User FAQ</h3><p>ZonexChat is 100% free. Text messages auto-delete in 7 days and photos in 24 hours.</p>`
+};
 
       function openLegalHub(t) { document.getElementById("legal-hub-modal").classList.add("active"); switchLegalTab(t || "privacy"); }
       function switchLegalTab(t) {
@@ -8550,8 +8660,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
   });
 
     window.launchSquadMediaBox = function (mediaObj, senderName) {
-      window.open = function () { return null; };
-
+      
     const box = document.getElementById("zx-wt-player-box");
     const mini = document.getElementById("zx-wt-mini-pill");
     const wrap = document.getElementById("zx-wt-frame-wrap");
@@ -8602,28 +8711,27 @@ window.renderOrUpdateRoomMessage = function (msg) {
           });
         }
       }, 900);
-          } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
+            } else if (mediaObj.type === "instagram" && mediaObj.shortcode) {
       wrap.removeAttribute("style");
       wrap.classList.add("is-reel");
-      wrap.style.cssText = "width:100%;max-width:320px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000000;border:1.5px solid var(--border);position:relative;display:flex;flex-direction:column;";
+      wrap.style.cssText = "width:100%;max-width:310px;margin:0 auto;border-radius:14px;overflow:hidden;background:#000000;border:1.5px solid var(--border);position:relative;display:flex;flex-direction:column;";
 
       const frameBox = document.createElement("div");
-      frameBox.style.cssText = "width:100%;height:410px;max-height:54dvh;overflow:hidden;position:relative;background:#000;";
+      frameBox.style.cssText = "width:100%;aspect-ratio:9/14;max-height:420px;overflow:hidden;position:relative;background:#000;";
 
-      const reelIframeUrl = [proto, "", igHost, "reel", mediaObj.shortcode, "embed", ""].join("/");
+      const reelIframeUrl = [proto, "", igHost, "reel", mediaObj.shortcode, "embed", "captioned", ""].join("/");
       const ifr = document.createElement("iframe");
       ifr.src = reelIframeUrl;
-      ifr.style.cssText = "width:100%;height:calc(100% + 56px);margin-top:-54px;border:none;display:block;background:#000;";
-      ifr.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
-      ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
-      ifr.setAttribute("scrolling", "no");
+      ifr.style.cssText = "width:100%;height:100%;border:none;display:block;background:#000;";
+      ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+      ifr.setAttribute("loading", "lazy");
       frameBox.appendChild(ifr);
 
       const hintBar = document.createElement("div");
       hintBar.style.cssText = "background:var(--surface-alt);border-top:1px solid var(--border);padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--text-sub);";
 
       const hintTxt = document.createElement("span");
-      hintTxt.textContent = "Restricted Reel? Play YouTube Shorts instead:";
+      hintTxt.textContent = "Video not playing? Try YouTube Shorts:";
 
       const ytSwitchBtn = document.createElement("button");
       ytSwitchBtn.type = "button";
@@ -8638,6 +8746,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
       wrap.appendChild(frameBox);
       wrap.appendChild(hintBar);
     }
+
   };
   
   // =========================================================================
