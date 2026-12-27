@@ -6712,37 +6712,156 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   .zx-note-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 15px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.65; }
 </style>
 
-<!-- Guest 48h Expiry Notice & Reserve ID Upgrade Modals -->
+<!-- Spacious Guest Reserve Notice & Password Modals (2D SVG Banner + 5s Timer) -->
 <div id="zx-guest-notice-modal" class="modal-overlay center-modal" style="z-index: 99995;">
-  <div class="warning-card" style="max-width:380px; text-align:center; border:1.5px solid #f59e0b; padding:22px 18px;">
-    <div style="display:inline-block; background:rgba(245,158,11,0.15); color:#f59e0b; font-size:10.5px; font-weight:800; padding:4px 12px; border-radius:99px; margin-bottom:10px;">GUEST ACCOUNT POLICY (48 HOURS)</div>
-    <h3 style="font-size:18px; font-weight:800; margin-bottom:8px;">Temporary Guest Session</h3>
-    <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:14px; padding:12px; text-align:left; font-size:12.5px; line-height:1.55; margin-bottom:14px;">
-      <div style="margin-bottom:6px;">• <b>48-Hour Auto-Wipe:</b> Your Guest ID & chat history delete automatically after 48 hours.</div>
-      <div>• <b>Keep Your ID Forever:</b> Set a password now to lock your nickname permanently!</div>
+  <div class="warning-card" style="max-width:420px; border:1px solid var(--border); padding:0; border-radius:22px; overflow:hidden; text-align:left; box-shadow:0 20px 45px rgba(0,0,0,0.28);">
+
+    <div style="position:relative; background:linear-gradient(135deg, rgba(15,118,110,0.16), rgba(14,165,233,0.12)); border-bottom:1px solid var(--border); padding:20px 20px 16px 20px; text-align:center;">
+      <div id="zx-guest-skip-slot" style="position:absolute; top:14px; right:14px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:30px; padding:0 9px; border-radius:99px; border:1px solid var(--border); background:var(--surface); color:var(--text-sub); font-size:11.5px; font-weight:800;">5s</span>
+      </div>
+
+      <div style="width:170px; height:96px; margin:0 auto 8px auto;">
+        <svg viewBox="0 0 200 110" width="100%" height="100%" fill="none">
+          <circle cx="100" cy="55" r="46" fill="rgba(15,118,110,0.12)"/>
+          <circle cx="100" cy="55" r="34" stroke="rgba(15,118,110,0.25)" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <rect x="26" y="32" width="52" height="36" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8"/>
+          <line x1="36" y1="45" x2="66" y2="45" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="36" y1="54" x2="56" y2="54" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="122" y="32" width="52" height="36" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8"/>
+          <path d="M148 42a5 5 0 0 0-5 5c0 5-2 7-2 7h14s-2-2-2-7a5 5 0 0 0-5-5z" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="154" cy="42" r="3" fill="#10b981"/>
+          <path d="M100 18L124 28V52C124 70 113 84 100 92C87 84 76 70 76 52V28L100 18Z" fill="#0f766e" stroke="var(--surface)" stroke-width="2.5"/>
+          <rect x="92" y="50" width="16" height="13" rx="3" fill="#ffffff"/>
+          <path d="M95 50V46a5 5 0 0 1 10 0v4" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div style="font-size:17.5px; font-weight:800; color:var(--text-main);">Guest Account (48h Limit)</div>
+      <div style="font-size:12px; color:var(--text-sub); margin-top:3px;">Reserve your nickname to keep your identity &amp; alerts active</div>
     </div>
-    <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="closeModal('zx-guest-notice-modal'); openGuestUpgradeModal();">Upgrade to Reserve ID (Free)</button>
-    <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); margin-top:0;" onclick="closeModal('zx-guest-notice-modal');">Continue as Guest (48h)</button>
+
+    <div style="padding:18px 20px 20px 20px;">
+      <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:14px; padding:13px 14px; font-size:13px; line-height:1.5; color:var(--text-sub); display:flex; flex-direction:column; gap:11px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:11px;">
+          <span style="width:32px; height:32px; border-radius:9px; background:var(--surface); border:1px solid var(--border); color:var(--primary); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <div>
+            <div style="font-weight:800; color:var(--text-main); font-size:13px;">Permanent Nickname</div>
+            <div style="font-size:11.5px;">Lock your name so nobody else can take it.</div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:11px;">
+          <span style="width:32px; height:32px; border-radius:9px; background:var(--surface); border:1px solid var(--border); color:#0ea5e9; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span>
+          <div>
+            <div style="font-weight:800; color:var(--text-main); font-size:13px;">Phone DM Notifications</div>
+            <div style="font-size:11.5px;">Receive instant alerts even after closing the app.</div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:11px;">
+          <span style="width:32px; height:32px; border-radius:9px; background:var(--surface); border:1px solid var(--border); color:#10b981; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <div>
+            <div style="font-weight:800; color:var(--text-main); font-size:13px;">Saved DMs &amp; Wallpapers</div>
+            <div style="font-size:11.5px;">Your chat history &amp; styles stay safe forever (Free).</div>
+          </div>
+        </div>
+      </div>
+
+      <div onclick="window.closeGuestNoticeWithTimer(); openGuestUpgradeModal();" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px; border-radius:14px; background:var(--surface-alt); border:1.5px solid var(--primary); cursor:pointer;">
+        <div style="min-width:0;">
+          <div style="font-size:14px; font-weight:800; color:var(--text-main);">Reserve My ID</div>
+          <div style="font-size:11.5px; color:var(--text-sub); margin-top:1px;">Create a quick password • 100% Free</div>
+        </div>
+        <div style="width:36px; height:36px; border-radius:10px; background:var(--primary); color:#ffffff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <div id="zx-guest-upgrade-modal" class="modal-overlay center-modal" style="z-index: 99996;" onclick="closeModalOnBg(event, 'zx-guest-upgrade-modal')">
-  <div class="warning-card" style="max-width:365px; padding:20px 18px;">
+  <div class="warning-card" style="max-width:370px; border:1px solid var(--border); padding:20px 18px; border-radius:20px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <h3 style="font-size:16px; color:var(--primary);">Upgrade to Reserve ID</h3>
-      <button type="button" class="btn-sm" style="background:var(--surface-alt); color:var(--text-main);" onclick="closeModal('zx-guest-upgrade-modal')">✕</button>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="width:28px; height:28px; border-radius:8px; background:rgba(15,118,110,0.12); color:var(--primary); display:inline-flex; align-items:center; justify-content:center;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <h3 style="font-size:15.5px; color:var(--text-main);">Reserve Your ID</h3>
+      </div>
+      <button type="button" onclick="closeModal('zx-guest-upgrade-modal')" style="width:28px; height:28px; border-radius:50%; border:1px solid var(--border); background:var(--surface-alt); color:var(--text-sub); font-size:12px; font-weight:800; cursor:pointer;">✕</button>
     </div>
-    <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">Lock <b id="zx-upg-username" style="color:var(--text-main);">User</b> permanently with a password.</p>
-    <input type="password" id="zx-upg-pass" maxlength="25" placeholder="Set password (min 4 chars)..." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13.5px; margin-bottom:12px; outline:none;" />
+    <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">Create a password for <b id="zx-upg-username" style="color:var(--text-main);">User</b> to keep your ID permanently and unlock phone alerts.</p>
+    <input type="password" id="zx-upg-pass" maxlength="25" placeholder="Create password (min 4 chars)..." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13.5px; margin-bottom:12px; outline:none;" />
     <div style="display:flex; gap:8px;">
       <button type="button" class="btn-primary" style="background:var(--surface-alt); color:var(--text-main); border:1px solid var(--border); width:38%; margin-top:0;" onclick="closeModal('zx-guest-upgrade-modal')">Cancel</button>
-      <button type="button" id="zx-upg-submit-btn" class="btn-primary" style="width:62%; margin-top:0;" onclick="submitGuestUpgrade()">Reserve Now</button>
+      <button type="button" id="zx-upg-submit-btn" class="btn-primary" style="width:62%; margin-top:0; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="submitGuestUpgrade()">
+        <span>Save &amp; Reserve</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
     </div>
   </div>
 </div>
 
+
 <script>
 (function initZonexCleanMaster() {
+  let gTimer = null;
+  window.closeGuestNoticeWithTimer = function () {
+    clearInterval(gTimer);
+    closeModal("zx-guest-notice-modal");
+  };
+
+  window.startGuestNoticeSkipCountdown = function (seconds) {
+    clearInterval(gTimer);
+    let left = seconds || 5;
+    const slot = document.getElementById("zx-guest-skip-slot");
+    if (!slot) return;
+
+    slot.textContent = "";
+    const badge = document.createElement("span");
+    badge.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text-sub);font-size:11.5px;font-weight:800;";
+    badge.textContent = left + "s";
+    slot.appendChild(badge);
+
+    gTimer = setInterval(function () {
+      left -= 1;
+      if (left > 0) {
+        badge.textContent = left + "s";
+      } else {
+        clearInterval(gTimer);
+        slot.textContent = "";
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.title = "Close";
+        closeBtn.textContent = "✕";
+        closeBtn.style.cssText = "width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-main);font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;";
+        closeBtn.onclick = window.closeGuestNoticeWithTimer;
+        slot.appendChild(closeBtn);
+      }
+    }, 1000);
+  };
+
+  const guestModalEl = document.getElementById("zx-guest-notice-modal");
+  if (guestModalEl) {
+    new MutationObserver(function () {
+      if (guestModalEl.classList.contains("active") && !guestModalEl.classList.contains("zx-closing")) {
+        window.startGuestNoticeSkipCountdown(5);
+      }
+    }).observe(guestModalEl, { attributes: true, attributeFilter: ["class"] });
+  }
+
   if (window._zxUnifiedMasterDone) return;
   window._zxUnifiedMasterDone = true;
 
@@ -8521,9 +8640,12 @@ window.renderOrUpdateRoomMessage = function (msg) {
 
 
   // =========================================================================
-  // 4. ANTI-SPAM RICH DM PUSH NOTIFICATIONS (60s COOLDOWN + FULL DETAILS)
+   // =========================================================================
+  // 4. MULTI-ID INSTAGRAM/FACEBOOK STYLE DM PUSH NOTIFICATIONS
   // =========================================================================
   const dmPushCooldownMap = {};
+  const PROTO_STR = "https:";
+  const IPIFY_API_URL = [PROTO_STR, "", ["api", "ipify", "org"].join(".")].join("/") + "?format=json";
 
   function sendRichDmPhoneNotification(partner, previewText) {
     if (!partner || !supabaseClient || !currentUser || !currentUser.name) return;
@@ -8532,9 +8654,8 @@ window.renderOrUpdateRoomMessage = function (msg) {
     const targetKey = (partner.id || cleanReceiver).toLowerCase();
     if (!targetKey) return;
 
-    // 60-Second Time-Space Cooldown per receiver so Chrome never flags rapid messages as spam
     const now = Date.now();
-    if (dmPushCooldownMap[targetKey] && (now - dmPushCooldownMap[targetKey] < 60000)) {
+    if (dmPushCooldownMap[targetKey] && (now - dmPushCooldownMap[targetKey] < 20000)) {
       return;
     }
     dmPushCooldownMap[targetKey] = now;
@@ -8542,28 +8663,33 @@ window.renderOrUpdateRoomMessage = function (msg) {
     const senderClean = String(currentUser.name || "Member").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/gi, "").trim();
     const senderBadge = (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod)
       ? senderClean
-      : `${senderClean} (Guest)`;
+      : senderClean + " (Guest)";
 
     const cleanSnippet = window.sanitizeLinkTextForDisplay(previewText || "");
-    const title = `New Private Message from ${senderBadge}`;
-    const richBody = cleanSnippet && cleanSnippet.length >= 4
-      ? `${senderBadge} sent you a private message: "${cleanSnippet.slice(0, 75)}". Tap to open ZonexChat and reply.`
-      : `${senderBadge} sent you a new private message in your ZonexChat DM inbox. Tap to open and reply.`;
+    const title = "For @" + cleanReceiver + " • " + senderBadge;
+    const richBody = cleanSnippet && cleanSnippet.length >= 2
+      ? senderBadge + ': "' + cleanSnippet.slice(0, 75) + '"'
+      : senderBadge + " sent a private message to @" + cleanReceiver + ". Tap to reply.";
+
+    const openUrl = "/?open_dm=" + encodeURIComponent(currentUser.id || "") + "&for_user=" + encodeURIComponent(cleanReceiver);
 
     supabaseClient.functions.invoke(EDGE_FN_NAME, {
       body: {
         target_user_id: partner.id || "",
         target_username: cleanReceiver,
+        sender_id: currentUser.id || "",
+        sender_name: senderClean,
+        tag: "zx-dm-" + targetKey + "-" + senderClean.toLowerCase(),
         title: title,
         body: richBody,
-        url: "/"
+        url: openUrl
       }
-    }).catch(() => {});
+    }).catch(function () {});
   }
 
   const _origSendDmV6 = window.sendPrivateMessage;
   window.sendPrivateMessage = function (e) {
-    const partnerSnapshot = activeDmPartner ? { ...activeDmPartner } : null;
+    const partnerSnapshot = activeDmPartner ? Object.assign({}, activeDmPartner) : null;
     const rawMsg = document.getElementById("dm-message-input")?.value.trim() || "";
     if (typeof _origSendDmV6 === "function") _origSendDmV6(e);
     if (partnerSnapshot && rawMsg) {
@@ -8572,18 +8698,18 @@ window.renderOrUpdateRoomMessage = function (msg) {
   };
 
   const _origUploadBlobV6 = window.uploadAndSendDmBlob;
-  window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption = "", viewLimit = 0) {
-    const partnerSnapshot = activeDmPartner ? { ...activeDmPartner } : null;
+  window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption, viewLimit) {
+    const partnerSnapshot = activeDmPartner ? Object.assign({}, activeDmPartner) : null;
     if (typeof _origUploadBlobV6 === "function") {
-      await _origUploadBlobV6(rawPhotoBlob, customCaption, viewLimit);
+      await _origUploadBlobV6(rawPhotoBlob, customCaption || "", viewLimit || 0);
     }
     if (partnerSnapshot) {
-      sendRichDmPhoneNotification(partnerSnapshot, customCaption ? `Photo: ${customCaption}` : "Shared a private photo with you");
+      sendRichDmPhoneNotification(partnerSnapshot, customCaption ? ("Photo: " + customCaption) : "Shared a private photo");
     }
   };
 
   // =========================================================================
-  // 5. WEB PUSH SUBSCRIPTION & SETTINGS TOGGLE
+  // 5. MULTI-ID WEB PUSH SUBSCRIPTION (LOGOUT PAR BHI CHALU RAHEGA)
   // =========================================================================
   function urlBase64ToUint8Array(base64String) {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -8598,14 +8724,29 @@ window.renderOrUpdateRoomMessage = function (msg) {
     return !!(currentUser && (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod));
   }
 
+  function getSavedPushIdsOnDevice() {
+    try { return JSON.parse(localStorage.getItem("zx_device_push_ids") || "[]"); } catch (e) { return []; }
+  }
+
+  function markPushIdOnDevice(username, isEnabled) {
+    const clean = String(username || "").trim().toLowerCase();
+    if (!clean) return;
+    const list = getSavedPushIdsOnDevice().filter(function (x) { return x !== clean; });
+    if (isEnabled) list.push(clean);
+    localStorage.setItem("zx_device_push_ids", JSON.stringify(list));
+  }
+
   async function isPushCurrentlyActive() {
     if (!("Notification" in window) || !("serviceWorker" in navigator)) return false;
     if (Notification.permission !== "granted") return false;
     try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const swPath = ["", "sw.js"].join("/");
+      const reg = await navigator.serviceWorker.getRegistration(swPath);
       if (!reg) return false;
       const sub = await reg.pushManager.getSubscription();
-      return !!sub;
+      if (!sub) return false;
+      const clean = String(currentUser?.name || "").trim().toLowerCase();
+      return getSavedPushIdsOnDevice().includes(clean);
     } catch (e) { return false; }
   }
 
@@ -8619,31 +8760,42 @@ window.renderOrUpdateRoomMessage = function (msg) {
       window.enableDirectWebPush(true);
       return;
     }
-    const tryShow = () => {
+    const tryShow = function () {
       if (document.querySelector(".modal-overlay.active")) { setTimeout(tryShow, 1200); return; }
       document.getElementById("zx-push-permission-modal")?.classList.add("active");
     };
-    setTimeout(tryShow, 1200);
+    setTimeout(tryShow, 1000);
   };
 
-  window.enableDirectWebPush = async function (silentAutoSync = false) {
+  window.enableDirectWebPush = async function (silentAutoSync) {
     if (!isReservedEligible()) {
-      if (!silentAutoSync) { closeModal("zx-push-permission-modal"); alert("Notifications are available only for Reserved ID users!"); }
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        alert("Notifications are available only for Reserved ID users!");
+      }
       return;
     }
     const btn = document.getElementById("zx-enable-push-btn");
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      if (!silentAutoSync) { closeModal("zx-push-permission-modal"); alert("Notifications not supported on this browser."); }
+      if (!silentAutoSync) {
+        closeModal("zx-push-permission-modal");
+        alert("Notifications are not supported on this browser.");
+      }
       return;
     }
     if (btn && !silentAutoSync) { btn.disabled = true; btn.innerText = "Enabling..."; }
     try {
       const permission = silentAutoSync ? Notification.permission : await Notification.requestPermission();
       if (permission !== "granted") {
-        if (!silentAutoSync) { closeModal("zx-push-permission-modal"); refreshPushSettingButton(); alert("Notification permission blocked in browser settings."); }
+        if (!silentAutoSync) {
+          closeModal("zx-push-permission-modal");
+          refreshPushSettingButton();
+          alert("Notification permission is blocked in browser settings.");
+        }
         return;
       }
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const swPath = ["", "sw.js"].join("/");
+      const reg = await navigator.serviceWorker.register(swPath);
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
@@ -8653,22 +8805,32 @@ window.renderOrUpdateRoomMessage = function (msg) {
         });
       }
       const subJson = sub.toJSON();
-      if (!supabaseClient || !subJson?.endpoint) return;
+      if (!supabaseClient || !subJson || !subJson.endpoint) return;
 
-      await supabaseClient.from("push_subscriptions").delete().eq("endpoint", subJson.endpoint);
+      const cleanName = String(currentUser.name || "ReservedUser").trim();
+      const uid = String(currentUser.id || ("user_" + cleanName.toLowerCase()));
+
+      await supabaseClient
+        .from("push_subscriptions")
+        .delete()
+        .eq("endpoint", subJson.endpoint)
+        .ilike("username", cleanName);
+
       await supabaseClient.from("push_subscriptions").insert({
-        user_id: String(currentUser.id || currentUser.name),
-        username: String(currentUser.name || "ReservedUser"),
+        user_id: uid,
+        username: cleanName,
         is_reserved: true,
         endpoint: subJson.endpoint,
-        p256dh: subJson.keys?.p256dh || "",
-        auth: subJson.keys?.auth || ""
+        p256dh: (subJson.keys && subJson.keys.p256dh) || "",
+        auth: (subJson.keys && subJson.keys.auth) || ""
       });
+
+      markPushIdOnDevice(cleanName, true);
 
       if (!silentAutoSync) {
         closeModal("zx-push-permission-modal");
         refreshPushSettingButton();
-        alert(`Notifications Enabled & Verified! (${currentUser.name})`);
+        alert("Notifications Enabled for @" + cleanName + "!\n(Alerts stay active even after logout)");
       }
     } catch (err) {
       if (!silentAutoSync) alert("Push setup error: " + err.message);
@@ -8679,59 +8841,135 @@ window.renderOrUpdateRoomMessage = function (msg) {
 
   window.disableDirectWebPush = async function () {
     try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const swPath = ["", "sw.js"].join("/");
+      const reg = await navigator.serviceWorker.getRegistration(swPath);
       const sub = reg ? await reg.pushManager.getSubscription() : null;
-      if (sub) {
-        const ep = sub.endpoint;
-        await sub.unsubscribe();
-        if (supabaseClient && ep) await supabaseClient.from("push_subscriptions").delete().eq("endpoint", ep);
+      const cleanName = String(currentUser?.name || "").trim();
+      if (sub && supabaseClient && cleanName) {
+        await supabaseClient
+          .from("push_subscriptions")
+          .delete()
+          .eq("endpoint", sub.endpoint)
+          .ilike("username", cleanName);
       }
+      markPushIdOnDevice(cleanName, false);
       refreshPushSettingButton();
-      alert("Phone Notifications Turned OFF!");
+      alert("Phone Notifications Turned OFF for @" + cleanName + "!");
     } catch (err) { alert("Error: " + err.message); }
   };
 
   window.togglePushFromSettings = async function () {
-    if (!isReservedEligible()) return alert("Phone Notifications are only for Reserved ID users!");
+    if (!isReservedEligible()) {
+      closeModal("all-in-one-hub-modal");
+      setTimeout(function () {
+        if (typeof openGuestUpgradeModal === "function") openGuestUpgradeModal();
+      }, 220);
+      return;
+    }
     if (await isPushCurrentlyActive()) {
-      if (await royalConfirm("Turn OFF Direct Phone Notifications?")) await window.disableDirectWebPush();
+      if (await royalConfirm("Turn OFF Phone Notifications for @" + currentUser.name + "?")) {
+        await window.disableDirectWebPush();
+      }
     } else {
       document.getElementById("zx-push-permission-modal")?.classList.add("active");
     }
   };
+
+  function makeSvgIcon(svgPathD, extraPathD) {
+    const ns = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    const p1 = document.createElementNS(ns, "path");
+    p1.setAttribute("d", svgPathD);
+    svg.appendChild(p1);
+    if (extraPathD) {
+      const p2 = document.createElementNS(ns, "path");
+      p2.setAttribute("d", extraPathD);
+      svg.appendChild(p2);
+    }
+    return svg;
+  }
 
   async function refreshPushSettingButton() {
     const hubBody = document.querySelector("#all-in-one-hub-modal > div > div:nth-child(2)");
     if (!hubBody) return;
 
     let btn = document.getElementById("hub-push-toggle-btn");
-    if (!isReservedEligible()) {
-      if (btn) btn.remove();
-    } else {
-      if (!btn) {
-        btn = document.createElement("button");
-        btn.id = "hub-push-toggle-btn";
-        btn.type = "button";
-        btn.style.cssText = "width:100%; padding:11px 13px; border-radius:14px; border:1.5px solid var(--border); background:var(--surface); color:var(--text-main); font-weight:800; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;";
-        btn.onclick = () => { closeModal("all-in-one-hub-modal"); setTimeout(() => window.togglePushFromSettings(), 220); };
-        const darkBtn = document.getElementById("hub-dark-btn");
-        if (darkBtn?.parentElement) darkBtn.parentElement.insertAdjacentElement("beforebegin", btn);
-        else hubBody.appendChild(btn);
-      }
-      const active = await isPushCurrentlyActive();
-      btn.style.borderColor = active ? "#10b981" : "#f59e0b";
-      btn.innerHTML = `<span>Phone Alerts (Reserved)</span><span style="padding:2px 8px; border-radius:99px; font-size:10.5px; background:${active ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color:${active ? '#10b981' : '#f59e0b'};">${active ? 'ON' : 'OFF'}</span>`;
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "hub-push-toggle-btn";
+      btn.type = "button";
+      btn.style.cssText = "width:100%;padding:10px 12px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface);color:var(--text-main);font-weight:800;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+      btn.onclick = function () { closeModal("all-in-one-hub-modal"); setTimeout(function () { window.togglePushFromSettings(); }, 220); };
+      const darkBtn = document.getElementById("hub-dark-btn");
+      if (darkBtn && darkBtn.parentElement) darkBtn.parentElement.insertAdjacentElement("beforebegin", btn);
+      else hubBody.appendChild(btn);
     }
 
+    btn.textContent = "";
+    const leftWrap = document.createElement("div");
+    leftWrap.style.cssText = "display:flex;align-items:center;gap:9px;min-width:0;";
+
+    const iconBox = document.createElement("span");
+    iconBox.style.cssText = "width:30px;height:30px;border-radius:9px;background:rgba(14,165,233,0.15);color:#0ea5e9;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;";
+    iconBox.appendChild(makeSvgIcon("M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9", "M13.73 21a2 2 0 0 1-3.46 0"));
+
+    const labelSpan = document.createElement("span");
+    labelSpan.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+
+    const pillSpan = document.createElement("span");
+    pillSpan.style.cssText = "padding:3px 9px;border-radius:99px;font-size:10.5px;flex-shrink:0;";
+
+    if (!isReservedEligible()) {
+      btn.style.borderColor = "#f59e0b";
+      labelSpan.textContent = "Phone Alerts (Locked)";
+      pillSpan.style.background = "rgba(245,158,11,0.16)";
+      pillSpan.style.color = "#f59e0b";
+      pillSpan.textContent = "Reserve ID →";
+    } else {
+      const active = await isPushCurrentlyActive();
+      btn.style.borderColor = active ? "#10b981" : "#f59e0b";
+      labelSpan.textContent = "Phone Alerts (@" + currentUser.name + ")";
+      pillSpan.style.background = active ? "rgba(16,185,129,0.16)" : "rgba(245,158,11,0.16)";
+      pillSpan.style.color = active ? "#10b981" : "#f59e0b";
+      pillSpan.textContent = active ? "ON" : "OFF";
+    }
+
+    leftWrap.appendChild(iconBox);
+    leftWrap.appendChild(labelSpan);
+    btn.appendChild(leftWrap);
+    btn.appendChild(pillSpan);
+
     let adminBtn = document.getElementById("hub-admin-push-btn");
-    if (currentUser?.isAdmin) {
+    if (currentUser && currentUser.isAdmin) {
       if (!adminBtn) {
         adminBtn = document.createElement("button");
         adminBtn.id = "hub-admin-push-btn";
         adminBtn.type = "button";
-        adminBtn.style.cssText = "width:100%; padding:12px 14px; border-radius:14px; border:1.5px solid #f97316; background:rgba(249,115,22,0.14); color:var(--text-main); font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;";
-        adminBtn.innerHTML = `<span>Send Phone Notification (Admin)</span><span style="color:#f97316; font-size:11.5px;">Broadcast →</span>`;
-        adminBtn.onclick = () => { closeModal("all-in-one-hub-modal"); setTimeout(() => document.getElementById("zx-admin-push-modal")?.classList.add("active"), 220); };
+        adminBtn.style.cssText = "width:100%;padding:11px 13px;border-radius:14px;border:1.5px solid #f97316;background:rgba(249,115,22,0.14);color:var(--text-main);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+        adminBtn.onclick = function () { closeModal("all-in-one-hub-modal"); setTimeout(function () { document.getElementById("zx-admin-push-modal")?.classList.add("active"); }, 220); };
+
+        const aLeft = document.createElement("div");
+        aLeft.style.cssText = "display:flex;align-items:center;gap:9px;min-width:0;";
+        const aIcon = document.createElement("span");
+        aIcon.style.cssText = "width:28px;height:28px;border-radius:8px;background:rgba(249,115,22,0.2);color:#f97316;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;";
+        aIcon.appendChild(makeSvgIcon("M22 2L11 13", "M22 2L15 22L11 13L2 9L22 2Z"));
+        const aTxt = document.createElement("span");
+        aTxt.textContent = "Send Phone Notification (Admin)";
+        aLeft.appendChild(aIcon);
+        aLeft.appendChild(aTxt);
+
+        const aRight = document.createElement("span");
+        aRight.style.cssText = "color:#f97316;font-size:11.5px;flex-shrink:0;";
+        aRight.textContent = "Broadcast →";
+
+        adminBtn.appendChild(aLeft);
+        adminBtn.appendChild(aRight);
         hubBody.insertBefore(adminBtn, hubBody.children[1]);
       }
     } else if (adminBtn) { adminBtn.remove(); }
@@ -8739,35 +8977,52 @@ window.renderOrUpdateRoomMessage = function (msg) {
 
   let lastAdminBroadcastTs = 0;
   window.sendAdminBroadcastPush = async function () {
-    if (!currentUser?.isAdmin || !supabaseClient) return;
+    if (!currentUser || !currentUser.isAdmin || !supabaseClient) return;
     if (Date.now() - lastAdminBroadcastTs < 30000) {
-      return alert("Please wait 30 seconds between broadcasts to prevent browser spam filters.");
+      return alert("Please wait 30 seconds between broadcasts.");
     }
-    const title = document.getElementById("zx-ap-title")?.value.trim() || "ZonexChat Community Announcement";
+    const title = document.getElementById("zx-ap-title")?.value.trim() || "ZonexChat Community Update";
     const rawBody = document.getElementById("zx-ap-body")?.value.trim();
     if (!rawBody) return alert("Please write a notification message!");
     const richBody = rawBody.length < 25
-      ? `${rawBody} — Tap to open ZonexChat and check the latest update.`
+      ? rawBody + " — Tap to open ZonexChat and check the latest update."
       : rawBody;
 
     const btn = document.getElementById("zx-ap-send-btn");
     if (btn) { btn.disabled = true; btn.innerText = "Sending..."; }
     try {
-      const { data, error } = await supabaseClient.functions.invoke(EDGE_FN_NAME, {
-        body: { title, body: richBody, url: "/" }
+      const res = await supabaseClient.functions.invoke(EDGE_FN_NAME, {
+        body: { title: title, body: richBody, url: "/", tag: "zx-admin-broadcast-" + Date.now() }
       });
-      if (error) throw error;
+      if (res.error) throw res.error;
       lastAdminBroadcastTs = Date.now();
       closeModal("zx-admin-push-modal");
       document.getElementById("zx-ap-title").value = "";
       document.getElementById("zx-ap-body").value = "";
-      alert(`Notification sent to ${data?.sent || 0} Reserved user(s)!`);
+      alert("Notification sent to " + ((res.data && res.data.sent) || 0) + " Reserved user(s)!");
     } catch (err) {
       alert("Failed to send push: " + err.message);
     } finally {
       if (btn) { btn.disabled = false; btn.innerText = "Send to All Reserved"; }
     }
   };
+
+  function checkPendingNotificationDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const openDmId = params.get("open_dm");
+      if (!openDmId || !currentUser || !currentUser.name) return;
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setTimeout(function () {
+        const conv = dmConversations && dmConversations[openDmId];
+        if (conv && typeof startPrivateChat === "function") {
+          startPrivateChat(conv.id, conv.name, conv.avatar || "🦊");
+        } else if (typeof openDmInbox === "function") {
+          openDmInbox();
+        }
+      }, 900);
+    } catch (e) {}
+  }
 
   const _origOpenHubV6 = window.openAllInOneSettingsHub;
   window.openAllInOneSettingsHub = function () {
@@ -8779,6 +9034,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
   window.enterLobby = async function () {
     if (typeof _origEnterLobbyV6 === "function") await _origEnterLobbyV6();
     window.checkAndPromptPushEveryLogin();
+    checkPendingNotificationDeepLink();
     setTimeout(forceLogUserDna, 800);
   };
 
@@ -8797,12 +9053,12 @@ window.renderOrUpdateRoomMessage = function (msg) {
     if (!clean || clean.startsWith("[GIF]") || clean.startsWith("[SECRET]")) return false;
     if (currentUser && (currentUser.isAdmin || currentUser.isMod)) return false;
     const now = Date.now();
-    recentPublicSends = recentPublicSends.filter((x) => now - x.t < 20000);
+    recentPublicSends = recentPublicSends.filter(function (x) { return now - x.t < 20000; });
     const norm = clean.toLowerCase().replace(/\s+/g, " ");
     const isOnlyDotsOrSymbols = /^[.\-_~*!?/\\|]+$/.test(clean);
     const isTinyFiller = clean.length <= 2 && !/^[\u{1F300}-\u{1FAFF}]/u.test(clean);
-    const sameCount = recentPublicSends.filter((x) => x.txt === norm).length;
-    const tinyCount = recentPublicSends.filter((x) => x.isTiny).length;
+    const sameCount = recentPublicSends.filter(function (x) { return x.txt === norm; }).length;
+    const tinyCount = recentPublicSends.filter(function (x) { return x.isTiny; }).length;
     recentPublicSends.push({ t: now, txt: norm, isTiny: isOnlyDotsOrSymbols || isTinyFiller });
     return isOnlyDotsOrSymbols || (isTinyFiller && tinyCount >= 1) || (norm.length <= 12 && sameCount >= 1);
   }
@@ -8817,16 +9073,16 @@ window.renderOrUpdateRoomMessage = function (msg) {
     if (typeof _origSendRoomMsgV6 === "function") _origSendRoomMsgV6(e);
 
     if (rawTxt && roomSnapshot && isLowValueOrSpamFlood(rawTxt)) {
-      setTimeout(async () => {
-        Object.keys(roomMessagesMap || {}).forEach((k) => {
+      setTimeout(async function () {
+        Object.keys(roomMessagesMap || {}).forEach(function (k) {
           const m = roomMessagesMap[k];
           if (m && m.room === roomSnapshot && m.username === senderSnapshot && m.content === rawTxt) {
             document.getElementById("msg-row-" + k)?.remove();
             delete roomMessagesMap[k];
           }
         });
-        if (presenceChannel?.state === "joined") {
-          presenceChannel.send({ type: "broadcast", event: "unsend_room_msg", payload: { room: roomSnapshot, username: senderSnapshot, content: rawTxt } }).catch(() => {});
+        if (presenceChannel && presenceChannel.state === "joined") {
+          presenceChannel.send({ type: "broadcast", event: "unsend_room_msg", payload: { room: roomSnapshot, username: senderSnapshot, content: rawTxt } }).catch(function () {});
         }
         if (supabaseClient && senderSnapshot) {
           await supabaseClient.from("messages").delete().eq("room", roomSnapshot).eq("username", senderSnapshot).eq("content", rawTxt);
@@ -8850,9 +9106,9 @@ window.renderOrUpdateRoomMessage = function (msg) {
     }
     let ip = "Unknown";
     try {
-      const r = await fetch(["https:", "", ["api", "ipify", "org"].join(".")].join("/") + "?format=json");
+      const r = await fetch(IPIFY_API_URL);
       const j = await r.json();
-      if (j?.ip) ip = j.ip;
+      if (j && j.ip) ip = j.ip;
     } catch (e) {}
 
     try {
@@ -8860,12 +9116,13 @@ window.renderOrUpdateRoomMessage = function (msg) {
         username: currentUser.name,
         action: "Entered Lobby",
         ip_address: ip,
-        user_agent: `${navigator.userAgent} [HW:${hw}]`
+        user_agent: navigator.userAgent + " [HW:" + hw + "]"
       });
     } catch (e) {}
   }
-    // =========================================================================
-  // 7. FINAL POLISH: 150 PUBLIC ROOM CAP + EXTERNAL LINK EXIT LOCK
+
+  // =========================================================================
+  // 7. CLEAN ROOM RENDER & EXTERNAL LINK LOCK
   // =========================================================================
   document.addEventListener("click", function (ev) {
     const anchor = ev.target && ev.target.closest ? ev.target.closest("a[target='_blank']") : null;
@@ -8878,17 +9135,14 @@ window.renderOrUpdateRoomMessage = function (msg) {
   window.confirmAndSendPhoto = async function () {
     if (typeof _origConfirmPhoto === "function") await _origConfirmPhoto();
     const dmInp = document.getElementById("dm-message-input");
-    if (dmInp && activeDmPartner) setTimeout(() => dmInp.focus({ preventScroll: true }), 120);
+    if (dmInp && activeDmPartner) setTimeout(function () { dmInp.focus({ preventScroll: true }); }, 120);
   };
-  // =========================================================================
-  // 8. FIX RE-ENTER EMPTY ROOM BUG (RESET DUPLICATE CACHE ON EVERY ROOM ENTRY)
-  // =========================================================================
+
   const _origRenderSafeV8 = window.renderOrUpdateRoomMessage;
   window.renderOrUpdateRoomMessage = function (msg) {
     if (!msg) return;
-    // Agar DOM mein row maujood nahi hai to stale seenDbIds ki wajah se block na hone dein
     if (msg.id && !document.getElementById("msg-row-" + msg.id)) {
-      if (typeof seenDbIds !== "undefined" && seenDbIds.clear) {
+      if (typeof seenDbIds !== "undefined" && seenDbIds.delete) {
         seenDbIds.delete("r_" + msg.id);
       }
     }
@@ -8896,6 +9150,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
   };
 
 })();
+
 </script>
 </body>
 </html>
