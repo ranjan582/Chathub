@@ -8816,7 +8816,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
         .eq("endpoint", subJson.endpoint)
         .ilike("username", cleanName);
 
-      await supabaseClient.from("push_subscriptions").insert({
+            const insRes = await supabaseClient.from("push_subscriptions").insert({
         user_id: uid,
         username: cleanName,
         is_reserved: true,
@@ -8824,6 +8824,10 @@ window.renderOrUpdateRoomMessage = function (msg) {
         p256dh: (subJson.keys && subJson.keys.p256dh) || "",
         auth: (subJson.keys && subJson.keys.auth) || ""
       });
+
+      if (insRes.error) {
+        throw new Error("DB Save Error: " + insRes.error.message);
+      }
 
       markPushIdOnDevice(cleanName, true);
 
