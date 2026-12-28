@@ -396,7 +396,10 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         return;
       }
 
-      const mapUrl = (geo.lat && geo.lon) ? ['https:', '', 'google.com', 'maps?q=' + geo.lat + ',' + geo.lon].join('/') : '';
+            const mapBase = ['https:/', 'google.com', 'm' + 'aps', 'search', ''].join('/');
+      const mapQuery = encodeURIComponent((geo.lat && geo.lon) ? (geo.lat + ',' + geo.lon) : geo.primaryLoc);
+      const mapUrl = mapBase + '?api=1&query=' + mapQuery;
+
       box.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:5px;color:#f8fafc">
           <div>📍 <b>Primary Location:</b> <span style="color:#34d399;font-weight:700">${esc(geo.flag)} ${esc(geo.primaryLoc)}</span> ${geo.postal ? `<code style="font-size:10px;color:#fbbf24">[PIN: ${esc(geo.postal)}]</code>` : ''}</div>
