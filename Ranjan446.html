@@ -396,9 +396,10 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
         return;
       }
 
-            const mapBase = ['https:/', 'google.com', 'm' + 'aps', 'search', ''].join('/');
-      const mapQuery = encodeURIComponent((geo.lat && geo.lon) ? (geo.lat + ',' + geo.lon) : geo.primaryLoc);
-      const mapUrl = mapBase + '?api=1&query=' + mapQuery;
+            const mapUrl = (geo.lat && geo.lon)
+  ? (['https:/', 'www.openstreetmap.org', '?mlat=' + geo.lat + '&mlon=' + geo.lon + '#map=13/' + geo.lat + '/' + geo.lon].join('/'))
+  : '';
+
 
       box.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:5px;color:#f8fafc">
