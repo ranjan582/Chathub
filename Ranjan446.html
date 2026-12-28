@@ -220,11 +220,12 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
 
           </div>
         </div>
-                        <div class="stats-grid">
-          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('online')"><h4 id="st-on" style="color:var(--grn)">0</h4><span>Online</span></div>
-          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('active')"><h4 id="st-usr">0</h4><span>Users</span></div>
-          <div class="stat-box" style="cursor:pointer" onclick="goTab('v-bans',document.querySelectorAll('.bitem')[3])"><h4 id="st-rep" style="color:var(--amb)">0</h4><span>Reports</span></div>
-          <div class="stat-box" style="cursor:pointer" onclick="openStatPopup('banned')"><h4 id="st-ban" style="color:var(--red)">0</h4><span>Banned</span></div>
+                                <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);gap:6px">
+          <div class="stat-box" style="cursor:pointer;padding:8px 4px" onclick="openStatPopup('online')"><h4 id="st-on" style="color:var(--grn)">0</h4><span>Online</span></div>
+          <div class="stat-box" style="cursor:pointer;padding:8px 4px" onclick="openStatPopup('active')"><h4 id="st-usr">0</h4><span>Users</span></div>
+          <div class="stat-box" style="cursor:pointer;padding:8px 4px" onclick="goTab('v-chats',document.querySelectorAll('.bitem')[1])"><h4 id="st-msg" style="color:#38bdf8">0</h4><span>Today Msgs</span></div>
+          <div class="stat-box" style="cursor:pointer;padding:8px 4px" onclick="goTab('v-bans',document.querySelectorAll('.bitem')[3])"><h4 id="st-rep" style="color:var(--amb)">0</h4><span>Reports</span></div>
+          <div class="stat-box" style="cursor:pointer;padding:8px 4px" onclick="openStatPopup('banned')"><h4 id="st-ban" style="color:var(--red)">0</h4><span>Banned</span></div>
         </div>
 
         <div class="wrap">
@@ -265,7 +266,15 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       el.classList.add('active');
     }
     function openModal(h) { document.getElementById('modal-body').innerHTML = h; document.getElementById('modal-bg').style.display = 'flex'; }
-    function closeModal() { document.getElementById('modal-bg').style.display = 'none'; }
+        function closeModal() {
+      document.getElementById('modal-bg').style.display = 'none';
+      window._admActiveSquadId = null;
+      if (typeof admSquadSub !== 'undefined' && admSquadSub) {
+        sb.removeChannel(admSquadSub);
+        admSquadSub = null;
+      }
+    }
+
         function toast(msg, type = 'ok') {
       let t = document.getElementById('zx-toast');
       if (!t) {
@@ -590,13 +599,63 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
 
           <button class="pill" style="background:#8b5cf6;color:#fff" onclick="showSameDevicePopup('${esc(u.key)}')">📱 Same Device Alts</button>
           <button class="pill" style="background:var(--amb);color:#000" onclick="kickTarget('${esc(u.uid)}','${esc(u.name)}')">👢 Kick</button>
-          <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u.name)}','${esc(u.ip)}')">🚫 Global Ban</button>
+                    <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u.name)}','${esc(u.ip)}')">🚫 Global Ban</button>
+          <button class="pill" style="background:#991b1b;color:#fff;border:1px solid #ef4444" onclick="banAndWipeUser('${esc(u.name)}','${esc(u.ip)}')">🔥 Ban & Wipe Media</button>
+
         </div>
         <div style="max-height:240px;overflow-y:auto">
           ${u.history.map(h => `<div style="border-left:2px solid var(--pri);padding:4px 0 8px 10px;font-size:12px">
             <span style="color:var(--muted)">${fmtTime(h.time)}</span> <code style="font-size:11px">${esc(h.ip)}</code>
             <div style="color:#e2e8f0;margin-top:2px">${esc(h.action)}</div></div>`).join('') || 'No logs.'}
         </div>`);
+    }
+    async function banAndWipeUser(name, ip) {
+      const cleanName = cleanZonexUsername(name);
+      if (!(await askBox(`🔥 "${cleanName}" ko Global Ban karke uski SAARI photos, voice notes aur group messages delete karne hain?`))) return;
+
+      // 1. User ko Global Ban karein
+      await banTarget(cleanName, ip, true);
+
+      // 2. User ke saare media URLs nikal kar storage aur DB se delete karein
+      const [gPics, dPics, sPics] = await Promise.all([
+        sb.from('messages').select('id,image_url,content').ilike('username', `%${cleanName}%`),
+        sb.from('private_messages').select('id,image_url,content').ilike('sender_name', `%${cleanName}%`),
+        sb.from('temp_room_messages').select('id,content').ilike('sender_name', `%${cleanName}%`)
+      ]);
+
+      const paths = [];
+      const collectPath = (row) => {
+        const u = row.image_url || ((row.content || '').match(/https?:\/\/[^\s"'<>]+supabase\.co\/storage[^\s"'<>]*/i) || [''])[0];
+        if (u && u.includes('/chat-images/')) {
+          paths.push(decodeURIComponent(u.split('/chat-images/')[1].split('?')[0].split('#')[0]));
+        }
+      };
+
+      (gPics.data || []).forEach(collectPath);
+      (dPics.data || []).forEach(collectPath);
+      (sPics.data || []).forEach(collectPath);
+
+      if (paths.length) await sb.storage.from('chat-images').remove(paths);
+
+      // 3. Group messages delete karein
+      const gIds = (gPics.data || []).map(x => String(x.id));
+      if (gIds.length) {
+        await sb.rpc('admin_delete_group_msgs', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_ids: gIds });
+      }
+
+      // 4. DM aur Squad media delete karein
+      await Promise.all([
+        ...(dPics.data || []).filter(x => x.image_url || (x.content || '').startsWith('[VOICE]')).map(x =>
+          sb.rpc('admin_delete_media_permanent', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_tbl: 'private_messages', p_id: String(x.id), p_file_path: '' })
+        ),
+        ...(sPics.data || []).filter(x => (x.content || '').includes('http')).map(x =>
+          sb.rpc('admin_delete_media_permanent', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_tbl: 'temp_room_messages', p_id: String(x.id), p_file_path: '' })
+        )
+      ]);
+
+      toast(`🔥 ${cleanName} Banned + ${paths.length} media files wiped!`);
+      closeModal();
+      refreshAll();
     }
 
            async function kickTarget(uid, name) {
@@ -950,14 +1009,21 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
       feedEl.scrollTop = feedEl.scrollHeight;
     }
 
-    // === PHASE 3: PRIVATE SQUAD ROOMS (TEMP_ROOMS) LIVE MONITOR ===
-    let admSquadSub = null;
-    async function loadSquadsMonitor() {
+        // === PHASE 3: PRIVATE SQUAD ROOMS (TEMP_ROOMS) LIVE MONITOR ===
+    let admSquadSub = null, squadsLimit = 30, squadMsgLimit = 60;
+
+    async function loadSquadsMonitor(reset = true) {
+      if (reset) squadsLimit = 30;
       const box = document.getElementById('v-squads');
       if (!box) return;
       box.innerHTML = '<div class="card" style="color:var(--muted)">Loading private squad rooms...</div>';
 
-      const { data: squads, error } = await sb.from('temp_rooms').select('*').order('created_at', { ascending: false }).limit(100);
+      const { data: squads, count, error } = await sb
+        .from('temp_rooms')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .limit(squadsLimit);
+
       if (error) {
         box.innerHTML = `<div class="card" style="color:var(--red)">Error: ${esc(error.message)}</div>`;
         return;
@@ -965,21 +1031,22 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
 
       const list = squads || [];
       const activeCnt = list.filter(s => s.status === 'active').length;
+      const hasMore = (count || 0) > list.length;
 
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:8px">
-            <h3>Private Squad Rooms (${list.length})</h3>
+            <h3>Private Squad Rooms (${count || list.length})</h3>
             <span class="adm-radar"><span class="adm-radar-dot"></span>${activeCnt} Active</span>
           </div>
-          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadSquadsMonitor()">Refresh</button>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadSquadsMonitor(true)">Refresh</button>
         </div>
         ${!list.length ? '<div class="card" style="color:var(--muted)">Abhi koi temporary squad room nahi bana hai.</div>' : list.map(s => {
           const members = Array.isArray(s.members) ? s.members : [];
           const isAct = s.status === 'active';
           return `
             <div class="card" style="border-left:3px solid ${isAct ? '#10b981' : '#64748b'};display:flex;justify-content:space-between;align-items:center;gap:10px">
-              <div style="flex:1;min-width:0;cursor:pointer" onclick="openSquadMirrorModal('${esc(s.id)}')">
+              <div style="flex:1;min-width:0;cursor:pointer" onclick="openSquadMirrorModal('${esc(s.id)}',true)">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                   <strong>${esc(s.name)}</strong>
                   ${isAct ? '<span class="adm-radar"><span class="adm-radar-dot"></span>ACTIVE</span>' : '<span style="font-size:10px;background:#334155;color:#cbd5e1;padding:2px 6px;border-radius:6px">CLOSED</span>'}
@@ -987,11 +1054,12 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
                 <div style="font-size:11.5px;color:var(--muted);margin-top:3px">Host: <b>${esc(s.host_name)}</b> • ${members.length}/${s.max_members} Members • ${fmtTime(s.created_at)}</div>
               </div>
               <div style="display:flex;gap:5px;flex-shrink:0">
-                <button class="pill" style="background:var(--pri);color:#fff" onclick="openSquadMirrorModal('${esc(s.id)}')">Enter Mirror</button>
+                <button class="pill" style="background:var(--pri);color:#fff" onclick="openSquadMirrorModal('${esc(s.id)}',true)">Enter Mirror</button>
                 ${isAct ? `<button class="pill" style="background:var(--red);color:#fff" onclick="adminForceCloseSquad('${esc(s.id)}','${esc(s.name)}')">Close</button>` : ''}
               </div>
             </div>`;
-        }).join('')}`;
+        }).join('')}
+        ${hasMore ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="squadsLimit+=30;loadSquadsMonitor(false)">⬇️ Load More Squads (${count - list.length} remaining)</button>` : ''}`;
     }
 
     async function adminForceCloseSquad(roomId, roomName) {
@@ -999,18 +1067,23 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
       await sb.from('temp_room_messages').insert([{ room_id: roomId, sender_id: 'system', sender_name: 'System', content: '~ Room closed by Admin ~' }]);
       await sb.from('temp_rooms').update({ status: 'closed' }).eq('id', roomId);
       toast('Squad room closed');
-      loadSquadsMonitor();
+      loadSquadsMonitor(false);
     }
 
-    async function openSquadMirrorModal(roomId) {
+    async function openSquadMirrorModal(roomId, reset = true) {
+      if (reset) squadMsgLimit = 60;
       window._admActiveSquadId = roomId;
-      const [{ data: room }, { data: msgs }] = await Promise.all([
+
+      const [{ data: room }, { data: msgs, count }] = await Promise.all([
         sb.from('temp_rooms').select('*').eq('id', roomId).maybeSingle(),
-        sb.from('temp_room_messages').select('*').eq('room_id', roomId).order('created_at', { ascending: true }).limit(150)
+        sb.from('temp_room_messages').select('*', { count: 'exact' }).eq('room_id', roomId).order('created_at', { ascending: false }).limit(squadMsgLimit)
       ]);
       if (!room) return toast('Room not found', 'err');
 
+      const orderedMsgs = (msgs || []).reverse();
+      const hasOlder = (count || 0) > orderedMsgs.length;
       const members = Array.isArray(room.members) ? room.members : [];
+
       openModal(`
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <div>
@@ -1019,26 +1092,30 @@ if (banToken && banToken !== 'Unknown' && banToken !== 'N/A') {
           </div>
           <div style="display:flex;gap:5px">
             ${room.status === 'active' ? `<button class="pill" style="background:var(--red);color:#fff" onclick="adminForceCloseSquad('${esc(room.id)}','${esc(room.name)}');closeModal()">Force Close</button>` : ''}
-            <button class="pill" style="background:var(--card2);color:#fff" onclick="window._admActiveSquadId=null;closeModal()">✕</button>
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
           </div>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
           ${members.map(m => `<span style="font-size:10.5px;background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:99px">${esc(m.avatar || '😎')} ${esc(m.name)}</span>`).join('')}
         </div>
-        <div class="adm-mirror-area" id="adm-squad-feed" style="max-height:54vh">
-          ${(msgs && msgs.length) ? msgs.map(m => buildMirrorBubbleHtml(m, 'squad')).join('') : '<div style="text-align:center;color:var(--muted);padding:20px">No messages in this squad yet.</div>'}
+        ${hasOlder ? `<button class="btn" style="margin-bottom:8px;padding:7px;font-size:12px;background:var(--card2)" onclick="squadMsgLimit+=60;openSquadMirrorModal('${esc(roomId)}',false)">⬆️ Load Older Messages (${count - orderedMsgs.length} more)</button>` : ''}
+        <div class="adm-mirror-area" id="adm-squad-feed" style="max-height:52vh">
+          ${orderedMsgs.length ? orderedMsgs.map(m => buildMirrorBubbleHtml(m, 'squad')).join('') : '<div style="text-align:center;color:var(--muted);padding:20px">No messages in this squad yet.</div>'}
         </div>
       `);
-      const sFeed = document.getElementById('adm-squad-feed');
-      if (sFeed) sFeed.scrollTop = sFeed.scrollHeight;
 
-      if (admSquadSub) sb.removeChannel(admSquadSub);
-      admSquadSub = sb.channel('adm-sq-' + roomId)
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'temp_room_messages', filter: `room_id=eq.${roomId}` }, ({ new: nm }) => {
-          const box = document.getElementById('adm-squad-feed');
-          if (box) { box.insertAdjacentHTML('beforeend', buildMirrorBubbleHtml(nm, 'squad')); box.scrollTop = box.scrollHeight; }
-        })
-        .subscribe();
+      const sFeed = document.getElementById('adm-squad-feed');
+      if (sFeed && reset) sFeed.scrollTop = sFeed.scrollHeight;
+
+      if (reset) {
+        if (admSquadSub) sb.removeChannel(admSquadSub);
+        admSquadSub = sb.channel('adm-sq-' + roomId)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'temp_room_messages', filter: `room_id=eq.${roomId}` }, ({ new: nm }) => {
+            const box = document.getElementById('adm-squad-feed');
+            if (box) { box.insertAdjacentHTML('beforeend', buildMirrorBubbleHtml(nm, 'squad')); box.scrollTop = box.scrollHeight; }
+          })
+          .subscribe();
+      }
     }
 
     async function openRoomCleaner(selectedRoomId) {
@@ -1146,6 +1223,24 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       toast('🚫 Selected reported users ban ho gaye!');
       refreshAll();
     }
+    async function dismissAllReports() {
+      if (!allReports.length) return;
+      if (!(await askBox(`✅ सभी ${allReports.length} reports को एक साथ Seen/Dismiss करना है?`))) return;
+
+      const listCopy = [...allReports];
+      allReports = [];
+      document.getElementById('st-rep').textContent = '0';
+      renderRepBanView();
+
+      await Promise.all(listCopy.map(r =>
+        sb.rpc('admin_dismiss_report', {
+          p_admin_user: admCreds.user,
+          p_admin_hash: admCreds.hash,
+          p_id: String(r.id)
+        })
+      ));
+      toast(`✅ सभी ${listCopy.length} reports क्लियर हो गईं!`);
+    }
 
     function formatReportProofHtml(rawProof, repId) {
       if (!rawProof) return '<div style="font-size:11px;color:var(--muted);margin-top:4px">No proof attached.</div>';
@@ -1172,10 +1267,14 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       const visBans = allBlocked.slice(0, banLimit);
 
       document.getElementById('v-bans').innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <h3>🚨 User Reports (${allReports.length})</h3>
-          <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanReports()">🚫 Ban Selected</button>
+          <div style="display:flex;gap:6px">
+            ${allReports.length ? `<button class="pill" style="background:var(--card2);color:#fff" onclick="dismissAllReports()">✅ Dismiss All</button>` : ''}
+            <button class="pill" style="background:var(--red);color:#fff" onclick="bulkBanReports()">🚫 Ban Selected</button>
+          </div>
         </div>
+
         <div>${visReps.map(r => {
           const target = esc(r.reported_user || r.target_user || 'User');
           const reporter = esc(r.reporter_name || 'User');
@@ -1320,7 +1419,10 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       boxes.forEach(c => c.checked = state);
       toast(state ? '✓ All Selected' : '✕ All Deselected');
     }
+        let savedLimit = 30;
     function drawSavedBox() {
+      const visibleSaved = savedRows.slice(0, savedLimit);
+      const hasMoreSaved = savedRows.length > savedLimit;
       document.getElementById('v-vault').innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <h3>📦 Saved Box (${savedRows.length})</h3>
@@ -1329,20 +1431,21 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
             <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllSaved(false)">✕ Deselect</button>
             <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="bulkDeleteSaved()">🗑️ Delete</button>
           </div>` : ''}
-        </div>` + (!savedRows.length ? `<div class="card" style="color:var(--muted);font-size:13px">Saved Box abhi khali hai.</div>` : savedRows.map(v => `
+        </div>` + (!visibleSaved.length ? `<div class="card" style="color:var(--muted);font-size:13px">Saved Box abhi khali hai.</div>` : visibleSaved.map(v => `
         <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid var(--amb)">
           <label style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
             <input type="checkbox" class="sv-box" value="${v.id}" style="width:20px;height:20px;accent-color:var(--amb)" />
           </label>
           <div style="font-size:13px;flex:1;min-width:0">
             <strong>${esc(v.sender_name)}</strong> <span style="font-size:11px;color:var(--amb)">[${esc(v.room_or_partner || v.chat_type)}]</span>
-                        <div style="margin-top:4px;word-break:break-word">${(v.content || '').startsWith('[VOICE]') ? `<button type="button" id="adm-abtn-sv_${v.id}" class="pill" style="background:var(--pri);color:#fff" onclick="toggleAdmAudio('sv_${v.id}', '${esc(v.content.replace('[VOICE]','').trim())}')">▶ Play Saved Audio</button>` : esc(v.content || '')}</div>
-
-            ${v.image_url ? `<img src="${esc(v.image_url)}" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}
+            <div style="margin-top:4px;word-break:break-word">${(v.content || '').startsWith('[VOICE]') ? `<button type="button" id="adm-abtn-sv_${v.id}" class="pill" style="background:var(--pri);color:#fff" onclick="toggleAdmAudio('sv_${v.id}', '${esc(v.content.replace('[VOICE]','').trim())}')">▶ Play Saved Audio</button>` : esc(v.content || '')}</div>
+            ${v.image_url ? `<img src="${esc(v.image_url)}" loading="lazy" style="max-width:160px;border-radius:8px;margin-top:6px" />` : ''}
           </div>
           <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="triggerVaultDel('${v.id}','${esc(v.image_url||'')}')">🗑️</button>
-        </div>`).join(''));
+        </div>`).join('')) +
+        (hasMoreSaved ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="savedLimit+=30;drawSavedBox()">⬇️ Load More Saved (${savedRows.length - savedLimit} remaining)</button>` : '');
     }
+
     function triggerVaultDel(id, imgUrl) {
       if (delTimer) clearTimeout(delTimer);
       const idx = savedRows.findIndex(x => String(x.id) === String(id)); if (idx === -1) return;
@@ -1385,35 +1488,47 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       toast(`✅ ${cleanName} ke DM Inbox me reply bhej diya gaya!`);
     }
 
-    async function loadInboxTab() {
-      const [{ data: res }, { data: nRes }] = await Promise.all([
-        sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_FEEDBACK', p_payload: {} }),
-        sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_NOTICE', p_payload: {} })
-      ]);
-      const data = (res && res.success && res.data) ? res.data : [];
-      const curNotice = (nRes && nRes.success && nRes.notice) ? nRes.notice : '';
+        let inboxLimit = 30, cachedInboxRows = [], cachedCurNotice = '';
+
+    async function loadInboxTab(reset = true) {
+      if (reset) {
+        inboxLimit = 30;
+        const [{ data: res }, { data: nRes }] = await Promise.all([
+          sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_FEEDBACK', p_payload: {} }),
+          sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_NOTICE', p_payload: {} })
+        ]);
+        cachedInboxRows = (res && res.success && res.data) ? res.data : [];
+        cachedCurNotice = (nRes && nRes.success && nRes.notice) ? nRes.notice : '';
+      }
+      renderInboxList();
+    }
+
+    function renderInboxList() {
+      const visibleInbox = cachedInboxRows.slice(0, inboxLimit);
+      const hasMoreInbox = cachedInboxRows.length > inboxLimit;
       document.getElementById('v-inbox').innerHTML = `
         <div class="card"><h3 style="margin-bottom:8px">📢 Live Notice Banner</h3>
-        ${curNotice ? `<div style="background:rgba(16,185,129,.12);border:1px solid var(--grn);padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <span>🟢 <b>Active:</b> ${esc(curNotice)}</span>
+        ${cachedCurNotice ? `<div style="background:rgba(16,185,129,.12);border:1px solid var(--grn);padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>🟢 <b>Active:</b> ${esc(cachedCurNotice)}</span>
           <button class="pill" style="background:var(--red);color:#fff" onclick="sendNotice(true)">🗑️ Remove Notice</button>
         </div>` : '<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Abhi koi notice live nahi hai.</div>'}
         <div style="display:flex;gap:6px">
           <input id="nt-inp" class="inp" style="margin:0;flex:1" placeholder="Naya banner message likhein..." />
           <button class="pill" style="background:var(--pri);color:#fff" onclick="sendNotice(false)">🚀 Live Karein</button>
         </div></div>
-        <h3 style="margin:14px 0 8px">📩 Feature & Contact Inbox (${data.length})</h3>` + (!data.length ? `<div class="card" style="color:var(--muted);font-size:13px">Inbox khali hai.</div>` : data.map(f => {
+        <h3 style="margin:14px 0 8px">📩 Feature & Contact Inbox (${cachedInboxRows.length})</h3>` + (!visibleInbox.length ? `<div class="card" style="color:var(--muted);font-size:13px">Inbox khali hai.</div>` : visibleInbox.map(f => {
           const uName = f.sender_name || f.name || 'Visitor';
-          const cleanKey = uName.replace(/👑|\[ADMIN\]|🔒/g,'').trim().toLowerCase();
+          const cleanKey = cleanZonexUsername(uName).toLowerCase();
           return `<div class="card" style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:13px;flex:1">
             <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(99,102,241,.2);color:var(--pri)">${esc((f.category||f.type||'CONTACT').toUpperCase())}</span>
             <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(cleanKey)}')"> ${esc(uName)}</strong>
             <div style="margin-top:5px;color:#e2e8f0">${esc(f.message||f.details||'')}</div></div>
             <div style="display:flex;flex-direction:column;gap:5px">
               <button class="pill" style="background:var(--pri);color:#fff" onclick="replyToUser('${esc(uName)}')">💬 Reply</button>
-              <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.rpc('admin_secure_action',{p_admin_user:admCreds.user,p_admin_hash:admCreds.hash,p_action:'DELETE_FEEDBACK',p_payload:{id:'${f.id}'}}).then(loadInboxTab)">🗑️</button>
+              <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="sb.rpc('admin_secure_action',{p_admin_user:admCreds.user,p_admin_hash:admCreds.hash,p_action:'DELETE_FEEDBACK',p_payload:{id:'${f.id}'}}).then(()=>loadInboxTab(true))">🗑️</button>
             </div></div>`;
-        }).join(''));
+        }).join('')) +
+        (hasMoreInbox ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="inboxLimit+=30;renderInboxList()">⬇️ Load More Inbox (${cachedInboxRows.length - inboxLimit} remaining)</button>` : '');
     }
 
              async function autoClean5HourWallpapers() {
@@ -1440,109 +1555,113 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       }
     }
 
-    async function loadMediaMonitor() {
-      await autoClean5HourWallpapers();
+        let mediaLimit = 40, cachedAllPics = [];
+
+    function extractCleanStoragePath(imgUrl, tbl, id) {
+      if (imgUrl && imgUrl.includes('/chat-images/')) {
+        return decodeURIComponent(imgUrl.split('/chat-images/')[1].split('?')[0].split('#')[0]);
+      }
+      return tbl === 'storage' ? String(id) : '';
+    }
+
+    async function loadMediaMonitor(reset = true) {
       const box = document.getElementById('v-pics');
       if (!box) return;
-      box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading all uploaded photos...</div>';
+      if (reset) {
+        mediaLimit = 40;
+        box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading uploaded photos...</div>';
+        await autoClean5HourWallpapers();
 
-            const [gRes, dRes, trRes, stRes] = await Promise.all([
-        sb.from('messages').select('*').order('created_at', { ascending: false }).limit(500),
-        sb.from('private_messages').select('*').order('created_at', { ascending: false }).limit(500),
-        sb.from('temp_room_messages').select('*').order('created_at', { ascending: false }).limit(500),
-        sb.storage.from('chat-images').list('', { limit: 500, sortBy: { column: 'created_at', order: 'desc' } })
-      ]);
+        const [gRes, dRes, trRes, stRes] = await Promise.all([
+          sb.from('messages').select('id,username,sender_id,room,content,image_url,created_at').order('created_at', { ascending: false }).limit(800),
+          sb.from('private_messages').select('id,sender_name,receiver_name,sender_id,content,image_url,created_at').order('created_at', { ascending: false }).limit(800),
+          sb.from('temp_room_messages').select('id,sender_name,sender_id,room_id,content,created_at').order('created_at', { ascending: false }).limit(800),
+          sb.storage.from('chat-images').list('', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } })
+        ]);
 
-      const urlOwnerMap = {};
-      const allPics = [];
-      const seenUrls = new Set();
+        const urlOwnerMap = {}, allPics = [], seenUrls = new Set();
+        const normUrl = u => (u || '').split('?')[0].split('#')[0];
+        const extractImg = m => m.image_url || ((m.content || '').match(/https?:\/\/[^\s"'<>]+(?:\.png|\.jpe?g|\.webp|supabase\.co\/storage)[^\s"'<>]*/i) || [''])[0];
 
-      const extractImg = m => m.image_url || ((m.content || '').match(/https?:\/\/[^\s"'<>]+(?:\.png|\.jpe?g|\.webp|supabase\.co\/storage)[^\s"'<>]*/i) || [''])[0];
+        (gRes.data || []).forEach(m => {
+          const u = extractImg(m), key = normUrl(u);
+          if (key && !seenUrls.has(key)) {
+            seenUrls.add(key);
+            const cleanSender = cleanZonexUsername(m.username || 'User');
+            urlOwnerMap[key] = cleanSender;
+            allPics.push({ id: m.id, tbl: 'messages', type: 'Room: ' + (m.room || 'General'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
+          }
+        });
 
-      (gRes.data || []).forEach(m => {
-        const u = extractImg(m);
-        if (u && !seenUrls.has(u)) {
-          seenUrls.add(u);
-          const cleanSender = (m.username || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
-          urlOwnerMap[u] = cleanSender;
-          allPics.push({ id: m.id, tbl: 'messages', type: 'Room: ' + (m.room || 'General'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
-        }
+        (dRes.data || []).forEach(m => {
+          const u = extractImg(m), key = normUrl(u);
+          if (key && !seenUrls.has(key)) {
+            seenUrls.add(key);
+            const cleanSender = cleanZonexUsername(m.sender_name || 'User');
+            urlOwnerMap[key] = cleanSender;
+            allPics.push({ id: m.id, tbl: 'private_messages', type: 'DM ➡️ ' + cleanZonexUsername(m.receiver_name || 'User'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
+          }
+        });
+
+        (trRes.data || []).forEach(m => {
+          const u = extractImg(m), key = normUrl(u);
+          if (key && !seenUrls.has(key)) {
+            seenUrls.add(key);
+            const cleanSender = cleanZonexUsername(m.sender_name || 'User');
+            urlOwnerMap[key] = cleanSender;
+            allPics.push({ id: m.id, tbl: 'temp_room_messages', type: 'Squad: ' + (m.room_id || 'Private'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
+          }
+        });
+
+        (stRes.data || []).forEach(f => {
+          if (!f.name || f.name.startsWith('.') || f.name.startsWith('voice_')) return;
+          const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
+          const key = normUrl(pubUrl);
+          if (key && !seenUrls.has(key)) {
+            seenUrls.add(key);
+            const isWp = f.name.startsWith('wp_');
+            allPics.push({
+              id: f.name, tbl: 'storage',
+              type: isWp ? '🎨 Shared Wallpaper' : '📁 Storage Upload',
+              sender: urlOwnerMap[key] || 'Uploaded Media',
+              uid: '', txt: f.name, img: pubUrl, time: f.created_at || f.updated_at
+            });
+          }
+        });
+
+        cachedAllPics = allPics;
+      }
+      renderMediaMonitorGrid();
+    }
+
+    function renderMediaMonitorGrid() {
+      const box = document.getElementById('v-pics');
+      if (!box) return;
+      const mode = window._mediaFilterMode || 'ALL';
+      const q = (document.getElementById('pic-search-inp')?.value || '').toLowerCase();
+
+      const filtered = cachedAllPics.filter(p => {
+        if (mode === 'WP' && !p.type.includes('Wallpaper')) return false;
+        if (mode === 'CHAT' && p.type.includes('Wallpaper')) return false;
+        if (q && !(p.sender + ' ' + p.txt).toLowerCase().includes(q)) return false;
+        return true;
       });
 
-      (dRes.data || []).forEach(m => {
-        const u = extractImg(m);
-        if (u && !seenUrls.has(u)) {
-          seenUrls.add(u);
-          const cleanSender = (m.sender_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
-          urlOwnerMap[u] = cleanSender;
-          allPics.push({ id: m.id, tbl: 'private_messages', type: 'DM ➡️ ' + (m.receiver_name || 'User'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
-        }
-      });
-      (trRes.data || []).forEach(m => {
-        const u = extractImg(m);
-        if (u && !seenUrls.has(u)) {
-          seenUrls.add(u);
-          const cleanSender = (m.sender_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
-          urlOwnerMap[u] = cleanSender;
-          allPics.push({ id: m.id, tbl: 'temp_room_messages', type: 'Squad: ' + (m.room_id || 'Private'), sender: cleanSender, uid: m.sender_id || '', txt: m.content || '', img: u, time: m.created_at });
-        }
-      });
-
-      // Storage bucket (chat-images) ki baaki sabhi upload hui photo bhi jodein
-      (stRes.data || []).forEach(f => {
-                if (!f.name || f.name.startsWith('.') || f.name.startsWith('voice_')) return;
-
-        const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
-        if (pubUrl && !seenUrls.has(pubUrl)) {
-          seenUrls.add(pubUrl);
-          const isWp = f.name.startsWith('wp_');
-          allPics.push({
-            id: f.name,
-            tbl: 'storage',
-            type: isWp ? '🎨 Shared Wallpaper' : '📁 Storage Upload',
-            sender: urlOwnerMap[pubUrl] || 'Uploaded Media',
-            uid: '',
-            txt: f.name,
-            img: pubUrl,
-            time: f.created_at || f.updated_at
-          });
-        }
-      });
-
+      const visiblePics = filtered.slice(0, mediaLimit);
       const grouped = {};
-      allPics.forEach(p => {
-        const key = p.sender || 'Unknown';
-        if (!grouped[key]) grouped[key] = [];
-        grouped[key].push(p);
+      visiblePics.forEach(p => {
+        const k = p.sender || 'Unknown';
+        if (!grouped[k]) grouped[k] = [];
+        grouped[k].push(p);
       });
-
       const users = Object.keys(grouped);
 
-      window._mediaFilterMode = window._mediaFilterMode || 'ALL';
-      window.setMediaFilter = function(mode) {
-        window._mediaFilterMode = mode;
-        document.querySelectorAll('.m-flt-btn').forEach(b => {
-          const active = b.dataset.m === mode;
-          b.style.background = active ? 'var(--pri)' : 'var(--card2)';
-        });
-        document.querySelectorAll('.pic-card-item').forEach(card => {
-          const isWp = card.dataset.wp === '1';
-          if (mode === 'ALL') card.style.display = 'block';
-          else if (mode === 'WP') card.style.display = isWp ? 'block' : 'none';
-          else card.style.display = !isWp ? 'block' : 'none';
-        });
-        document.querySelectorAll('.pic-user-grp').forEach(grp => {
-          const visibleCards = Array.from(grp.querySelectorAll('.pic-card-item')).filter(c => c.style.display !== 'none');
-          grp.style.display = visibleCards.length ? 'block' : 'none';
-        });
-      };
-
-            box.innerHTML = `
+      box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">
-          <h3>📸 Media Monitor (${allPics.length})</h3>
+          <h3>📸 Media Monitor (${filtered.length})</h3>
           <div style="display:flex;gap:5px">
             <button class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllPics(true)">☑️ Select All</button>
-            <button class="pill" style="background:var(--card2);color:#fff" onclick="loadMediaMonitor()">🔄 Refresh</button>
+            <button class="pill" style="background:var(--card2);color:#fff" onclick="loadMediaMonitor(true)">🔄 Refresh</button>
           </div>
         </div>
         <div id="pic-sel-bar" style="display:none;justify-content:space-between;align-items:center;background:var(--card2);padding:8px 12px;border-radius:10px;margin-bottom:10px;border:1px solid var(--red)">
@@ -1553,30 +1672,31 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           </div>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
-          <button class="pill m-flt-btn" data-m="ALL" style="background:var(--pri);color:#fff" onclick="setMediaFilter('ALL')">🖼️ All Pics (${allPics.length})</button>
-          <button class="pill m-flt-btn" data-m="CHAT" style="background:var(--card2);color:#fff" onclick="setMediaFilter('CHAT')">💬 Chat Pics (${allPics.filter(x=>!x.type.includes('Wallpaper')).length})</button>
-          <button class="pill m-flt-btn" data-m="WP" style="background:var(--card2);color:#fff" onclick="setMediaFilter('WP')">🎨 Shared Wallpapers (${allPics.filter(x=>x.type.includes('Wallpaper')).length})</button>
+          <button class="pill" style="background:${mode==='ALL'?'var(--pri)':'var(--card2)'};color:#fff" onclick="window._mediaFilterMode='ALL';renderMediaMonitorGrid()">🖼️ All (${cachedAllPics.length})</button>
+          <button class="pill" style="background:${mode==='CHAT'?'var(--pri)':'var(--card2)'};color:#fff" onclick="window._mediaFilterMode='CHAT';renderMediaMonitorGrid()">💬 Chat Pics</button>
+          <button class="pill" style="background:${mode==='WP'?'var(--pri)':'var(--card2)'};color:#fff" onclick="window._mediaFilterMode='WP';renderMediaMonitorGrid()">🎨 Wallpapers</button>
         </div>
-        <input class="inp" placeholder="🔍 Filter pics by username or file..." oninput="const q=this.value.toLowerCase();document.querySelectorAll('.pic-user-grp').forEach(g=>g.style.display=g.dataset.u.includes(q)?'block':'none')" />
+        <input id="pic-search-inp" class="inp" value="${esc(q)}" placeholder="🔍 Filter pics by username or file..." oninput="renderMediaMonitorGrid()" />
         ${!users.length ? '<div class="card" style="color:var(--muted)">Abhi koi photo upload nahi hui hai.</div>' : users.map(u => `
-          <div class="card pic-user-grp" data-u="${esc(u.toLowerCase())}" style="border-left:3px solid var(--pri)">
+          <div class="card pic-user-grp" style="border-left:3px solid var(--pri)">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(u.toLowerCase())}')">👤 ${esc(u)} (${grouped[u].length} Pics)</strong>
+              <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(u.toLowerCase())}')">👤 ${esc(u)} (${grouped[u].length})</strong>
               ${u !== 'Uploaded Media' ? `<button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u)}','Unknown')">🚫 Ban</button>` : ''}
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
               ${grouped[u].map(p => `
-                <div class="pic-card-item" data-wp="${p.type.includes('Wallpaper') ? '1' : '0'}" style="position:relative;background:var(--bg);padding:6px;border-radius:10px;border:1px solid var(--border)">
+                <div class="pic-card-item" style="position:relative;background:var(--bg);padding:6px;border-radius:10px;border:1px solid var(--border)">
                   <input type="checkbox" class="pic-cb" data-tbl="${esc(p.tbl)}" data-id="${esc(p.id)}" data-url="${esc(p.img)}" onchange="updatePicSelBar()" style="position:absolute;top:10px;left:10px;width:20px;height:20px;accent-color:var(--red);cursor:pointer;z-index:5" />
-                  <img src="${esc(p.img)}" loading="lazy" onclick="zoomImg('${esc(p.img)}')" style="width:100%;height:110px;object-fit:cover;border-radius:7px;cursor:zoom-in" />
+                  <img src="${esc(p.img)}" loading="lazy" onclick="zoomImg('${esc(p.img)}')" onerror="this.closest('.pic-card-item').remove()" style="width:100%;height:110px;object-fit:cover;border-radius:7px;cursor:zoom-in" />
                   <div style="font-size:10px;color:var(--muted);margin-top:4px">${esc(p.type)}<br>${fmtTime(p.time)}</div>
                   <div style="display:flex;gap:4px;margin-top:5px">
                     <button class="pill" style="flex:1;justify-content:center;background:var(--card2);color:#fff" onclick='saveEvidence(${JSON.stringify({type:p.tbl==="messages"?"Group":"DM",room:p.type,sender:p.sender,uid:p.uid,txt:p.txt,img:p.img,time:p.time}).replace(/'/g,"&#39;")})'>📌</button>
-                    <button class="pill" style="flex:1;justify-content:center;background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteMediaItem('${esc(p.tbl)}','${esc(p.id)}','${esc(p.img)}')">🗑️</button>
+                    <button class="pill" style="flex:1;justify-content:center;background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteMediaItem('${esc(p.tbl)}','${esc(p.id)}','${esc(p.img)}',this)">🗑️</button>
                   </div>
                 </div>`).join('')}
             </div>
-          </div>`).join('')}`;
+          </div>`).join('')}
+        ${filtered.length > mediaLimit ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="mediaLimit+=40;renderMediaMonitorGrid()">⬇️ Load More Pics (${filtered.length - mediaLimit} remaining)</button>` : ''}`;
     }
 
     function updatePicSelBar() {
@@ -1589,13 +1709,36 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
     }
 
     function toggleAllPics(state) {
-      document.querySelectorAll('.pic-card-item').forEach(card => {
-        if (card.style.display !== 'none') {
-          const cb = card.querySelector('.pic-cb');
-          if (cb) cb.checked = state;
-        }
-      });
+      document.querySelectorAll('.pic-cb').forEach(cb => cb.checked = state);
       updatePicSelBar();
+    }
+
+    async function deleteMediaItem(tbl, id, imgUrl, btnEl) {
+      if (!(await askBox('🗑️ Is photo ko permanently delete karna hai?'))) return;
+      const path = extractCleanStoragePath(imgUrl, tbl, id);
+
+      // Screen aur cache se turant div hatayein (Supabase cache delay ka asar khatam)
+      cachedAllPics = cachedAllPics.filter(p => p.img !== imgUrl && String(p.id) !== String(id));
+      if (btnEl) {
+        const card = btnEl.closest('.pic-card-item');
+        const grp = btnEl.closest('.pic-user-grp');
+        if (card) card.remove();
+        if (grp && grp.querySelectorAll('.pic-card-item').length === 0) grp.remove();
+      }
+
+      const tasks = [
+        sb.rpc('admin_delete_media_permanent', {
+          p_admin_user: admCreds.user, p_admin_hash: admCreds.hash,
+          p_tbl: tbl, p_id: String(id), p_file_path: path
+        })
+      ];
+      if (path) tasks.push(sb.storage.from('chat-images').remove([path]));
+
+      const [rpcRes] = await Promise.all(tasks);
+      if (rpcRes.error || (rpcRes.data && !rpcRes.data.success)) {
+        return toast('Delete Error: ' + (rpcRes.error?.message || rpcRes.data?.error), 'err');
+      }
+      toast('🗑️ Photo permanently delete ho gayi!');
     }
 
     async function bulkDeleteSelectedPics() {
@@ -1603,60 +1746,33 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       if (!checked.length) return toast('Pehle photos select karein!', 'err');
       if (!(await askBox(`🗑️ ${checked.length} selected photos ko permanently delete karna hai?`))) return;
 
-      const paths = [];
-      for (const cb of checked) {
-        const tbl = cb.dataset.tbl;
-        const id = cb.dataset.id;
-        const imgUrl = cb.dataset.url;
-        let path = '';
-        if (imgUrl && imgUrl.includes('/chat-images/')) {
-          path = decodeURIComponent(imgUrl.split('/chat-images/')[1].split('?')[0]);
-        } else if (tbl === 'storage') {
-          path = id;
-        }
+      const paths = [], delUrls = new Set(), delIds = new Set();
+      const items = checked.map(cb => {
+        const tbl = cb.dataset.tbl, id = cb.dataset.id, imgUrl = cb.dataset.url;
+        const path = extractCleanStoragePath(imgUrl, tbl, id);
         if (path) paths.push(path);
-        await sb.rpc('admin_delete_media_permanent', {
-          p_admin_user: admCreds.user,
-          p_admin_hash: admCreds.hash,
-          p_tbl: tbl,
-          p_id: String(id),
-          p_file_path: path
-        });
-      }
-      if (paths.length) await sb.storage.from('chat-images').remove(paths);
-      toast(`🗑️ ${checked.length} photos permanently delete ho gayi!`);
-      loadMediaMonitor();
-    }
-
-        async function deleteMediaItem(tbl, id, imgUrl) {
-      if (!(await askBox('🗑️ Is photo ko permanently delete karna hai?'))) return;
-      let path = '';
-      if (imgUrl && imgUrl.includes('/chat-images/')) {
-        path = decodeURIComponent(imgUrl.split('/chat-images/')[1].split('?')[0]);
-      } else if (tbl === 'storage') {
-        path = id;
-      }
-
-      if (path) {
-        await sb.storage.from('chat-images').remove([path]);
-      }
-
-      const { data, error } = await sb.rpc('admin_delete_media_permanent', {
-        p_admin_user: admCreds.user,
-        p_admin_hash: admCreds.hash,
-        p_tbl: tbl,
-        p_id: String(id),
-        p_file_path: path
+        delUrls.add(imgUrl);
+        delIds.add(String(id));
+        return { tbl, id: String(id), path };
       });
 
-      if (error || (data && !data.success)) {
-        return toast('Delete Error: ' + (error?.message || data?.error), 'err');
-      }
+      // Turant UI aur cache se saare cards hatayein
+      cachedAllPics = cachedAllPics.filter(p => !delUrls.has(p.img) && !delIds.has(String(p.id)));
+      renderMediaMonitorGrid();
 
-      toast('🗑️ Photo storage aur chat se permanently delete ho gayi!');
-      loadMediaMonitor();
+      // Storage se ek saath saari files delete karein
+      if (paths.length) await sb.storage.from('chat-images').remove(paths);
+
+      // Database se parallel delete karein (no queue timeout)
+      await Promise.all(items.map(it =>
+        sb.rpc('admin_delete_media_permanent', {
+          p_admin_user: admCreds.user, p_admin_hash: admCreds.hash,
+          p_tbl: it.tbl, p_id: it.id, p_file_path: it.path
+        })
+      ));
+
+      toast(`🗑️ ${items.length} photos permanently delete ho gayi!`);
     }
-
 
     async function bootApp() {
       const { data: { session } } = await sb.auth.getSession();
@@ -1692,71 +1808,64 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       audio.play().catch(() => { if (btn) btn.textContent = '▶ Play'; toast('Audio expired or unavailable', 'err'); });
     }
 
-    async function loadAudioMonitor() {
+        let audioLimit = 30, cachedAudios = [];
+
+    async function loadAudioMonitor(reset = true) {
       const box = document.getElementById('v-audio');
       if (!box) return;
-      box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading voice notes...</div>';
+      if (reset) {
+        audioLimit = 30;
+        box.innerHTML = '<div class="card" style="color:var(--muted)">⏳ Loading voice notes...</div>';
 
-            const [dRes, trAudRes, stRes] = await Promise.all([
-        sb.from('private_messages').select('*').ilike('content', '[VOICE]%').order('created_at', { ascending: false }).limit(500),
-        sb.from('temp_room_messages').select('*').ilike('content', '[VOICE]%').order('created_at', { ascending: false }).limit(500),
-        sb.storage.from('chat-images').list('', { limit: 500, sortBy: { column: 'created_at', order: 'desc' } })
-      ]);
+        const [dRes, trAudRes, stRes] = await Promise.all([
+          sb.from('private_messages').select('id,sender_name,receiver_name,sender_id,content,created_at').ilike('content', '[VOICE]%').order('created_at', { ascending: false }).limit(600),
+          sb.from('temp_room_messages').select('id,sender_name,room_id,sender_id,content,created_at').ilike('content', '[VOICE]%').order('created_at', { ascending: false }).limit(600),
+          sb.storage.from('chat-images').list('', { limit: 600, sortBy: { column: 'created_at', order: 'desc' } })
+        ]);
 
+        const audios = [], seenUrls = new Set();
+        (dRes.data || []).forEach(m => {
+          const url = (m.content || '').replace('[VOICE]', '').trim();
+          if (url && !seenUrls.has(url)) {
+            seenUrls.add(url);
+            audios.push({ id: m.id, tbl: 'private_messages', sender: cleanZonexUsername(m.sender_name || 'User'), receiver: cleanZonexUsername(m.receiver_name || 'User'), uid: m.sender_id || '', url, time: m.created_at });
+          }
+        });
+        (trAudRes.data || []).forEach(m => {
+          const url = (m.content || '').replace('[VOICE]', '').trim();
+          if (url && !seenUrls.has(url)) {
+            seenUrls.add(url);
+            audios.push({ id: m.id, tbl: 'temp_room_messages', sender: cleanZonexUsername(m.sender_name || 'User'), receiver: 'Squad: ' + (m.room_id || 'Private'), uid: m.sender_id || '', url, time: m.created_at });
+          }
+        });
+        (stRes.data || []).forEach(f => {
+          if (!f.name || !f.name.startsWith('voice_')) return;
+          const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
+          if (pubUrl && !seenUrls.has(pubUrl)) {
+            seenUrls.add(pubUrl);
+            audios.push({ id: f.name, tbl: 'storage', sender: 'Storage Voice File', receiver: 'Direct Storage', uid: '', url: pubUrl, time: f.created_at || f.updated_at });
+          }
+        });
+        cachedAudios = audios;
+      }
+      renderAudioMonitorList();
+    }
 
-      const audios = [];
-      const seenUrls = new Set();
-
-      (dRes.data || []).forEach(m => {
-        const url = (m.content || '').replace('[VOICE]', '').trim();
-        if (url && !seenUrls.has(url)) {
-          seenUrls.add(url);
-          const cleanSender = (m.sender_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
-          audios.push({
-            id: m.id,
-            tbl: 'private_messages',
-            sender: cleanSender,
-            receiver: (m.receiver_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim(),
-            uid: m.sender_id || '',
-            url: url,
-            time: m.created_at
-          });
-        }
-      });
-      (trAudRes.data || []).forEach(m => {
-        const url = (m.content || '').replace('[VOICE]', '').trim();
-        if (url && !seenUrls.has(url)) {
-          seenUrls.add(url);
-          const cleanSender = (m.sender_name || 'User').replace(/👑|\[ADMIN\]|🔒/g, '').trim();
-          audios.push({ id: m.id, tbl: 'temp_room_messages', sender: cleanSender, receiver: 'Squad: ' + (m.room_id || 'Private'), uid: m.sender_id || '', url: url, time: m.created_at });
-        }
-      });
-
-      (stRes.data || []).forEach(f => {
-        if (!f.name || !f.name.startsWith('voice_')) return;
-        const pubUrl = sb.storage.from('chat-images').getPublicUrl(f.name).data.publicUrl;
-        if (pubUrl && !seenUrls.has(pubUrl)) {
-          seenUrls.add(pubUrl);
-          audios.push({
-            id: f.name,
-            tbl: 'storage',
-            sender: 'Storage Voice File',
-            receiver: 'Direct Storage',
-            uid: '',
-            url: pubUrl,
-            time: f.created_at || f.updated_at
-          });
-        }
-      });
+    function renderAudioMonitorList() {
+      const box = document.getElementById('v-audio');
+      if (!box) return;
+      const q = (document.getElementById('aud-search-inp')?.value || '').toLowerCase();
+      const filtered = q ? cachedAudios.filter(a => (a.sender + ' ' + a.receiver).toLowerCase().includes(q)) : cachedAudios;
+      const visible = filtered.slice(0, audioLimit);
 
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <h3>🎙️ Audio Monitor (${audios.length})</h3>
-          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadAudioMonitor()">🔄 Refresh</button>
+          <h3>🎙️ Audio Monitor (${filtered.length})</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="loadAudioMonitor(true)">🔄 Refresh</button>
         </div>
-        <input class="inp" placeholder="🔍 Search voice notes by username..." oninput="const q=this.value.toLowerCase();document.querySelectorAll('.aud-card-item').forEach(c=>c.style.display=c.dataset.u.includes(q)?'flex':'none')" />
-        ${!audios.length ? '<div class="card" style="color:var(--muted)">Abhi koi voice note nahi mila.</div>' : audios.map((a, idx) => `
-          <div class="card aud-card-item" data-u="${esc((a.sender + ' ' + a.receiver).toLowerCase())}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid #38bdf8">
+        <input id="aud-search-inp" class="inp" value="${esc(q)}" placeholder="🔍 Search voice notes by username..." oninput="renderAudioMonitorList()" />
+        ${!visible.length ? '<div class="card" style="color:var(--muted)">Abhi koi voice note nahi mila.</div>' : visible.map((a, idx) => `
+          <div class="card aud-card-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid #38bdf8">
             <div style="flex:1;min-width:0">
               <strong style="cursor:pointer;color:#93c5fd" onclick="showTimeline('${esc(a.sender.toLowerCase())}')">👤 ${esc(a.sender)}</strong>
               <span style="font-size:11px;color:var(--muted)"> ➡️ ${esc(a.receiver)}</span>
@@ -1765,31 +1874,32 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
             </div>
             <div style="display:flex;flex-direction:column;gap:5px">
               <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick='saveEvidence(${JSON.stringify({type:"DM Audio",room:"DM ➡️ " + a.receiver,sender:a.sender,uid:a.uid,txt:"[VOICE]" + a.url,img:"",time:a.time}).replace(/'/g,"&#39;")})'>📌</button>
-              <button type="button" class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteAudioItem('${esc(a.tbl)}','${esc(a.id)}','${esc(a.url)}')">🗑️</button>
+              <button type="button" class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteAudioItem('${esc(a.tbl)}','${esc(a.id)}','${esc(a.url)}',this)">🗑️</button>
             </div>
-          </div>`).join('')}`;
+          </div>`).join('')}
+        ${filtered.length > audioLimit ? `<button class="btn" style="margin-top:8px;background:var(--card2)" onclick="audioLimit+=30;renderAudioMonitorList()">⬇️ Load More Audio (${filtered.length - audioLimit} remaining)</button>` : ''}`;
     }
 
-    async function deleteAudioItem(tbl, id, url) {
+    async function deleteAudioItem(tbl, id, url, btnEl) {
       if (!(await askBox('🗑️ Is voice note ko permanently delete karna hai?'))) return;
-      let path = '';
-      if (url && url.includes('/chat-images/')) {
-        path = decodeURIComponent(url.split('/chat-images/')[1].split('?')[0]);
-      } else if (tbl === 'storage') {
-        path = id;
+      const path = extractCleanStoragePath(url, tbl, id);
+      cachedAudios = cachedAudios.filter(a => a.url !== url && String(a.id) !== String(id));
+      if (btnEl) btnEl.closest('.aud-card-item')?.remove();
+
+      const tasks = [
+        sb.rpc('admin_delete_media_permanent', {
+          p_admin_user: admCreds.user, p_admin_hash: admCreds.hash,
+          p_tbl: tbl, p_id: String(id), p_file_path: path
+        })
+      ];
+      if (path) tasks.push(sb.storage.from('chat-images').remove([path]));
+      const [rpcRes] = await Promise.all(tasks);
+      if (rpcRes.error || (rpcRes.data && !rpcRes.data.success)) {
+        return toast('Delete Error: ' + (rpcRes.error?.message || rpcRes.data?.error), 'err');
       }
-      if (path) await sb.storage.from('chat-images').remove([path]);
-      const { data, error } = await sb.rpc('admin_delete_media_permanent', {
-        p_admin_user: admCreds.user,
-        p_admin_hash: admCreds.hash,
-        p_tbl: tbl,
-        p_id: String(id),
-        p_file_path: path
-      });
-      if (error || (data && !data.success)) return toast('Delete Error: ' + (error?.message || data?.error), 'err');
       toast('🗑️ Voice note permanently delete ho gaya!');
-      loadAudioMonitor();
     }
+
 // === ADMIN PRO: LIVE TOP ANNOUNCEMENT TICKER BROADCASTER ===
 (function() {
   window.sendAdminLiveTicker = async function(clear = false) {
@@ -2456,9 +2566,22 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         d.logs.push({ username: clean, action: "Visited " + (v.room || "room"), ip_address: "Unknown", created_at: v.last_seen });
       });
 
-      dbLiveList = freshDbLive;
+            dbLiveList = freshDbLive;
       mergeAndRefreshLiveUsers();
       applyFetchedData(d);
+
+      var todayIso = new Date();
+      todayIso.setHours(0, 0, 0, 0);
+      var isoStr = todayIso.toISOString();
+      Promise.all([
+        sb.from("messages").select("id", { count: "exact", head: true }).gte("created_at", isoStr),
+        sb.from("private_messages").select("id", { count: "exact", head: true }).gte("created_at", isoStr)
+      ]).then(function (cntRes) {
+        var totalToday = ((cntRes.at(0) && cntRes.at(0).count) || 0) + ((cntRes.at(1) && cntRes.at(1).count) || 0);
+        var stMsgEl = document.getElementById("st-msg");
+        if (stMsgEl) stMsgEl.textContent = totalToday;
+      });
+
       if (showToast) toast("All Data & Live Users Updated!");
     } catch (e) {} finally {
       syncInProgress = false;
@@ -2497,7 +2620,7 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       if (typeof window.loadInboxTab === "function") window.loadInboxTab();
     }, 800);
 
-    if (!admAutoSyncSub && sb) {
+       if (!admAutoSyncSub && sb) {
       admAutoSyncSub = sb.channel("admin-fast-sync")
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports" }, function () {
           toast("New Report Received!");
@@ -2506,10 +2629,28 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_feedback" }, function () {
           toast("New Inbox Message!");
           var vInbox = document.getElementById("v-inbox");
-          if (vInbox && vInbox.style.display !== "none") loadInboxTab();
+          if (vInbox && vInbox.style.display !== "none") loadInboxTab(true);
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, function (p) {
+          var vPics = document.getElementById("v-pics");
+          if (vPics && vPics.style.display !== "none" && (p.new.image_url || (p.new.content || "").includes("supabase.co/storage"))) {
+            loadMediaMonitor(true);
+          }
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, function (p) {
+          var txt = p.new.content || "";
+          var vPics = document.getElementById("v-pics");
+          var vAud = document.getElementById("v-audio");
+          if (vPics && vPics.style.display !== "none" && (p.new.image_url || txt.includes("supabase.co/storage"))) {
+            loadMediaMonitor(true);
+          }
+          if (vAud && vAud.style.display !== "none" && txt.startsWith("[VOICE]")) {
+            loadAudioMonitor(true);
+          }
         })
         .subscribe();
     }
+
   };
 
   if (document.getElementById("v-users") && admCreds && admCreds.user) {
