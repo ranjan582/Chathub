@@ -331,14 +331,87 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
       }
     }
 
-    function showIpPopup(ip) {
-      if (!ip || ip === 'Unknown') return alert('IP record nahi mila.');
-      const linked = Object.values(usersMap).filter(u => u.ip === ip);
-      openModal(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>🌐 IP: ${esc(ip)} (${linked.length})</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button></div>` +
-        linked.map(u => `<div class="card" style="display:flex;justify-content:space-between;padding:9px"><strong>${esc(u.name)}</strong><button class="pill" style="background:var(--pri);color:#fff" onclick="showTimeline('${esc(u.key)}')">Timeline</button></div>`).join(''));
+            const ipGeoCache = {};
+
+    async function fetchHighAccuracyIpGeo(rawIp) {
+      const ip = String(rawIp || '').split(',')[0].trim();
+      if (!ip || ip === 'Unknown') return null;
+      if (ipGeoCache[ip]) return ipGeoCache[ip];
+
+      const u1 = ['https:', '', 'ipwho.is', encodeURIComponent(ip)].join('/');
+      const u2 = ['https:', '', 'ipapi.co', encodeURIComponent(ip), 'json', ''].join('/');
+
+      const [r1, r2] = await Promise.allSettled([
+        fetch(u1).then(r => r.json()),
+        fetch(u2).then(r => r.json())
+      ]);
+
+      const d1 = r1.status === 'fulfilled' && r1.value && r1.value.success ? r1.value : null;
+      const d2 = r2.status === 'fulfilled' && r2.value && !r2.value.error && r2.value.country_name ? r2.value : null;
+
+      if (!d1 && !d2) return null;
+
+      const loc1 = d1 ? [d1.city, d1.region, d1.country].filter(Boolean).join(', ') : '';
+      const loc2 = d2 ? [d2.city, d2.region, d2.country_name].filter(Boolean).join(', ') : '';
+
+      const geo = {
+        primaryLoc: loc1 || loc2,
+        secondaryLoc: (loc1 && loc2 && loc1.toLowerCase() !== loc2.toLowerCase()) ? loc2 : '',
+        flag: (d1 && d1.flag && d1.flag.emoji) ? d1.flag.emoji : '🌐',
+        isp: (d1 && d1.connection && (d1.connection.isp || d1.connection.org)) || (d2 && d2.org) || 'Unknown ISP',
+        asn: (d1 && d1.connection && d1.connection.asn) ? 'AS' + d1.connection.asn : ((d2 && d2.asn) || ''),
+        postal: (d1 && d1.postal) || (d2 && d2.postal) || '',
+        lat: (d1 && d1.latitude) || (d2 && d2.latitude) || '',
+        lon: (d1 && d1.longitude) || (d2 && d2.longitude) || '',
+        isVpn: Boolean(d1 && d1.security && (d1.security.vpn || d1.security.proxy || d1.security.tor))
+      };
+
+      ipGeoCache[ip] = geo;
+      return geo;
+    }
+
+    async function showIpPopup(ip) {
+      if (!ip || ip === 'Unknown') return toast('IP record nahi mila.', 'err');
+      const linked = Object.values(usersMap).filter(u => u.ip === ip || (u.allIps && u.allIps.has(ip)));
+
+      openModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>🌐 IP Intelligence (${linked.length} IDs)</h3>
+          <button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px">
+          <div style="margin-bottom:6px"><b>IP Address:</b> <code style="color:#93c5fd">${esc(ip)}</code></div>
+          <div id="ip-geo-box" style="color:var(--muted)">⏳ Tracing exact Country, City & Telecom ISP...</div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Is IP se judi IDs:</div>
+        ${linked.map(u => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:9px"><strong>${esc(u.name)}</strong><button class="pill" style="background:var(--pri);color:#fff" onclick="showTimeline('${esc(u.key)}')">Timeline</button></div>`).join('')}
+      `);
+
+      const geo = await fetchHighAccuracyIpGeo(ip);
+      const box = document.getElementById('ip-geo-box');
+      if (!box) return;
+
+      if (!geo) {
+        box.innerHTML = '<span style="color:var(--amb)">⚠️ Location trace nahi ho paayi (Private ya Reserved IP).</span>';
+        return;
+      }
+
+      const mapUrl = (geo.lat && geo.lon) ? ['https:', '', 'google.com', 'maps?q=' + geo.lat + ',' + geo.lon].join('/') : '';
+      box.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:5px;color:#f8fafc">
+          <div>📍 <b>Primary Location:</b> <span style="color:#34d399;font-weight:700">${esc(geo.flag)} ${esc(geo.primaryLoc)}</span> ${geo.postal ? `<code style="font-size:10px;color:#fbbf24">[PIN: ${esc(geo.postal)}]</code>` : ''}</div>
+          ${geo.secondaryLoc ? `<div style="font-size:11px;color:#cbd5e1">🔄 <b>Alt Database Match:</b> ${esc(geo.secondaryLoc)}</div>` : ''}
+          <div>📡 <b>Network / ISP:</b> <span style="color:#c4b5fd">${esc(geo.isp)}</span> ${geo.asn ? `<code style="font-size:10px;color:var(--muted)">(${esc(geo.asn)})</code>` : ''}</div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap">
+            ${mapUrl ? `<a href="${esc(mapUrl)}" target="_blank" rel="noopener" class="pill" style="background:var(--card2);color:#38bdf8;text-decoration:none">🗺️ Open Area on Map</a>` : ''}
+            ${geo.isVpn ? `<span style="background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid #ef4444;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:700">🚨 VPN / Proxy Detected</span>` : ''}
+          </div>
+        </div>
+      `;
     }
 
 
+    
     function connectPresence() {
       if (presenceCh) sb.removeChannel(presenceCh);
       presenceCh = sb.channel('ZonexChat-online-users', { config: { presence: { key: 'admin_monitor_' + Date.now() } } });
@@ -589,7 +662,8 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <h3>👤 ${esc(u.name)}</h3><button class="pill" style="background:var(--card2);color:#fff" onclick="closeModal()">✕</button>
         </div>
         <div style="background:var(--bg);padding:10px;border-radius:10px;font-size:12px;margin-bottom:12px">
-          <div>🌐 <strong>IP:</strong> <code>${esc(u.ip)}</code></div>
+                    <div>🌐 <strong>IP:</strong> <code style="color:#93c5fd;text-decoration:underline dotted;cursor:pointer" onclick="showIpPopup('${esc(u.ip)}')">${esc(u.ip)}</code> <button class="pill" style="padding:2px 7px;font-size:10px;background:var(--card2);color:#38bdf8;margin-left:4px" onclick="showIpPopup('${esc(u.ip)}')">📍 Check Location</button></div>
+
           <div style="margin-top:4px">🟢 <strong>First Login/Entry:</strong> ${fmtTime(u.firstTime)}</div>
           <div style="margin-top:4px">🔴 <strong>Last Seen/Exit:</strong> ${fmtTime(u.lastTime)}</div>
         </div>
@@ -598,8 +672,11 @@ if (!res) { sb.auth.signOut(); throw new Error('Username ya Password match nahi 
           <button class="pill" style="background:var(--pri);color:#fff" onclick="closeModal();chatFilter={room:'ALL',user:'${esc(u.name)}',kw:''};goTab('v-chats',document.querySelectorAll('.bitem')[1]);loadChats(true)">💬 View Chats</button>
 
           <button class="pill" style="background:#8b5cf6;color:#fff" onclick="showSameDevicePopup('${esc(u.key)}')">📱 Same Device Alts</button>
+                    <button class="pill" style="background:#0f766e;color:#fff" onclick="saveToSuspectWatchlist('${esc(u.key)}')">🕵️ Save Suspect</button>
+          <button class="pill" style="background:#334155;color:#fca5a5" onclick="deleteUserIdRecord('${esc(u.name)}','${esc(u.key)}')">🗑️ Del ID</button>
           <button class="pill" style="background:var(--amb);color:#000" onclick="kickTarget('${esc(u.uid)}','${esc(u.name)}')">👢 Kick</button>
-                    <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u.name)}','${esc(u.ip)}')">🚫 Global Ban</button>
+          <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(u.name)}','${esc(u.ip)}')">🚫 Global Ban</button>
+
           <button class="pill" style="background:#991b1b;color:#fff;border:1px solid #ef4444" onclick="banAndWipeUser('${esc(u.name)}','${esc(u.ip)}')">🔥 Ban & Wipe Media</button>
 
         </div>
@@ -1386,11 +1463,198 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       loadSavedBox();
     }
 
-    async function loadSavedBox() {
-      const { data } = await sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_SAVED', p_payload: {} });
-      savedRows = (data && data.success && data.data) ? data.data : []; drawSavedBox();
+        let vaultSubTab = 'evidence', suspectRows = [];
+
+    async function saveToSuspectWatchlist(key) {
+      const u = usersMap[key];
+      if (!u) return toast('User record nahi mila', 'err');
+      const reason = await askBox(`🕵️ "${u.name}" par kis baat ka shak hai? (Note likhein):`, true, 'Suspicious activity / Multiple Alts');
+      if (reason === null) return;
+
+      const alts = (typeof findUserAltsList === 'function' ? findUserAltsList(u) : []).map(a => a.name).join(', ');
+      const allIps = u.allIps && u.allIps.size ? Array.from(u.allIps).join(', ') : u.ip;
+      const allDnas = u.allHwIds && u.allHwIds.size ? Array.from(u.allHwIds).join(', ') : (u.hwId || 'Not recorded');
+
+      const { data, error } = await sb.rpc('admin_manage_suspect', {
+        p_admin_user: admCreds.user,
+        p_admin_hash: admCreds.hash,
+        p_action: 'ADD',
+        p_payload: {
+          username: u.name,
+          ip_address: allIps,
+          device_dna: allDnas,
+          user_agent: u.ua || '',
+          reason: reason || 'Suspicious User',
+          alt_ids: alts
+        }
+      });
+
+      if (error || (data && !data.success)) {
+        return toast('Error: ' + (error?.message || data?.error), 'err');
+      }
+      toast(`🕵️ "${u.name}" ka IP, DNA aur data Suspect Box me save ho gaya!`);
+      loadSavedBox();
     }
 
+    async function deleteSuspectItem(id) {
+      if (!(await askBox('🗑️ Is suspect record ko delete karna hai?'))) return;
+      await sb.rpc('admin_manage_suspect', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'DELETE', p_payload: { id: String(id) } });
+      suspectRows = suspectRows.filter(x => String(x.id) !== String(id));
+      renderSuspectsBox();
+      toast('🗑️ Suspect record delete ho gaya!');
+    }
+
+    async function loadSavedBox() {
+      const [evRes, susRes] = await Promise.all([
+        sb.rpc('admin_secure_action', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH_SAVED', p_payload: {} }),
+        sb.rpc('admin_manage_suspect', { p_admin_user: admCreds.user, p_admin_hash: admCreds.hash, p_action: 'FETCH', p_payload: {} })
+      ]);
+      savedRows = (evRes.data && evRes.data.success && evRes.data.data) ? evRes.data.data : [];
+      suspectRows = (susRes.data && susRes.data.success && susRes.data.data) ? susRes.data.data : [];
+      if (vaultSubTab === 'suspects') renderSuspectsBox();
+      else drawSavedBox();
+    }
+
+    function renderVaultSwitchHeader() {
+      return `
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button class="pill" style="background:${vaultSubTab==='evidence'?'var(--pri)':'var(--card2)'};color:#fff" onclick="vaultSubTab='evidence';drawSavedBox()">📌 Saved Chats/Pics (${savedRows.length})</button>
+          <button class="pill" style="background:${vaultSubTab==='suspects'?'#0f766e':'var(--card2)'};color:#fff" onclick="vaultSubTab='suspects';renderSuspectsBox()">🕵️ Suspect Watchlist (${suspectRows.length})</button>
+        </div>`;
+    }
+    // === WATCHLIST AUTO-MATCHER & PASSWORD-LOCKED EVIDENCE EXPORT ===
+    function checkUserWatchlistMatch(u) {
+      if (!u || !Array.isArray(suspectRows) || !suspectRows.length) return null;
+      const uIps = u.allIps && u.allIps.size ? Array.from(u.allIps) : (u.ip && u.ip !== 'Unknown' ? [u.ip] : []);
+      const uDnas = u.allHwIds && u.allHwIds.size ? Array.from(u.allHwIds) : (u.hwId ? [u.hwId.toLowerCase()] : []);
+
+      return suspectRows.find(s => {
+        const sIps = String(s.ip_address || '').split(',').map(x => x.trim()).filter(Boolean);
+        const sDnas = String(s.device_dna || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+        const ipMatch = uIps.some(ip => sIps.includes(ip));
+        const dnaMatch = uDnas.some(dna => sDnas.includes(dna));
+        return ipMatch || dnaMatch;
+      }) || null;
+    }
+
+        // यहाँ अपना गुप्त Export Password का SHA-256 Hash डालें (नीचे पहली बार जनरेट करने का तरीका है)
+    const EXPORT_SECRET_HASH = 'f18f4e1fd75e827cee743e9f8f95ec2c132e2940588e31cf7a10d179ba3e4bd8';
+
+    async function verifyDownloadPassword() {
+      const bg = document.createElement('div');
+      bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999;';
+      bg.innerHTML = `
+        <div style="width:100%;max-width:350px;background:#111827;border:1px solid #ef4444;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.9)">
+          <h3 style="font-size:15px;color:#fca5a5;margin-bottom:6px">🔐 Export Vault Lock</h3>
+          <p style="font-size:12px;color:#94a3b8;margin-bottom:12px">Admin Password se alag apna <b>Secret Export Password</b> dalein:</p>
+          <input type="password" id="dl-pwd-inp" class="inp" placeholder="Secret Export Password..." />
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+            <button id="dl-pwd-no" class="pill" style="background:#1e293b;color:#cbd5e1;padding:8px 14px">Cancel</button>
+            <button id="dl-pwd-yes" class="pill" style="background:#ef4444;color:#fff;padding:8px 16px">Verify & Export</button>
+          </div>
+        </div>`;
+      document.body.appendChild(bg);
+      setTimeout(() => document.getElementById('dl-pwd-inp')?.focus(), 50);
+
+      return new Promise(resolve => {
+        bg.querySelector('#dl-pwd-no').onclick = () => { bg.remove(); resolve(false); };
+        bg.querySelector('#dl-pwd-yes').onclick = async () => {
+          const val = document.getElementById('dl-pwd-inp').value;
+          bg.remove();
+          if (!val) { toast('Password khali nahi ho sakta!', 'err'); return resolve(false); }
+          const enteredHash = await sha256(val);
+
+          // Agar abhi tak hash set nahi kiya hai to console me hash dikhayega
+          if (EXPORT_SECRET_HASH === 'PASTE_YOUR_EXPORT_SHA256_HASH_HERE') {
+            prompt('Niche diye gaye SHA-256 Hash ko copy karke code me EXPORT_SECRET_HASH ki jagah paste karein:', enteredHash);
+            return resolve(false);
+          }
+
+          if (enteredHash !== EXPORT_SECRET_HASH) {
+            toast('🚨 Galat Export Password! Download blocked.', 'err');
+            return resolve(false);
+          }
+          resolve(true);
+        };
+      });
+    }
+
+    async function exportProtectedEvidence(mode = 'suspects', singleId = '') {
+      const ok = await verifyDownloadPassword();
+      if (!ok) return;
+
+      let lines = [
+        '==================================================',
+        'ZONEXCHAT OFFICIAL DIGITAL EVIDENCE REPORT',
+        'Generated At : ' + new Date().toLocaleString() + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')',
+        'Admin User   : ' + admCreds.user,
+        '==================================================\n'
+      ];
+
+      if (mode === 'suspects') {
+        const list = singleId ? suspectRows.filter(x => String(x.id) === String(singleId)) : suspectRows;
+        if (!list.length) return toast('Download karne ke liye koi suspect record nahi hai.', 'err');
+        list.forEach((s, i) => {
+          lines.push(`[#${i + 1}] SUSPECT USER: ${s.username}`);
+          lines.push(`Recorded Time : ${s.created_at}`);
+          lines.push(`IP Address    : ${s.ip_address}`);
+          lines.push(`Device DNA    : ${s.device_dna || 'N/A'}`);
+          lines.push(`Linked Alts   : ${s.alt_ids || 'None'}`);
+          lines.push(`Browser/Phone : ${s.user_agent || 'N/A'}`);
+          lines.push(`Admin Note    : ${s.reason}`);
+          lines.push('--------------------------------------------------\n');
+        });
+      } else {
+        if (!savedRows.length) return toast('Saved Box khali hai.', 'err');
+        savedRows.forEach((v, i) => {
+          lines.push(`[#${i + 1}] SENDER: ${v.sender_name} (${v.chat_type} - ${v.room_or_partner || ''})`);
+          lines.push(`User ID       : ${v.user_id || 'N/A'}`);
+          lines.push(`Original Time : ${v.original_time}`);
+          lines.push(`Content       : ${v.content || '[Media Only]'}`);
+          if (v.image_url) lines.push(`Media URL     : ${v.image_url}`);
+          lines.push('--------------------------------------------------\n');
+        });
+      }
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ZonexChat_${mode}_Evidence_${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('✅ Evidence file securely downloaded!');
+    }
+
+        function renderSuspectsBox() {
+      document.getElementById('v-vault').innerHTML = renderVaultSwitchHeader() +
+        (suspectRows.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="pill" style="background:#0f766e;color:#fff" onclick="exportProtectedEvidence('suspects')">🔐📥 Export All Suspects (.txt)</button></div>` : '') +
+        (!suspectRows.length
+          ? '<div class="card" style="color:var(--muted);font-size:13px">Suspect Watchlist abhi khali hai. Kisi bhi user ke Info popup se "Save Suspect" dabayein.</div>'
+          : suspectRows.map(s => `
+            <div class="card" style="border-left:3px solid #14b8a6;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+              <div style="font-size:12.5px;flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <strong style="font-size:14px;color:#5eead4">🕵️ ${esc(s.username)}</strong>
+                  <span style="font-size:10px;color:var(--muted)">${fmtTime(s.created_at)}</span>
+                </div>
+                <div style="color:#fcd34d;margin-top:3px"><b>Note:</b> ${esc(s.reason)}</div>
+                <div style="background:var(--bg);padding:7px;border-radius:8px;margin-top:5px;font-size:11px;line-height:1.5;border:1px solid var(--border)">
+                  <div>🌐 <b>IP:</b> <code>${esc(s.ip_address)}</code></div>
+                  <div>🧬 <b>Device DNA:</b> <code style="color:#c4b5fd">${esc(s.device_dna || 'N/A')}</code></div>
+                  ${s.alt_ids ? `<div>🔗 <b>Linked Alts:</b> <span style="color:#fca5a5">${esc(s.alt_ids)}</span></div>` : ''}
+                  ${s.user_agent ? `<div style="color:var(--muted);margin-top:2px;font-size:10px">📱 ${esc(s.user_agent)}</div>` : ''}
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+                <button class="pill" style="background:var(--card2);color:#5eead4" title="Download Evidence" onclick="exportProtectedEvidence('suspects','${s.id}')">📥</button>
+                <button class="pill" style="background:var(--red);color:#fff" onclick="banTarget('${esc(s.username)}','${esc(s.ip_address.split(',')[0].trim())}')">🚫 Ban</button>
+                <button class="pill" style="background:rgba(239,68,68,.2);color:var(--red)" onclick="deleteSuspectItem('${s.id}')">🗑️</button>
+              </div>
+            </div>`).join(''));
+    }
 
                    async function bulkDeleteSaved() {
       const ids = [...document.querySelectorAll('.sv-box:checked')].map(c => c.value);
@@ -1420,17 +1684,20 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
       toast(state ? '✓ All Selected' : '✕ All Deselected');
     }
         let savedLimit = 30;
-    function drawSavedBox() {
+        function drawSavedBox() {
       const visibleSaved = savedRows.slice(0, savedLimit);
       const hasMoreSaved = savedRows.length > savedLimit;
-      document.getElementById('v-vault').innerHTML = `
+      document.getElementById('v-vault').innerHTML = renderVaultSwitchHeader() + `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+
           <h3>📦 Saved Box (${savedRows.length})</h3>
-          ${savedRows.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap">
+                    ${savedRows.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button type="button" class="pill" style="background:#0f766e;color:#fff" onclick="exportProtectedEvidence('saved')">🔐📥 Export</button>
             <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllSaved(true)">☑️ Select All</button>
             <button type="button" class="pill" style="background:var(--card2);color:#fff" onclick="toggleAllSaved(false)">✕ Deselect</button>
             <button type="button" class="pill" style="background:var(--red);color:#fff" onclick="bulkDeleteSaved()">🗑️ Delete</button>
           </div>` : ''}
+
         </div>` + (!visibleSaved.length ? `<div class="card" style="color:var(--muted);font-size:13px">Saved Box abhi khali hai.</div>` : visibleSaved.map(v => `
         <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-left:3px solid var(--amb)">
           <label style="padding:8px;margin:-8px 0 -8px -8px;cursor:pointer;display:flex;align-items:center">
@@ -2228,6 +2495,28 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
         return (bHw + bIp) - (aHw + aIp) || (b.lastTime || "").localeCompare(a.lastTime || "");
       });
   };
+  window.deleteUserIdRecord = async function (rawName, key) {
+    var cleanName = cleanZonexUsername(rawName);
+    if (!(await askBox('🗑️ "' + cleanName + '" ka account/ID record database se delete karna hai? (Ban list me nahi dalega)'))) return;
+
+    var res = await sb.rpc('admin_delete_user_record', {
+      p_admin_user: admCreds.user,
+      p_admin_hash: admCreds.hash,
+      p_target_user: cleanName
+    });
+
+    if (res.error || (res.data && !res.data.success)) {
+      return toast('Delete Error: ' + ((res.error && res.error.message) || (res.data && res.data.error)), 'err');
+    }
+
+    var k = (key || cleanName.toLowerCase());
+    delete usersMap[k];
+    allLogs = allLogs.filter(function (l) { return cleanZonexUsername(l.username).toLowerCase() !== k; });
+    buildUsersMap();
+    renderUsersView();
+    toast('🗑️ "' + cleanName + '" ki ID delete ho gayi!');
+    closeModal();
+  };
 
   window.showSameDevicePopup = function (key) {
     var target = resolveUserByKeyOrName(key);
@@ -2261,7 +2550,9 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
             '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">IP: ' + esc(a.ip) + dnaShort + ' • Last: ' + fmtTime(a.lastTime) + '</div></div>' +
             '<div style="display:flex;gap:5px;flex-shrink:0">' +
             '<button class="pill" style="background:var(--card2);color:#fff" data-open-tl="' + esc(a.key) + '">Info</button>' +
+                        '<button class="pill" style="background:#334155;color:#fca5a5;border:1px solid #ef4444" onclick="deleteUserIdRecord(\'' + safeName + '\',\'' + esc(a.key) + '\')">Del ID</button>' +
             '<button class="pill" style="background:var(--red);color:#fff" onclick="banTarget(\'' + safeName + '\',\'' + esc(a.ip) + '\')">Ban</button></div></div>';
+
         }).join("")
       : '<div class="card" style="color:var(--muted);font-size:12.5px;text-align:center;padding:16px">Is Device DNA, IP, ya name pattern se abhi tak koi dusri ID login nahi hui hai.</div>';
 
@@ -2335,8 +2626,12 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
           var liveBadge = u.online
             ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;background:rgba(16,185,129,.2);color:var(--grn);padding:2px 6px;border-radius:5px;font-weight:700">' + SVG.dot + '<span>' + esc(u.room) + '</span></span>'
             : "";
-          var banBadge = u.banned
+                    var banBadge = u.banned
             ? '<span style="font-size:10px;background:var(--red);color:#fff;padding:2px 6px;border-radius:5px">BANNED</span>'
+            : "";
+          var susMatch = (typeof checkUserWatchlistMatch === "function") ? checkUserWatchlistMatch(u) : null;
+          var susBadge = susMatch
+            ? '<span style="font-size:10px;background:rgba(220,38,38,.25);color:#fca5a5;border:1px solid #ef4444;padding:1px 6px;border-radius:5px;font-weight:700">🚨 WATCHLIST (' + esc(susMatch.username) + ')</span>'
             : "";
           var dnaTxt = u.hwId ? ' • <span style="color:#c4b5fd">' + esc(u.hwId.slice(0, 9)) + '</span>' : "";
 
@@ -2344,7 +2639,8 @@ if (delErr || (delRes && !delRes.success)) return toast('Delete Error: ' + (delE
             '<label onclick="event.stopPropagation()" style="padding:6px;cursor:pointer">' +
             '<input type="checkbox" class="u-box" value="' + esc(u.name) + '|' + esc(u.ip) + '" onchange="updateUserSelBar()" style="width:18px;height:18px;accent-color:var(--pri)" /></label>' +
             '<div style="flex:1;cursor:pointer;min-width:0" data-open-tl="' + esc(u.key) + '">' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><strong>' + esc(u.name) + '</strong> ' + altBadge + ' ' + liveBadge + ' ' + banBadge + '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><strong>' + esc(u.name) + '</strong> ' + susBadge + ' ' + altBadge + ' ' + liveBadge + ' ' + banBadge + '</div>' +
+
             '<div style="font-size:11px;color:var(--muted);margin-top:3px">IP: ' + esc(u.ip) + dnaTxt + ' • ' + fmtTime(u.lastTime) + '</div></div>' +
             '<div style="display:flex;gap:5px"><button class="pill" style="background:#7c3aed;color:#fff" data-open-alts="' + esc(u.key) + '">' + SVG.phone + '<span>Alts</span></button>' +
             '<button class="pill" style="background:var(--card2);color:#fff" data-open-tl="' + esc(u.key) + '">Info</button></div></div>';
