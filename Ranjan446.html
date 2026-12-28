@@ -691,6 +691,43 @@ if (mBox) { mBox.style.maxWidth = '440px'; mBox.style.maxHeight = '84vh'; }
         </div>
         <div style="background:var(--bg);padding:10px;border-radius:10px;font-size:12px;margin-bottom:12px">
                     <div>🌐 <strong>IP:</strong> <code style="color:#93c5fd;text-decoration:underline dotted;cursor:pointer" onclick="showIpPopup('${esc(u.ip)}')">${esc(u.ip)}</code> <button class="pill" style="padding:2px 7px;font-size:10px;background:var(--card2);color:#38bdf8;margin-left:4px" onclick="showIpPopup('${esc(u.ip)}')">📍 Check Location</button></div>
+                              <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)">
+            <div style="font-size:11px;color:#93c5fd;font-weight:700;margin-bottom:5px">📜 Complete IP History (VPN + Real IPs across all Alts):</div>
+            <div style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">
+              ${(() => {
+                const seen = new Map();
+                const pool = [u, ...(typeof findUserAltsList === 'function' ? findUserAltsList(u) : [])];
+                const poolKeys = new Set(pool.map(acc => acc.key));
+
+                (allLogs || []).forEach(l => {
+                  const lk = cleanZonexUsername(l.username || '').toLowerCase();
+                  if (poolKeys.has(lk) && l.ip_address && l.ip_address !== 'Unknown') {
+                    const mapKey = l.ip_address + '|' + lk;
+                    if (!seen.has(mapKey)) {
+                      seen.set(mapKey, { ip: l.ip_address, time: l.created_at, who: cleanZonexUsername(l.username) });
+                    }
+                  }
+                });
+
+                pool.forEach(acc => {
+                  if (acc.ip && acc.ip !== 'Unknown' && !seen.has(acc.ip + '|' + acc.key)) {
+                    seen.set(acc.ip + '|' + acc.key, { ip: acc.ip, time: acc.last, who: acc.name });
+                  }
+                });
+
+                const rows = Array.from(seen.values()).sort((a, b) => new Date(b.time) - new Date(a.time));
+                return rows.length ? rows.map(r => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:5px 8px;border-radius:6px;font-size:11px">
+                    <div>
+                      <code style="color:#34d399;cursor:pointer;text-decoration:underline dotted" onclick="showIpPopup('${esc(r.ip)}')">${esc(r.ip)}</code>
+                      <span style="color:var(--muted);font-size:10px"> (${esc(r.who)} • ${fmtTime(r.time)})</span>
+                    </div>
+                    <button class="pill" style="padding:2px 6px;font-size:10px;background:var(--card2);color:#38bdf8" onclick="showIpPopup('${esc(r.ip)}')">📍 Trace</button>
+                  </div>`).join('') : '<div style="font-size:11px;color:var(--muted)">No extra IP history recorded yet.</div>';
+              })()}
+            </div>
+          </div>
+
 
           <div style="margin-top:4px">🟢 <strong>First Login/Entry:</strong> ${fmtTime(u.firstTime)}</div>
           <div style="margin-top:4px">🔴 <strong>Last Seen/Exit:</strong> ${fmtTime(u.lastTime)}</div>
