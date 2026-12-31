@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
        <link rel="preconnect" href="https://supabase.co" crossorigin />
- <link rel="preconnect" href="https://jsdelivr.net" crossorigin />
+ <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 
     <meta property="og:image" content="https://zonexchat.onrender.com/og-image.png" />
     <meta name="twitter:image" content="https://zonexchat.onrender.com/og-image.png" />
@@ -578,7 +578,7 @@
       .room-system-line.exit-line { color: rgba(244, 63, 94, 0.78); }
       .zx-sys-mod-line { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 99px; padding: 4px 12px; margin: 4px auto; width: fit-content; max-width: 92%; }
     </style>
-                  <style id="zx-gpu-cooling-override">
+                       <style id="zx-gpu-cooling-override">
       /* 1. GPU Cooling (Hara wave pulse .zx-pulse-ring chalu rahega) */
       .zx-hs-overlay, #live-camera-modal, #photo-confirm-modal, .msg-bubble {
         backdrop-filter: none !important;
@@ -648,51 +648,108 @@
       .zx-3dot-item.danger { color: #ef4444; }
       .zx-edited-tag { font-size: 9.5px; opacity: 0.75; font-style: italic; margin-left: 5px; }
 
-      /* 4. Global Compact & Feature-Matched Buttons (Stop Giant Home Button Everywhere!) */
-      .modal-overlay .btn-primary,
-      .zx-hs-overlay .btn-primary,
-      #login-screen .btn-primary {
-        background: var(--primary) !important;
-        color: #ffffff !important;
-        border: 1.5px solid var(--primary) !important;
-        box-shadow: none !important;
-        text-shadow: none !important;
-        padding: 10px 14px !important;
-        font-size: 13px !important;
-        font-weight: 700 !important;
-        border-radius: 11px !important;
-      }
-      #login-screen .btn-primary {
-        padding: 12px 16px !important;
-        font-size: 14.5px !important;
-      }
-      #zonex-royal-modal #zonex-royal-ok {
-        padding: 8px 16px !important;
-        font-size: 12.5px !important;
-        max-width: 145px;
-      }
+      /* =====================================================================
+         4. SIMPLE, CLEAN & SOBER BUTTON DESIGN (MINIMAL OUTLINE -> FILLED)
+         ===================================================================== */
 
-      /* 5. Smart Outline -> Filled Button State for Settings & Edit Modals */
+      /* Interactive Forms & Action Buttons: Clean Outline -> Soft Solid Fill */
+      #login-screen #login-btn,
+      #age-policy-modal .btn-primary,
+      #zx-create-temp-modal .btn-primary:not([style*="surface-alt"]),
+      #poll-creator-modal .btn-primary,
+      #zx-wt-link-modal .btn-primary:not([style*="surface-alt"]),
+      #contact-admin-modal #send-admin-feedback-btn,
+      #zx-secret-modal .btn-primary:not([style*="surface-alt"]),
+      #zx-guest-upgrade-modal #zx-upg-submit-btn,
+      #zx-admin-push-modal #zx-ap-send-btn,
       .zx-smart-save-btn {
         background: transparent !important;
         color: var(--primary) !important;
         border: 1.5px solid var(--primary) !important;
         box-shadow: none !important;
         text-shadow: none !important;
-        padding: 10px 14px !important;
+        padding: 10px 15px !important;
         font-size: 13px !important;
-        border-radius: 11px !important;
-        font-weight: 800 !important;
-        transition: all 0.2s ease !important;
+        font-weight: 700 !important;
+        border-radius: 10px !important;
+        transition: background 0.2s ease, color 0.2s ease !important;
         cursor: pointer;
       }
-      .zx-smart-save-btn.is-dirty {
+
+      /* Filled State when Ready / Dirty */
+      #login-screen #login-btn.is-ready,
+      #age-policy-modal .btn-primary.is-ready,
+      #zx-create-temp-modal .btn-primary.is-ready,
+      #poll-creator-modal .btn-primary.is-ready,
+      #zx-wt-link-modal .btn-primary.is-ready,
+      #contact-admin-modal #send-admin-feedback-btn.is-ready,
+      #zx-secret-modal .btn-primary.is-ready,
+      #zx-guest-upgrade-modal #zx-upg-submit-btn.is-ready,
+      #zx-admin-push-modal #zx-ap-send-btn.is-ready,
+      .zx-smart-save-btn.is-dirty,
+      .zx-smart-save-btn.is-ready {
         background: var(--primary) !important;
         color: #ffffff !important;
         border-color: var(--primary) !important;
       }
 
-      /* 6. All-Screen Responsive In-App DM Notification Toast + Queue Badge */
+      /* Compact Pill & Action Buttons (Message, Create Room, Confirm, OK) */
+      .dm-btn:not([style*="background"]),
+      .zx-create-room-cta {
+        background: transparent !important;
+        color: var(--primary) !important;
+        border: 1.5px solid var(--primary) !important;
+        padding: 6px 12px !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        border-radius: 99px !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+      .dm-btn:not([style*="background"]):hover,
+      .dm-btn:not([style*="background"]):active,
+      .zx-create-room-cta:hover,
+      .zx-create-room-cta:active {
+        background: var(--primary) !important;
+        color: #ffffff !important;
+      }
+
+      #zx-handshake-modal .btn-primary:not([style*="surface-alt"]),
+      #zx-avatar-cropper-modal #zx-crop-save-btn,
+      #photo-confirm-modal #confirm-send-photo-btn,
+      #zx-push-permission-modal #zx-enable-push-btn,
+      #zonex-royal-modal #zonex-royal-ok {
+        background: var(--primary) !important;
+        color: #ffffff !important;
+        border: 1.5px solid var(--primary) !important;
+        padding: 9px 16px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+      #zonex-royal-modal #zonex-royal-ok {
+        max-width: 135px;
+        padding: 8px 16px !important;
+        font-size: 12.5px !important;
+      }
+
+      /* Cancel / Secondary Buttons */
+      .modal-overlay .btn-primary[style*="surface-alt"],
+      .zx-hs-overlay .btn-primary[style*="surface-alt"] {
+        background: var(--surface-alt) !important;
+        color: var(--text-main) !important;
+        border: 1px solid var(--border) !important;
+        padding: 9px 14px !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+
+      /* 5. All-Screen Responsive In-App DM Notification Toast + Queue Badge */
       #zx-inapp-dm-toast {
         position: fixed; top: 10px; left: 50%; transform: translate(-50%, -145%);
         width: calc(100% - 20px); max-width: 420px; z-index: 999998;
@@ -720,6 +777,26 @@
       .zx-toast-off-line {
         margin-top: 7px; padding-top: 5px; border-top: 1px dashed rgba(148,163,184,0.3);
         text-align: center; font-size: 10.5px; color: #94a3b8; cursor: pointer; font-weight: 700;
+      }
+
+      /* 6. Universal Round Frame for 2D SVG & Gallery Avatars */
+      #selected-avatar-display {
+        width: 100%; height: 100%; border-radius: 22px; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+      }
+      #header-avatar, #hub-user-avatar, #acc-avatar-preview, #pub-prof-avatar, #dm-partner-avatar {
+        overflow: hidden !important; padding: 0 !important;
+        display: inline-flex !important; align-items: center; justify-content: center;
+      }
+      .msg-avatar {
+        width: 28px !important; height: 28px !important; padding: 0 !important;
+        overflow: hidden !important; display: inline-flex !important;
+        align-items: center; justify-content: center;
+      }
+      .zx-inline-svg-av {
+        width: 30px; height: 30px; border-radius: 50%; overflow: hidden;
+        display: inline-flex; align-items: center; justify-content: center;
+        flex-shrink: 0; vertical-align: middle;
       }
     </style>
 
@@ -1213,8 +1290,9 @@
         </div>
       </div>
 
-      <!-- AVATAR PICKER POPUP MODAL -->
-      <div id="avatar-picker-modal" class="modal-overlay center-modal" style="z-index: 950;" onclick="closeModalOnBg(event, 'avatar-picker-modal')">
+           <!-- AVATAR PICKER POPUP MODAL -->
+      <div id="avatar-picker-modal" class="modal-overlay center-modal" style="z-index: 1300;" onclick="closeModalOnBg(event, 'avatar-picker-modal')">
+
         <div class="warning-card" style="max-width: 340px; text-align: center;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <h3 style="font-size: 16px; color: var(--primary);">Choose Your Avatar</h3>
@@ -1882,12 +1960,28 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         document.head.appendChild(s);
       })();
 
+                  const ZX_CUSTOM_SVGS = {
+        "svg:sunburst": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#f97316"/><circle cx="32" cy="32" r="24" fill="#fbbf24"/><rect x="15" y="24" width="14" height="9" rx="3" fill="#0f172a"/><rect x="35" y="24" width="14" height="9" rx="3" fill="#0f172a"/><line x1="29" y1="28" x2="35" y2="28" stroke="#0f172a" stroke-width="3"/><line x1="18" y1="27" x2="24" y2="27" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><line x1="38" y1="27" x2="44" y2="27" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><path d="M23 40 Q32 48 41 40" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+        "svg:cyberbot": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#0284c7"/><rect x="30" y="9" width="4" height="7" rx="2" fill="#fde047"/><circle cx="32" cy="8" r="3" fill="#f43f5e"/><rect x="15" y="17" width="34" height="32" rx="10" fill="#f8fafc"/><rect x="20" y="24" width="24" height="11" rx="5.5" fill="#0f172a"/><circle cx="26" cy="29.5" r="3" fill="#22d3ee"/><circle cx="38" cy="29.5" r="3" fill="#22d3ee"/><rect x="24" y="40" width="16" height="4" rx="2" fill="#0284c7"/></svg>`,
+        "svg:kitty": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#7c3aed"/><polygon points="15,13 26,22 17,31" fill="#f472b6"/><polygon points="49,13 38,22 47,31" fill="#f472b6"/><circle cx="32" cy="35" r="17" fill="#ffffff"/><circle cx="25" cy="33" r="3" fill="#7c3aed"/><circle cx="39" cy="33" r="3" fill="#7c3aed"/><polygon points="30,38 34,38 32,41" fill="#ec4899"/><path d="M26 43 Q32 47 38 43" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        "svg:crown": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#0f766e"/><polygon points="14,42 18,21 27,31 32,17 37,31 46,21 50,42" fill="#fbbf24"/><rect x="14" y="42" width="36" height="6" rx="3" fill="#f59e0b"/><circle cx="32" cy="34" r="3" fill="#f43f5e"/><circle cx="22" cy="36" r="2.2" fill="#38bdf8"/><circle cx="42" cy="36" r="2.2" fill="#38bdf8"/></svg>`,
+        "svg:pilot": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#1e293b"/><circle cx="49" cy="15" r="2.5" fill="#fde047"/><circle cx="14" cy="18" r="2" fill="#38bdf8"/><circle cx="32" cy="34" r="19" fill="#e2e8f0"/><rect x="18" y="25" width="28" height="16" rx="8" fill="#0f766e"/><path d="M22 29 Q28 27 34 29" fill="none" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round"/><rect x="26" y="45" width="12" height="4" rx="2" fill="#f97316"/></svg>`,
+        "svg:dragon": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#dc2626"/><polygon points="15,15 24,23 16,28" fill="#fbbf24"/><polygon points="49,15 40,23 48,28" fill="#fbbf24"/><circle cx="32" cy="35" r="16" fill="#fef3c7"/><circle cx="25" cy="32" r="3" fill="#b91c1c"/><circle cx="39" cy="32" r="3" fill="#b91c1c"/><path d="M23 41 Q32 47 41 41" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/><polygon points="27,42 29,46 31,42" fill="#ffffff"/><polygon points="33,42 35,46 37,42" fill="#ffffff"/></svg>`,
+        "svg:owl": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#312e81"/><circle cx="32" cy="35" r="18" fill="#6366f1"/><circle cx="24" cy="31" r="6.5" fill="#ffffff"/><circle cx="40" cy="31" r="6.5" fill="#ffffff"/><circle cx="24" cy="31" r="3" fill="#0f172a"/><circle cx="40" cy="31" r="3" fill="#0f172a"/><polygon points="29,36 35,36 32,42" fill="#fbbf24"/></svg>`,
+        "svg:lovevibe": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#e11d48"/><path d="M32 49 C32 49 14 37 14 25 C14 19 19 14 25 14 C28.5 14 31 16.5 32 19 C33 16.5 35.5 14 39 14 C45 14 50 19 50 25 C50 37 32 49 32 49 Z" fill="#ffffff"/><circle cx="47" cy="14" r="3" fill="#fde047"/><circle cx="16" cy="45" r="2.2" fill="#fde047"/></svg>`
+      };
+
       const avatars = [
-        "🦊", "🐺", "🦅", "🦋", "🦄", "🐉",
-        "🥷", "🧑‍🚀", "🕵️", "🧛", "🧜‍♀️", "🧚",
-        "🦁", "💎", "🔥", "⚡", "🌙", "🌸",
-        "🎭", "🎧", "🎮", "🚀", "🍀", "🐼"
+        { id: "svg:sunburst", label: "Sunburst" },
+        { id: "svg:cyberbot", label: "Cyber Bot" },
+        { id: "svg:kitty", label: "Neon Kitty" },
+        { id: "svg:crown", label: "Royal Crown" },
+        { id: "svg:pilot", label: "Star Pilot" },
+        { id: "svg:dragon", label: "Fire Dragon" },
+        { id: "svg:owl", label: "Night Owl" },
+        { id: "svg:lovevibe", label: "Love Vibe" }
       ];
+
       const reactionEmojis = ["❤️", "😂", "👍", "😮", "🔥", "😢", "🙏", "🎉", "😡"];
       const quickTrayEmojis = ["😂","❤️","🔥","👍","😍","😎","🥳","😭","🙏","🎉","😡","🤔","🥰","🤩","👏","💯"];
       const rooms = [
@@ -2015,21 +2109,60 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       };
 
       // === AVATAR PICKER & LOGIN AUTH ===
+            // === AVATAR PICKER & WHATSAPP/INSTA CIRCULAR PHOTO CROPPER ===
+      window.setAvatarDisplay = function (el, av) {
+        if (!el) return;
+        const val = String(av || "svg:fox").trim();
+        if (ZX_CUSTOM_SVGS[val]) {
+          el.style.overflow = "hidden";
+          el.style.padding = "0";
+          el.innerHTML = ZX_CUSTOM_SVGS[val];
+        } else if (/^(https?:|data:image\/)/.test(val)) {
+          el.style.overflow = "hidden";
+          el.style.padding = "0";
+          el.innerHTML = `<img src="${escapeHtml(val)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />`;
+        } else {
+          el.innerText = val;
+        }
+      };
+
       function renderAvatarGrid() {
         const grid = document.getElementById("avatar-grid");
         if (!grid) return;
+        grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+        grid.style.gap = "10px";
+        grid.style.maxHeight = "300px";
         grid.innerHTML = "";
-        avatars.forEach((icon) => {
+
+        // 1st Tile: Choose from Gallery (Native <label> works on all mobile browsers)
+        const galBox = document.createElement("label");
+        galBox.setAttribute("for", "zx-avatar-gal-input");
+        galBox.className = "avatar-item";
+        galBox.style.cssText = "border:1.5px dashed var(--accent);background:rgba(249,115,22,0.08);padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;";
+        galBox.innerHTML = `
+          <div style="width:46px;height:46px;border-radius:50%;background:rgba(249,115,22,0.16);color:var(--accent);display:flex;align-items:center;justify-content:center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <span style="font-size:11px;font-weight:800;color:var(--accent);">Your Photo</span>`;
+        galBox.onclick = () => {
+          const inp = document.getElementById("zx-avatar-gal-input");
+          if (inp) inp.value = "";
+        };
+        grid.appendChild(galBox);
+
+        // 8 Unique 2D Vector SVG Characters
+        avatars.forEach((item) => {
           const div = document.createElement("div");
-          div.className = "avatar-item" + (currentUser.avatar === icon ? " selected" : "");
-          div.innerText = icon;
+          div.className = "avatar-item" + (currentUser.avatar === item.id ? " selected" : "");
+          div.style.cssText = "padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;";
+          div.innerHTML = `
+            <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,0.18);">${ZX_CUSTOM_SVGS[item.id]}</div>
+            <span style="font-size:11px;font-weight:800;color:var(--text-main);">${item.label}</span>`;
           div.onclick = () => {
-            document.querySelectorAll("#avatar-grid .avatar-item").forEach((el) => el.classList.remove("selected"));
-            div.classList.add("selected");
-            currentUser.avatar = icon;
+            currentUser.avatar = item.id;
             window.hasUserPickedAvatar = true;
-            const displayEl = document.getElementById("selected-avatar-display");
-            if (displayEl) displayEl.innerText = icon;
+            setAvatarDisplay(document.getElementById("selected-avatar-display"), item.id);
+            setAvatarDisplay(document.getElementById("acc-avatar-preview"), item.id);
             document.getElementById("login-avatar-ring")?.classList.remove("unselected");
             closeModal("avatar-picker-modal");
           };
@@ -4902,9 +5035,12 @@ async function submitDmReport() {
         refreshHubToggles();
         document.getElementById("all-in-one-hub-modal").classList.add("active");
       }
-      function openUserAccountModal() {
+            function openUserAccountModal() {
         if (!currentUser || !currentUser.name) return;
-        document.getElementById("acc-avatar-preview").innerText = currentUser.avatar;
+        const prevEl = document.getElementById("acc-avatar-preview");
+        if (typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(prevEl, currentUser.avatar);
+        else if (prevEl) prevEl.innerText = currentUser.avatar;
+
         document.getElementById("acc-username-display").innerText = currentUser.name;
         document.getElementById("acc-badge-type").innerText = currentUser.isAdmin ? "Official Admin" : (currentUser.isMod ? `Moderator (Rank L${currentUser.modLevel})` : (currentUser.isReserved ? "Reserved ID" : "Guest Account"));
         document.getElementById("acc-mood-select").value = localStorage.getItem("zonex_user_mood") || "Chilling & Vibing";
@@ -4913,14 +5049,20 @@ async function submitDmReport() {
         document.getElementById("user-account-modal").classList.add("active");
       }
       function cycleAccountAvatar() {
-        const idx = avatars.indexOf(currentUser.avatar);
-        currentUser.avatar = avatars[(idx + 1) % avatars.length];
-        document.getElementById("acc-avatar-preview").innerText = currentUser.avatar;
+        openAvatarPopup();
       }
       function saveUserAccountSettings() {
         const mood = document.getElementById("acc-mood-select").value, bio = document.getElementById("acc-bio-input").value.trim(), allowDm = document.getElementById("acc-allow-dm").checked;
         localStorage.setItem("zonex_user_mood", mood); localStorage.setItem("zonex_user_bio", bio); localStorage.setItem("zonex_allow_dm", String(allowDm));
+
+        // Update Header, Control Center & Chat bubbles immediately
+        if (typeof window.setAvatarDisplay === "function") {
+          window.setAvatarDisplay(document.getElementById("header-avatar"), currentUser.avatar);
+          window.setAvatarDisplay(document.getElementById("hub-user-avatar"), currentUser.avatar);
+          document.querySelectorAll(".msg-row.mine .msg-avatar").forEach((el) => window.setAvatarDisplay(el, currentUser.avatar));
+        }
         syncUserAvatarFootprint(currentUser.id, currentUser.avatar);
+
         if (supabaseClient && currentUser.name) {
           supabaseClient.from("registered_users").update({ avatar: currentUser.avatar }).eq("username", currentUser.name.trim().toLowerCase()).then();
           supabaseClient.from("room_visits").upsert({ room: currentRoom || "lobby", user_id: currentUser.id, username: currentUser.name, avatar: currentUser.avatar, is_admin: !!currentUser.isAdmin, is_reserved: !!currentUser.isReserved, last_seen: new Date().toISOString() }, { onConflict: "room,user_id" }).then();
@@ -4932,6 +5074,7 @@ async function submitDmReport() {
         closeModal("user-account-modal");
         alert("Profile & Settings Saved!");
       }
+
       function openPublicUserProfile(userId, fallbackName, fallbackAvatar) {
         if (!userId || userId === currentUser.id) return openUserAccountModal();
         const liveU = (allOnlineUsers || []).find((u) => u.id === userId);
@@ -7392,7 +7535,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
       .select("*")
       .eq("room_id", roomId)
       .order("created_at", { ascending: true })
-      .limit(150);
+      .limit(500);
 
     area.innerHTML = "";
     if (!error && Array.isArray(msgs)) {
@@ -9153,13 +9296,17 @@ window.renderOrUpdateRoomMessage = function (msg) {
     }).catch(() => {});
   }
 
-  const _origSendDmPush = window.sendPrivateMessage;
-  window.sendPrivateMessage = function (e) {
-    const partnerSnapshot = activeDmPartner ? { ...activeDmPartner } : null;
-    const rawMsg = document.getElementById("dm-message-input")?.value.trim() || "";
-    if (typeof _origSendDmPush === "function") _origSendDmPush(e);
-    if (partnerSnapshot && rawMsg) sendRichDmPhoneNotification(partnerSnapshot, rawMsg);
-  };
+    if (!window._zxDmPushWrapped) {
+    window._zxDmPushWrapped = true;
+    const _origSendDmPush = window.sendPrivateMessage;
+    window.sendPrivateMessage = function (e) {
+      const partnerSnapshot = activeDmPartner ? { ...activeDmPartner } : null;
+      const rawMsg = document.getElementById("dm-message-input")?.value.trim() || "";
+      if (typeof _origSendDmPush === "function") _origSendDmPush(e);
+      if (partnerSnapshot && rawMsg) sendRichDmPhoneNotification(partnerSnapshot, rawMsg);
+    };
+  }
+
 
   const _origUploadPush = window.uploadAndSendDmBlob;
   window.uploadAndSendDmBlob = async function (rawPhotoBlob, customCaption, viewLimit) {
@@ -9394,6 +9541,295 @@ window.renderOrUpdateRoomMessage = function (msg) {
     if (typeof _origSubmitUpgradePush === "function") await _origSubmitUpgradePush();
     window.checkAndPromptPushEveryLogin();
   };
+})();
+</script>
+<!-- WHATSAPP / INSTAGRAM CIRCULAR PHOTO CROPPER MODAL -->
+<input type="file" id="zx-avatar-gal-input" accept="image/*" style="display:none;" onchange="openCircularAvatarCropper(event)" />
+<div id="zx-avatar-cropper-modal" class="modal-overlay center-modal" style="z-index: 999999; padding: 14px;" onclick="if(event.target.id==='zx-avatar-cropper-modal') closeModal('zx-avatar-cropper-modal')">
+  <div class="warning-card" style="max-width: 360px; padding: 16px; border-radius: 22px; border: 1.5px solid var(--primary); text-align: center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+      <span style="font-size: 14.5px; font-weight: 800; color: var(--text-main);">Adjust Profile Photo</span>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" onclick="rotateCropImage()" title="Rotate 90°" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface-alt);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button type="button" onclick="closeModal('zx-avatar-cropper-modal')" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-sub);font-size:12px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div style="font-size: 11px; color: var(--text-sub); margin-bottom: 8px;">Drag to position • Slider to zoom</div>
+    <div id="zx-crop-stage" style="width:240px;height:240px;margin:0 auto 12px auto;position:relative;background:#090d16;border-radius:18px;overflow:hidden;touch-action:none;cursor:grab;border:1.5px solid var(--border);">
+      <canvas id="zx-crop-canvas" width="240" height="240" style="width:100%;height:100%;display:block;"></canvas>
+      <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 102px at center, transparent 101px, rgba(9,13,22,0.75) 103px);"></div>
+      <div style="position:absolute;width:204px;height:204px;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;pointer-events:none;"></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; background:var(--surface-alt); padding:8px 12px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px;">
+      <span style="font-size:12px;font-weight:800;">-</span>
+      <input type="range" id="zx-crop-zoom" min="1" max="3" step="0.02" value="1" oninput="updateCropZoom(this.value)" style="flex:1; accent-color:var(--primary); cursor:pointer;" />
+      <span style="font-size:12px;font-weight:800;">+</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" onclick="closeModal('zx-avatar-cropper-modal')" style="width:38%; padding:10px; border-radius:11px; border:1.5px solid var(--border); background:var(--surface-alt); color:var(--text-main); font-size:13px; font-weight:700; cursor:pointer;">Cancel</button>
+      <button type="button" id="zx-crop-save-btn" class="btn-primary" style="width:62%; margin-top:0; padding:10px; font-size:13.5px;" onclick="saveCircularCroppedAvatar()">Save Avatar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let _cImg = null, _cScale = 1, _cMin = 1, _cX = 0, _cY = 0, _cRot = 0, _cDrag = false, _dX = 0, _dY = 0;
+
+  function renderCropStage() {
+    const c = document.getElementById("zx-crop-canvas");
+    if (!c || !_cImg) return;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, 240, 240);
+    const swap = _cRot % 180 !== 0;
+    const ew = swap ? _cImg.height : _cImg.width;
+    const eh = swap ? _cImg.width : _cImg.height;
+    const maxX = Math.max(0, (ew * _cScale - 204) / 2);
+    const maxY = Math.max(0, (eh * _cScale - 204) / 2);
+    _cX = Math.max(-maxX, Math.min(maxX, _cX));
+    _cY = Math.max(-maxY, Math.min(maxY, _cY));
+    ctx.save();
+    ctx.translate(120 + _cX, 120 + _cY);
+    ctx.rotate((_cRot * Math.PI) / 180);
+    ctx.drawImage(_cImg, (-_cImg.width * _cScale) / 2, (-_cImg.height * _cScale) / 2, _cImg.width * _cScale, _cImg.height * _cScale);
+    ctx.restore();
+  }
+
+  function openCircularAvatarCropper(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = function () {
+      _cImg = img;
+      _cRot = 0;
+      _cX = 0;
+      _cY = 0;
+      _cMin = Math.max(204 / img.width, 204 / img.height);
+      _cScale = _cMin;
+      const sl = document.getElementById("zx-crop-zoom");
+      if (sl) {
+        sl.min = _cMin;
+        sl.max = _cMin * 3;
+        sl.step = _cMin * 0.02;
+        sl.value = _cScale;
+      }
+      renderCropStage();
+      closeModal("avatar-picker-modal");
+      document.getElementById("zx-avatar-cropper-modal").classList.add("active");
+    };
+    img.src = URL.createObjectURL(f);
+  }
+
+  function updateCropZoom(v) {
+    _cScale = parseFloat(v) || _cMin;
+    renderCropStage();
+  }
+
+  function rotateCropImage() {
+    if (!_cImg) return;
+    _cRot = (_cRot + 90) % 360;
+    const swap = _cRot % 180 !== 0;
+    _cMin = Math.max(204 / (swap ? _cImg.height : _cImg.width), 204 / (swap ? _cImg.width : _cImg.height));
+    _cScale = Math.max(_cScale, _cMin);
+    renderCropStage();
+  }
+
+  const _st = document.getElementById("zx-crop-stage");
+  if (_st) {
+    _st.onpointerdown = function (e) {
+      _cDrag = true;
+      _dX = e.clientX - _cX;
+      _dY = e.clientY - _cY;
+      _st.setPointerCapture(e.pointerId);
+    };
+    _st.onpointermove = function (e) {
+      if (_cDrag) {
+        _cX = e.clientX - _dX;
+        _cY = e.clientY - _dY;
+        renderCropStage();
+      }
+    };
+    _st.onpointerup = function () { _cDrag = false; };
+    _st.onpointercancel = function () { _cDrag = false; };
+  }
+
+  async function saveCircularCroppedAvatar() {
+    if (!_cImg) return;
+    const btn = document.getElementById("zx-crop-save-btn");
+    btn.disabled = true;
+    btn.innerText = "Saving...";
+    try {
+      const out = document.createElement("canvas");
+      out.width = 220;
+      out.height = 220;
+      const oCtx = out.getContext("2d");
+      const r = 220 / 204;
+      oCtx.beginPath();
+      oCtx.arc(110, 110, 110, 0, Math.PI * 2);
+      oCtx.clip();
+      oCtx.save();
+      oCtx.translate(110 + _cX * r, 110 + _cY * r);
+      oCtx.rotate((_cRot * Math.PI) / 180);
+      oCtx.drawImage(_cImg, (-_cImg.width * _cScale * r) / 2, (-_cImg.height * _cScale * r) / 2, _cImg.width * _cScale * r, _cImg.height * _cScale * r);
+      oCtx.restore();
+
+      const blob = await new Promise(function (res) { out.toBlob(function (b) { res(b); }, "image/jpeg", 0.85); });
+      let url = out.toDataURL("image/jpeg", 0.82);
+      if (supabaseClient && blob) {
+        const fn = "av_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5) + ".jpg";
+        const upRes = await supabaseClient.storage.from("chat-images").upload(fn, blob, { contentType: "image/jpeg" });
+        if (!upRes.error) {
+          url = supabaseClient.storage.from("chat-images").getPublicUrl(fn).data.publicUrl;
+        }
+      }
+      currentUser.avatar = url;
+      window.hasUserPickedAvatar = true;
+      setAvatarDisplay(document.getElementById("selected-avatar-display"), url);
+      setAvatarDisplay(document.getElementById("acc-avatar-preview"), url);
+      document.getElementById("login-avatar-ring")?.classList.remove("unselected");
+      if (currentUser.name && typeof syncUserAvatarFootprint === "function") {
+        syncUserAvatarFootprint(currentUser.id, url);
+      }
+      closeModal("zx-avatar-cropper-modal");
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Save Avatar";
+    }
+  }
+
+  (function bindUniversalSvgAndPhotoSync() {
+    const TARGET_SEL = ".msg-avatar, #header-avatar, #dm-partner-avatar, #hub-user-avatar, #acc-avatar-preview, #pub-prof-avatar, #selected-avatar-display";
+    function renderAllAvatarsNow() {
+      document.querySelectorAll(TARGET_SEL).forEach(function (el) {
+        if (el.querySelector("svg, img")) return;
+        const raw = (el.textContent || "").trim();
+        if (raw.startsWith("svg:") || /^(https?:|data:image\/)/.test(raw)) {
+          if (typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(el, raw);
+        }
+      });
+    }
+    renderAllAvatarsNow();
+    const root = document.querySelector(".app-container");
+    if (root) {
+      new MutationObserver(renderAllAvatarsNow).observe(root, { childList: true, subtree: true, characterData: true });
+    }
+  })();
+</script>
+<script>
+(function initLiveOutlineToFilledStates() {
+  if (window._zxLiveFillBound) return;
+  window._zxLiveFillBound = true;
+
+  // 1. Login Button: Fills Royal Indigo when Avatar + Name (+ Password if needed) are filled
+  function checkLoginReadyState() {
+    const btn = document.getElementById("login-btn");
+    const nameVal = document.getElementById("username-input")?.value.trim() || "";
+    const passGroup = document.getElementById("password-group");
+    const passVal = document.getElementById("password-input")?.value.trim() || "";
+    const needPass = passGroup && passGroup.style.display !== "none";
+    const ok = !!window.hasUserPickedAvatar && nameVal.length >= 2 && (!needPass || passVal.length >= 4);
+    if (btn) btn.classList.toggle("is-ready", ok);
+  }
+  document.getElementById("username-input")?.addEventListener("input", checkLoginReadyState);
+  document.getElementById("password-input")?.addEventListener("input", checkLoginReadyState);
+  document.addEventListener("click", () => setTimeout(checkLoginReadyState, 60));
+
+  // 2. 18+ Safety Gate: Fills Emerald Green when checkbox is ticked
+  const agreeCb = document.getElementById("agree-checkbox");
+  if (agreeCb) {
+    agreeCb.addEventListener("change", () => {
+      document.querySelector("#age-policy-modal .btn-primary")?.classList.toggle("is-ready", agreeCb.checked);
+    });
+  }
+
+  // 3. Auto-bind Form Inputs -> Outline to Filled for Squad, Poll, Watch Together, Contact, Secret, Guest Reserve & Admin Push
+  const formButtonRules = [
+    { inputs: ["#zx-tr-name"], btn: "#zx-tr-submit-btn", check: () => (document.getElementById("zx-tr-name")?.value.trim().length || 0) >= 2 },
+    { inputs: ["#poll-q-input", "#poll-opt1-input", "#poll-opt2-input"], btn: "#poll-creator-modal .btn-primary", check: () => !!(document.getElementById("poll-q-input")?.value.trim() && document.getElementById("poll-opt1-input")?.value.trim() && document.getElementById("poll-opt2-input")?.value.trim()) },
+    { inputs: ["#zx-wt-url-inp"], btn: "#zx-wt-link-modal .btn-primary:not([style*='surface-alt'])", check: () => (document.getElementById("zx-wt-url-inp")?.value.trim().length || 0) >= 8 },
+    { inputs: ["#contact-admin-msg"], btn: "#send-admin-feedback-btn", check: () => (document.getElementById("contact-admin-msg")?.value.trim().length || 0) >= 4 },
+    { inputs: ["#zx-secret-inp"], btn: "#zx-secret-modal .btn-primary:not([style*='surface-alt'])", check: () => (document.getElementById("zx-secret-inp")?.value.trim().length || 0) >= 3 },
+    { inputs: ["#zx-upg-pass"], btn: "#zx-upg-submit-btn", check: () => (document.getElementById("zx-upg-pass")?.value.trim().length || 0) >= 4 },
+    { inputs: ["#zx-ap-body"], btn: "#zx-ap-send-btn", check: () => (document.getElementById("zx-ap-body")?.value.trim().length || 0) >= 4 }
+  ];
+
+  formButtonRules.forEach((rule) => {
+    const updateBtn = () => {
+      const targetBtn = document.querySelector(rule.btn);
+      if (targetBtn) targetBtn.classList.toggle("is-ready", !!rule.check());
+    };
+    rule.inputs.forEach((sel) => {
+      document.querySelector(sel)?.addEventListener("input", updateBtn);
+    });
+  });
+})();
+</script>
+<script>
+(function universalSiteWideAvatarFix() {
+  if (window._zxSiteWideAvatarFixed) return;
+  window._zxSiteWideAvatarFixed = true;
+
+  function renderAvatarInline(rawKey, sizePx = 30) {
+    const k = String(rawKey || "").trim();
+    const svgCode = (typeof ZX_CUSTOM_SVGS !== "undefined" && ZX_CUSTOM_SVGS[k]) ? ZX_CUSTOM_SVGS[k] : "";
+    if (svgCode) {
+      return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;vertical-align:middle;flex-shrink:0;">${svgCode}</span>`;
+    }
+    if (/^(https?:\/\/[^\s"'<>]+(?:av_|chat-images)[^\s"'<>]*|data:image\/[^\s"'<>]+)/.test(k)) {
+      return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;vertical-align:middle;flex-shrink:0;"><img src="${k}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`;
+    }
+    return k;
+  }
+
+  // Expose globally so any template can use it
+  window.zxAvHtml = renderAvatarInline;
+
+  // Sweep entire document.body for ANY text node containing "svg:..." or custom avatar image URL
+  const RAW_AV_RX = /(svg:[a-z0-9_]+|https?:\/\/[^\s"'<>]+(?:av_|chat-images)[^\s"'<>]*|data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/gi;
+
+  function sweepAllRawAvatars() {
+    if (typeof ZX_CUSTOM_SVGS === "undefined") return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    const toFix = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const txt = node.nodeValue || "";
+      if (!RAW_AV_RX.test(txt)) continue;
+      RAW_AV_RX.lastIndex = 0;
+      const parent = node.parentElement;
+      if (!parent || ["SCRIPT", "STYLE", "INPUT", "TEXTAREA", "CODE", "PRE"].includes(parent.tagName)) continue;
+      toFix.push({ node, parent, txt });
+    }
+
+    toFix.forEach(({ node, parent, txt }) => {
+      const trimmed = txt.trim();
+      // Case 1: Parent is a dedicated avatar container (Header, Msg Bubble, Profile, Ring)
+      if (trimmed === txt.trim() && RAW_AV_RX.test(trimmed) && trimmed.replace(RAW_AV_RX, "").trim() === "") {
+        RAW_AV_RX.lastIndex = 0;
+        if (parent.matches(".msg-avatar, #header-avatar, #dm-partner-avatar, #hub-user-avatar, #acc-avatar-preview, #pub-prof-avatar, #selected-avatar-display")) {
+          if (typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(parent, trimmed);
+          return;
+        }
+      }
+      RAW_AV_RX.lastIndex = 0;
+
+      // Case 2: Mixed text like "svg:sunburst ⚡ 🔍" or inline span in User Lists / Handshake / Squad
+      const isBigHero = parseInt(window.getComputedStyle(parent).fontSize || "14", 10) >= 30;
+      const sz = isBigHero ? 48 : 30;
+      const spanWrap = document.createElement("span");
+      spanWrap.innerHTML = escapeHtml(txt).replace(RAW_AV_RX, (match) => renderAvatarInline(match, sz));
+      node.replaceWith(spanWrap);
+    });
+  }
+
+  // Run now and observe the ENTIRE document.body (including Handshake, Modals, Toast, Lobby, Chat)
+  sweepAllRawAvatars();
+  new MutationObserver(sweepAllRawAvatars).observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
 })();
 </script>
 
