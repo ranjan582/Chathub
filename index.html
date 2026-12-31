@@ -7563,24 +7563,15 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   // =========================================================================
   // 2. SHANT (ZERO-FLICKER) PRESENCE & SMOOTH 3-DOT TYPING
   // =========================================================================
-  let lastPresenceRebuild = 0;
   const _origSetupPresence = window.setupPresence;
-  window.setupPresence = function (forceRebuild = false) {
-    if (!supabaseClient) return;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-    if (st === "joined" || st === "joining") return;
-    const now = Date.now();
-    if (now - lastPresenceRebuild < 12000) return;
-    lastPresenceRebuild = now;
-    if (typeof _origSetupPresence === "function") _origSetupPresence(true);
-  };
+window.setupPresence = function (forceRebuild = false) {
+  if (!supabaseClient) return;
+  const desiredKey = currentUser.name ? currentUser.id + tabSessionSuffix : "guest_viewer" + tabSessionSuffix;
+  const st = presenceChannel ? presenceChannel.state : "closed";
+  if (!forceRebuild && (st === "joined" || st === "joining") && currentPresenceKey === desiredKey) return;
+  if (typeof _origSetupPresence === "function") _origSetupPresence(true);
+};
 
-  window.forceWakeUpAllChannels = function () {
-    if (!supabaseClient) return;
-    const st = presenceChannel ? presenceChannel.state : "closed";
-    if (st === "joined" || st === "joining") return;
-    window.setupPresence(true);
-  };
 
   window.handleSquadTypingBroadcast = function (p) {
     if (!p || p.senderId === currentUser.id || window.activeTempRoom?.id !== p.roomId) return;
@@ -7764,32 +7755,14 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   // =========================================================================
   // 4. PUBLIC ROOM & DM ZERO-DUPLICATE + RE-LOGIN OWNERSHIP FIX
   // =========================================================================
-  window.seenDbIds = new Set();
-const _origRenderRoom = window.renderOrUpdateRoomMessage;
+  const _origRenderRoom = window.renderOrUpdateRoomMessage;
 window.renderOrUpdateRoomMessage = function (msg) {
   if (!msg) return;
-  const isExisting = msg.id && document.getElementById("msg-row-" + msg.id);
-  if (isExisting) return;
-  if (msg.id && !String(msg.id).startsWith("msg_")) {
-    window.seenDbIds.add("r_" + msg.id);
+  if (typeof _origRenderRoom === "function") _origRenderRoom(msg);
+  if (msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
+    document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
   }
-
-    if (typeof _origRenderRoom === "function") _origRenderRoom(msg);
-    if (msg.id && currentUser?.name && cleanNick(msg.username) === cleanNick(currentUser.name)) {
-      document.getElementById("msg-row-" + msg.id)?.classList.add("mine");
-    }
-  };
-
-    const _origAppendDm = window.appendDmBubble;
-  window.appendDmBubble = function (msg) {
-    if (!msg) return;
-    if (msg.id && !String(msg.id).startsWith("dm_") && !String(msg.id).startsWith("temp_")) {
-      const dmExisting = document.getElementById("dm-row-" + msg.id);
-      if (dmExisting && window.seenDbIds.has("d_" + msg.id)) return;
-      window.seenDbIds.add("d_" + msg.id);
-    }
-    if (typeof _origAppendDm === "function") _origAppendDm(msg);
-  };
+};
 
 
   // =========================================================================
@@ -8153,100 +8126,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
   }, 2500);
 })();
 </script>
-<!-- === FIX: ROOM MESSAGES RELIABLE LOAD + MANDATORY AVATAR SELECTION === -->
-<script>
-(function fixRoomLoadAndAvatarLock() {
-  if (window._zxRoomAndAvatarFixed) return;
-  window._zxRoomAndAvatarFixed = true;
 
-  // 1. BINA AVATAR PICK KIYE ENTRY BLOCK (Guest, Login & Reserve ID sab par)
-  const _origPreEnter = window.handlePreEnter;
-  window.handlePreEnter = function () {
-    const nameInput = document.getElementById("username-input")?.value.trim();
-    const passInput = document.getElementById("password-input")?.value.trim();
-    if (!nameInput) return alert("Please enter your username!");
-    if ((currentAuthMode === "login" || currentAuthMode === "register") && !passInput) {
-      return alert("Please enter your password!");
-    }
-    if (!window.hasUserPickedAvatar || !currentUser || !currentUser.avatar) {
-      alert("Please tap the Avatar icon above and choose your avatar first!");
-      setTimeout(() => { if (typeof openAvatarPopup === "function") openAvatarPopup(); }, 220);
-      return;
-    }
-    if (typeof _origPreEnter === "function") return _origPreEnter();
-  };
-
-  // 2. ROOM MESSAGES 100% RELIABLE LOAD (Har baar room kholne par clean load + live sync)
-  window.openRoom = async function (room) {
-    if (!room || !supabaseClient) return;
-    if (typeof hotRoomsSet !== "undefined") hotRoomsSet.delete(room.id);
-
-    currentRoom = room.id;
-    currentUser.currentRoom = currentRoom;
-    if (typeof roomTypingMap !== "undefined") roomTypingMap = {};
-    if (typeof cancelRoomReply === "function") cancelRoomReply();
-    roomMessagesMap = {};
-
-    const titleEl = document.getElementById("current-room-title");
-    if (titleEl) titleEl.innerText = room.name;
-    const typeEl = document.getElementById("typing-indicator");
-    if (typeEl) typeEl.innerText = "";
-
-    const msgArea = document.getElementById("messages-area");
-    msgArea.innerHTML = '<div style="text-align:center; color:var(--text-sub); font-size:13px; margin-top:20px;">Loading messages...</div>';
-    showScreen("chat-screen");
-
-    if (typeof syncPresence === "function") syncPresence(true);
-    if (typeof sendRoomPresenceEvent === "function") sendRoomPresenceEvent(currentRoom, "join");
-
-    // Purana room channel band karke naya lagayein
-    if (messageSubscription) {
-      try { supabaseClient.removeChannel(messageSubscription); } catch (e) {}
-      messageSubscription = null;
-    }
-
-    const [msgRes, visitRes] = await Promise.all([
-      supabaseClient.from("messages").select("*").eq("room", currentRoom).order("created_at", { ascending: false }).limit(25),
-      supabaseClient.from("room_visits").select("*").eq("room", currentRoom).order("last_seen", { ascending: false }).limit(20)
-    ]);
-
-    // Agar user jaldi se kisi aur room mein chala gaya ho to purana result ignore karein
-    if (currentRoom !== room.id) return;
-
-    msgArea.innerHTML = "";
-    if (msgRes.error) {
-      msgArea.innerHTML = `<div style="color:#ef4444; text-align:center; font-size:13px; padding:10px;">Error: ${msgRes.error.message}</div>`;
-    } else if (!msgRes.data || msgRes.data.length === 0) {
-      msgArea.innerHTML = '<div id="empty-msg" style="text-align:center; color:var(--text-sub); font-size:13px; margin-top:20px;">No messages yet. Say hello!</div>';
-    } else {
-      msgRes.data.reverse().forEach((msg) => {
-        if (currentRoom !== room.id) return;
-        roomMessagesMap[msg.id] = msg;
-        if (!document.getElementById("msg-row-" + msg.id) && typeof renderOrUpdateRoomMessage === "function") {
-          renderOrUpdateRoomMessage(msg);
-        }
-      });
-    }
-    msgArea.scrollTop = msgArea.scrollHeight;
-
-    supabaseClient.from("room_visits").upsert({
-      room: currentRoom, user_id: currentUser.id, username: currentUser.name,
-      avatar: currentUser.avatar, is_admin: !!currentUser.isAdmin, is_reserved: !!currentUser.isReserved,
-      last_seen: new Date().toISOString()
-    }, { onConflict: "room,user_id" }).then();
-
-    if (visitRes.data) {
-      if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
-      visitRes.data.forEach((v) => {
-        const isOnline = (allOnlineUsers || []).some((u) => u.id === v.user_id && u.room === currentRoom);
-        roomUserHistory[currentRoom][v.user_id] = { id: v.user_id, name: v.username, avatar: v.avatar, isAdmin: v.is_admin, isReserved: v.is_reserved, isOnline, offlineAt: v.last_seen };
-      });
-    }
-
-    if (typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
-  };
-})();
-</script>
 <!-- === ALL 8 BUGS UNIFIED FIX === -->
 <script>
 (function fixAllEightBugs() {
@@ -8548,11 +8428,15 @@ window.renderOrUpdateRoomMessage = function (msg) {
     });
   }
     sweepAllRawAvatars();
-  let _zxAvSweepT = null;
-  new MutationObserver(() => {
-    clearTimeout(_zxAvSweepT);
-    _zxAvSweepT = setTimeout(sweepAllRawAvatars, 180);
-  }).observe(document.body, { childList: true, subtree: true });
+let _zxAvSweepT = null;
+new MutationObserver((mutations) => {
+  if (document.hidden) return;
+  const hasNewNodes = mutations.some((m) => m.addedNodes && m.addedNodes.length > 0);
+  if (!hasNewNodes) return;
+  clearTimeout(_zxAvSweepT);
+  _zxAvSweepT = setTimeout(sweepAllRawAvatars, 350);
+}).observe(document.body, { childList: true, subtree: true });
+
 
   // Circular Photo Cropper
   let _cImg = null, _cScale = 1, _cMin = 1, _cX = 0, _cY = 0, _cRot = 0, _cDrag = false, _dX = 0, _dY = 0;
@@ -8871,6 +8755,19 @@ window.renderOrUpdateRoomMessage = function (msg) {
   const ZX_VAPID_PUBLIC_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
   function isResElig() { return !!(currentUser && (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod)); }
   function urlB64ToArr(b64) { const p = "=".repeat((4 - (b64.length % 4)) % 4), s = (b64 + p).replace(/-/g, "+").replace(/_/g, "/"), r = window.atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; ++i) a[i] = r.charCodeAt(i); return a; }
+// Auto-check & prompt Web Push for Reserved/Mod/Admin users after login
+setInterval(() => {
+  if (!currentUser?.name || !isResElig() || window._zxPushAutoChecked) return;
+  window._zxPushAutoChecked = true;
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      window.enableDirectWebPush(true);
+    } else if (Notification.permission === "default" && !sessionStorage.getItem("zx_push_prompted")) {
+      sessionStorage.setItem("zx_push_prompted", "1");
+      setTimeout(() => document.getElementById("zx-push-permission-modal")?.classList.add("active"), 2200);
+    }
+  }
+}, 2500);
 
   window.enableDirectWebPush = async function (silent) {
     if (!isResElig() || !("Notification" in window) || !("serviceWorker" in navigator)) { if (!silent) closeModal("zx-push-permission-modal"); return; }
@@ -8942,10 +8839,19 @@ window.renderOrUpdateRoomMessage = function (msg) {
     presenceChannel.__zxUnifiedBound = true;
     presenceChannel
       .on("broadcast", { event: "typing_signal" }, ({ payload }) => {
-        if (payload?.type === "dm" && payload.targetId === currentUser.id && payload.senderId) {
-          window.dmInboxTypingMap[payload.senderId] = !!payload.isTyping;
-          if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) renderDmInbox();
+             if (payload?.type === "dm" && payload.targetId === currentUser.id && payload.senderId) {
+        window.dmInboxTypingMap[payload.senderId] = !!payload.isTyping;
+        if (!window._dmInboxTypeTimers) window._dmInboxTypeTimers = {};
+        clearTimeout(window._dmInboxTypeTimers[payload.senderId]);
+        if (payload.isTyping) {
+          window._dmInboxTypeTimers[payload.senderId] = setTimeout(() => {
+            window.dmInboxTypingMap[payload.senderId] = false;
+            if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) renderDmInbox();
+          }, 3000);
         }
+        if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) renderDmInbox();
+      }
+
       })
             .on("broadcast", { event: "zx_edit_sync" }, ({ payload }) => {
         if (!payload) return;
