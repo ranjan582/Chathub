@@ -1956,6 +1956,17 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           if (!document.getElementById("home-screen").classList.contains("active")) {
             setupPresence(true);
           }
+                    try {
+            const savedSess = JSON.parse(sessionStorage.getItem("zx_active_session") || "null");
+            if (savedSess && savedSess.name) {
+              Object.assign(currentUser, savedSess, { id: "user_" + savedSess.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") });
+              window.hasUserPickedAvatar = true;
+              document.getElementById("header-username").innerText = currentUser.name;
+              if (typeof setAvatarDisplay === "function") setAvatarDisplay(document.getElementById("header-avatar"), currentUser.avatar);
+              showScreen("lobby-screen"); setupPresence(true); setupPrivateDmListener(); loadPastDmHistory(); loadBlockedUsersFromDB(); loadAdminNotice();
+            }
+          } catch (e) {}
+
         };
         document.head.appendChild(s);
       })();
@@ -2124,6 +2135,16 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         } else {
           el.innerText = val;
         }
+      };
+      window.getAvatarHtml = function (av, sizePx = 28) {
+        const val = String(av || "svg:sunburst").trim();
+        if (typeof ZX_CUSTOM_SVGS !== "undefined" && ZX_CUSTOM_SVGS[val]) {
+          return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;">${ZX_CUSTOM_SVGS[val]}</span>`;
+        }
+        if (/^(https?:|data:image\/)/.test(val)) {
+          return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;"><img src="${escapeHtml(val)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`;
+        }
+        return val;
       };
 
       function renderAvatarGrid() {
@@ -2311,16 +2332,20 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
           const permanentId = "user_" + normalizedName.replace(/[^a-z0-9_]/g, "_");
           const justLoggedOutName = sessionStorage.getItem("zonex_last_logout_name");
+                    
           const isAlreadyOnline = allOnlineUsers.some((u) =>
             ((u.name && u.name.trim().toLowerCase() === normalizedName) || u.id === permanentId) &&
             normalizedName !== justLoggedOutName &&
             (!u.hwId || u.hwId !== devToken)
           );
-          if (isAlreadyOnline) return alert(`"${nameInput}" is already online on another device!`);
+         if (isAlreadyOnline) return alert(`"${nameInput}" is already online on another device!`);
 
-          sessionStorage.removeItem("zonex_last_logout_name");
-          currentUser.id = permanentId;
-          currentUser.name = nameInput;
+sessionStorage.removeItem("zonex_last_logout_name");
+sessionStorage.setItem("zx_active_session", JSON.stringify({ name: nameInput, avatar: currentUser.avatar, isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin, isMod: currentUser.isMod, modLevel: currentUser.modLevel }));
+
+currentUser.id = permanentId;
+currentUser.name = nameInput;
+
 
           let badgeHtml = currentUser.isAdmin
             ? '<span class="admin-tag">ADMIN</span>'
@@ -2432,8 +2457,14 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         }
       }
 
-      document.addEventListener("visibilitychange", () => {
+            document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (typeof dmMediaRecorder !== "undefined" && dmMediaRecorder && dmMediaRecorder.state !== "inactive") cancelDmVoiceRecord();
+          if (typeof tempMediaRecorder !== "undefined" && tempMediaRecorder && tempMediaRecorder.state !== "inactive") cancelTempVoice();
+          if (typeof hsIsRecording !== "undefined" && hsIsRecording) toggleHandshakeVoiceRecord();
+        }
         if (document.visibilityState === "visible") {
+
           if (presenceChannel && presenceChannel.state === "joined" && currentUser.name) {
             syncPresence(true);
           } else {
@@ -2447,11 +2478,12 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       });
       window.addEventListener("online", () => forceWakeUpAllChannels());
 
-      setInterval(() => {
-        if (presenceChannel && presenceChannel.state === "joined") {
+            setInterval(() => {
+        if (!document.hidden && presenceChannel && presenceChannel.state === "joined") {
           processPresenceState();
         }
-      }, 3000);
+      }, 6000);
+
 
 
       // Single Master Event Binder for PresenceChannel (Runs on EVERY fresh channel creation!)
@@ -2589,6 +2621,12 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         .on("broadcast", { event: "temp_room_close_vote" }, ({ payload }) => {
           if (payload && typeof handleSquadVoteBroadcast === "function") handleSquadVoteBroadcast(payload);
         })
+                .on("broadcast", { event: "squad_member_kicked" }, ({ payload }) => {
+          if (payload && payload.targetId === currentUser.id && window.activeTempRoom?.id === payload.roomId) {
+            closeTempRoomChat(); alert("You were removed from this Squad Room by the Host.");
+          }
+        })
+
         .on("broadcast", { event: "squad_watch_together" }, ({ payload }) => {
           if (payload && payload.senderId !== currentUser.id && window.activeTempRoom?.id === payload.roomId && typeof launchSquadMediaBox === "function") {
             launchSquadMediaBox(payload.media, payload.senderName);
@@ -3416,11 +3454,19 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       }
 
       // === ACTIVE USERS MODAL, QUICK ROOM SWITCHER, SEARCH & GAMES ===
-      function openActiveUsersModal() { renderActiveUsersList(); document.getElementById("active-users-modal").classList.add("active"); }
+            function openActiveUsersModal() { renderActiveUsersList(true); document.getElementById("active-users-modal").classList.add("active"); }
 
-      function renderActiveUsersList() {
+
+            let lastActiveListFp = "";
+      function renderActiveUsersList(forceRender = false) {
         const listEl = document.getElementById("active-users-list");
+        if (!listEl) return;
+        const roomHist = roomUserHistory[currentRoom] || {};
+        const fp = currentRoom + "|" + Object.values(roomHist).map((u) => `${u.id}:${u.isOnline}:${u.avatar}`).sort().join("|");
+        if (!forceRender && fp === lastActiveListFp && listEl.children.length > 0) return;
+        lastActiveListFp = fp;
         listEl.innerHTML = "";
+
         if (!roomUserHistory[currentRoom]) roomUserHistory[currentRoom] = {};
         if (currentUser.name && currentRoom) {
           roomUserHistory[currentRoom][currentUser.id] = {
@@ -3453,11 +3499,11 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           onlineUsers.forEach((u) => {
             const isMe = u.id === currentUser.id;
             const roleBadge = u.isAdmin ? '<span class="admin-tag">ADMIN</span>' : (u.isMod && typeof getModRankSvgBadge === "function" ? getModRankSvgBadge(u.modLevel) : (u.isReserved ? " 🔒" : ""));
-            const safeN = escapeHtml(u.name).replace(/'/g, "&#39;");
+                        const safeN = escapeHtml(u.name).replace(/'/g, "&#39;");
             const modBtn = (!isMe && (currentUser.isMod || currentUser.isAdmin))
               ? `<button type="button" onclick="event.stopPropagation(); closeModal('active-users-modal'); openModControlPanel('${safeN}','${u.id}','');" style="background:rgba(14,165,233,0.16);color:#0284c7;border:1.5px solid rgba(14,165,233,0.45);border-radius:8px;padding:5px 8px;cursor:pointer;" title="Mod Controls">🛡️</button>` : "";
             const item = document.createElement("div"); item.className = "user-list-item";
-            item.innerHTML = `<div onclick="openPublicUserProfile('${u.id}','${safeN}','${u.avatar}')" style="display:flex; align-items:center; gap:10px; cursor:pointer;"><span style="font-size:22px;">${u.avatar}</span><div><div style="font-weight:700; font-size:14px;">${escapeHtml(u.name)} ${roleBadge} ${isMe ? '<span style="color:var(--primary); font-size:11px;">(You)</span>' : ""}</div><div style="margin-top:2px;"><span class="zx-status-badge live"><span class="zx-pulse-ring"></span>Active Now</span></div></div></div><div style="display:flex;align-items:center;gap:6px;">${modBtn}${!isMe ? `<button class="dm-btn" onclick="startPrivateChat('${u.id}', '${safeN}', '${u.avatar}')">Message</button>` : ""}</div>`;
+            item.innerHTML = `<div onclick="openPublicUserProfile('${u.id}','${safeN}','${u.avatar}')" style="display:flex; align-items:center; gap:10px; cursor:pointer;">${getAvatarHtml(u.avatar, 28)}<div><div style="font-weight:700; font-size:14px;">${escapeHtml(u.name)} ${roleBadge} ${isMe ? '<span style="color:var(--primary); font-size:11px;">(You)</span>' : ""}</div><div style="margin-top:2px;"><span class="zx-status-badge live"><span class="zx-pulse-ring"></span>Active Now</span></div></div></div><div style="display:flex;align-items:center;gap:6px;">${modBtn}${!isMe ? `<button class="dm-btn" onclick="startPrivateChat('${u.id}', '${safeN}', '${u.avatar}')">Message</button>` : ""}</div>`;
             listEl.appendChild(item);
           });
         }
@@ -3468,11 +3514,12 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           offlineUsers.forEach((u) => {
             const safeN = escapeHtml(u.name).replace(/'/g, "&#39;");
             const item = document.createElement("div"); item.className = "user-list-item"; item.style.opacity = "0.85";
-            item.innerHTML = `<div onclick="openPublicUserProfile('${u.id}','${safeN}','${u.avatar}')" style="display:flex; align-items:center; gap:10px; cursor:pointer;"><span style="font-size:22px;">${u.avatar}</span><div><div style="font-weight:700; font-size:14px;">${escapeHtml(u.name)}</div><div style="margin-top:2px;"><span class="zx-status-badge offline">Last seen ${formatDateAndTime(u.offlineAt)}</span></div></div></div><button class="dm-btn" style="background:var(--surface);color:var(--text-main);border:1px solid var(--border);" onclick="startPrivateChat('${u.id}', '${safeN}', '${u.avatar}')">Message</button>`;
+            item.innerHTML = `<div onclick="openPublicUserProfile('${u.id}','${safeN}','${u.avatar}')" style="display:flex; align-items:center; gap:10px; cursor:pointer;">${getAvatarHtml(u.avatar, 28)}<div><div style="font-weight:700; font-size:14px;">${escapeHtml(u.name)}</div><div style="margin-top:2px;"><span class="zx-status-badge offline">Last seen ${formatDateAndTime(u.offlineAt)}</span></div></div></div><button class="dm-btn" style="background:var(--surface);color:var(--text-main);border:1px solid var(--border);" onclick="startPrivateChat('${u.id}', '${safeN}', '${u.avatar}')">Message</button>`;
             listEl.appendChild(item);
           });
         }
       }
+
 
       function openQuickRoomSwitcher() { renderQuickRoomList(); document.getElementById("quick-room-modal").classList.add("active"); }
       function renderQuickRoomList() {
@@ -4018,7 +4065,8 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           else if (isLimitOver) imageHtml = `<div class="img-expired-box">Opened (${maxViews}x limit reached)</div>`;
           else {
             const tagText = maxViews === 1 ? "1x View Once" : (maxViews === 2 ? "2x View Twice" : "Protected Photo");
-            imageHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" ondblclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}', '${viewKey}', ${maxViews}, ${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" draggable="false" /><div class="ss-tap-overlay"><span>${tagText}</span><span style="font-size:9.5px; color:#fde68a; margin-top:2px;">Double tap to view</span></div></div>`;
+                        imageHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" onclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}', '${viewKey}', ${maxViews}, ${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" draggable="false" /><div class="ss-tap-overlay"><span>${tagText}</span><span style="font-size:9.5px; color:#fde68a; margin-top:2px;">Tap to view</span></div></div>`;
+
           }
         }
 
@@ -5362,7 +5410,9 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
         if (presenceChannel) supabaseClient.removeChannel(presenceChannel);
         if (messageSubscription) supabaseClient.removeChannel(messageSubscription);
         if (dmSubscription) supabaseClient.removeChannel(dmSubscription);
-        sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
+                sessionStorage.setItem("zonex_last_logout_name", (currentUser.name || "").trim().toLowerCase());
+        sessionStorage.removeItem("zx_active_session");
+
         currentUser.name = ""; currentUser.isMod = false; currentUser.isAdmin = false; currentRoom = ""; lastTrackedState = ""; roomTypingMap = {}; dmConversations = {}; roomUserHistory = {};
         updateDmBadges(); showScreen("login-screen"); setupPresence(true);
       }
@@ -6033,7 +6083,8 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
         if (msg.image_url) {
           const vlMatch = msg.image_url.match(/#vl=(\d+)/), maxViews = vlMatch ? Number(vlMatch[1]) : 0, viewKey = "zx_tr_pv_" + msg.id;
-          bodyHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" ondblclick="openFullImage('${escapeHtml(msg.image_url)}','${viewKey}',${maxViews},${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" /><div class="ss-tap-overlay"><span>${maxViews ? maxViews + "x View" : "Protected Photo"}</span><span style="font-size:9.5px; color:#fde68a;">Double tap to view</span></div></div>`;
+                    bodyHtml = `<div id="wrap-${viewKey}" class="ss-protected-wrap" onclick="event.stopPropagation(); openFullImage('${escapeHtml(msg.image_url)}','${viewKey}',${maxViews},${isMine})"><img src="${escapeHtml(msg.image_url)}" class="chat-img-preview ss-blur-thumb" /><div class="ss-tap-overlay"><span>${maxViews ? maxViews + "x View" : "Protected Photo"}</span><span style="font-size:9.5px; color:#fde68a;">Tap to view</span></div></div>`;
+
         } else if (msg.content?.startsWith("[VOICE]")) {
           const vUrl = escapeHtml(msg.content.replace("[VOICE]", "").trim()), vId = "trv_" + msg.id;
           bodyHtml = `<div style="display:flex; align-items:center; gap:9px; min-width:190px;"><button type="button" id="btn-${vId}" onclick="toggleCustomVoicePlay('${vId}','${vUrl}')" style="width:32px; height:32px; border-radius:50%; border:none; background:var(--accent); color:#fff; cursor:pointer;">▶</button><div style="flex:1;"><div style="height:4px; background:rgba(148,163,184,0.35); border-radius:4px;"><div id="bar-${vId}" style="width:0%; height:100%; background:var(--accent);"></div></div><div style="display:flex; justify-content:space-between; font-size:10px; margin-top:3px;"><span class="voice-eq-bars" id="eq-${vId}"><span></span><span></span><span></span><span></span></span><span id="dur-${vId}">0:20</span></div></div></div>`;
@@ -7129,6 +7180,16 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
       // Initial Lobby Cards Render
       renderRoomCards({});
+            (function preselectDefaultAvatar() {
+        if (!window.hasUserPickedAvatar && Array.isArray(avatars) && avatars.length > 0) {
+          const randAv = avatars[Math.floor(Math.random() * avatars.length)].id;
+          currentUser.avatar = randAv;
+          window.hasUserPickedAvatar = true;
+          if (typeof setAvatarDisplay === "function") setAvatarDisplay(document.getElementById("selected-avatar-display"), randAv);
+          document.getElementById("login-avatar-ring")?.classList.remove("unselected");
+        }
+      })();
+
     </script>
        <!-- === ZONEXCHAT CLEAN UNIFIED MASTER ENGINE (SAME UI + ZERO FLICKER + SQUAD FIX + CUSTOM FILTERS) === -->
 <style>
@@ -8010,10 +8071,14 @@ window.renderOrUpdateRoomMessage = function (msg) {
     if (!room || room.host_id !== currentUser.id) return;
     const updated = (room.members || []).filter((m) => m.id !== targetId);
     await supabaseClient.from("temp_rooms").update({ members: updated }).eq("id", roomId);
-    await supabaseClient.from("temp_room_messages").insert([{ room_id: roomId, sender_id: "system", sender_name: "System", content: `~ ${targetName} was removed by Host ~` }]);
+        await supabaseClient.from("temp_room_messages").insert([{ room_id: roomId, sender_id: "system", sender_name: "System", content: `~ ${targetName} was removed by Host ~` }]);
+    if (presenceChannel?.state === "joined") {
+      presenceChannel.send({ type: "broadcast", event: "squad_member_kicked", payload: { roomId, targetId } }).catch(() => {});
+    }
+    
     await syncTempRoomsFromDB();
     openTempRoomMembersModal();
-  };
+};
 
   const _origSquadMembers = window.openTempRoomMembersModal;
   window.openTempRoomMembersModal = async function () {
@@ -8462,8 +8527,12 @@ window.renderOrUpdateRoomMessage = function (msg) {
       node.replaceWith(spanWrap);
     });
   }
-  sweepAllRawAvatars();
-  new MutationObserver(sweepAllRawAvatars).observe(document.body, { childList: true, subtree: true, characterData: true });
+    sweepAllRawAvatars();
+  let _zxAvSweepT = null;
+  new MutationObserver(() => {
+    clearTimeout(_zxAvSweepT);
+    _zxAvSweepT = setTimeout(sweepAllRawAvatars, 180);
+  }).observe(document.body, { childList: true, subtree: true });
 
   // Circular Photo Cropper
   let _cImg = null, _cScale = 1, _cMin = 1, _cX = 0, _cY = 0, _cRot = 0, _cDrag = false, _dX = 0, _dY = 0;
@@ -8683,8 +8752,10 @@ window.renderOrUpdateRoomMessage = function (msg) {
     saveBtn.onclick = async () => {
       const finalTxt = inp.value.trim();
       if (!finalTxt || finalTxt === cleanOld) return closeModal("zx-clean-edit-modal");
-      if (typeof window.checkContactAndExternalLeak === "function" && !window.checkContactAndExternalLeak(finalTxt, scope === "squad")) return;
+            if (typeof window.checkContactAndExternalLeak === "function" && !window.checkContactAndExternalLeak(finalTxt, scope === "squad")) return;
+      if (typeof window.checkAbuseAndWordLimit === "function" && !window.checkAbuseAndWordLimit(finalTxt, scope === "dm")) return;
       closeModal("zx-clean-edit-modal"); row.dataset.rawContent = finalTxt;
+
       const txtEl = row.querySelector(".msg-text"); if (txtEl) txtEl.innerHTML = `${escapeHtml(finalTxt)}<span class="zx-edited-tag">(edited)</span>`;
       if (scope === "room") {
         const id = row.id.replace("msg-row-", "");
@@ -8856,12 +8927,21 @@ window.renderOrUpdateRoomMessage = function (msg) {
           if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) renderDmInbox();
         }
       })
-      .on("broadcast", { event: "zx_edit_sync" }, ({ payload }) => {
+            .on("broadcast", { event: "zx_edit_sync" }, ({ payload }) => {
         if (!payload) return;
-        const sel = payload.scope === "room" ? `#msg-row-${payload.msgId} .msg-text` : (payload.scope === "dm" ? `#dm-row-${payload.msgId} .msg-text` : `#tr-row-${payload.msgId} .msg-text`);
-        const el = document.querySelector(sel);
-        if (el) el.innerHTML = `${escapeHtml(payload.content)}<span class="zx-edited-tag">(edited)</span>`;
+        const areaSel = payload.scope === "room" ? "#messages-area" : (payload.scope === "dm" ? "#dm-messages-area" : "#zx-tr-messages-area");
+        const prefix = payload.scope === "room" ? "msg-row-" : (payload.scope === "dm" ? "dm-row-" : "tr-row-");
+        let row = document.getElementById(prefix + payload.msgId);
+        if (!row && payload.oldContent) {
+          row = Array.from(document.querySelectorAll(`${areaSel} .msg-row`)).find((r) => r.dataset.rawContent === payload.oldContent || r.querySelector(".msg-text")?.innerText.trim() === payload.oldContent);
+        }
+        if (row) {
+          row.dataset.rawContent = payload.content;
+          const el = row.querySelector(".msg-text");
+          if (el) el.innerHTML = `${escapeHtml(payload.content)}<span class="zx-edited-tag">(edited)</span>`;
+        }
       })
+
       .on("broadcast", { event: "zx_delete_sync" }, ({ payload }) => {
         if (payload?.scope === "dm" && payload.targetId === currentUser.id) {
           document.getElementById("dm-row-" + payload.msgId)?.remove();
