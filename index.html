@@ -1986,27 +1986,17 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         document.head.appendChild(s);
       })();
 
-                  const ZX_CUSTOM_SVGS = {
-        "svg:sunburst": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#f97316"/><circle cx="32" cy="32" r="24" fill="#fbbf24"/><rect x="15" y="24" width="14" height="9" rx="3" fill="#0f172a"/><rect x="35" y="24" width="14" height="9" rx="3" fill="#0f172a"/><line x1="29" y1="28" x2="35" y2="28" stroke="#0f172a" stroke-width="3"/><line x1="18" y1="27" x2="24" y2="27" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><line x1="38" y1="27" x2="44" y2="27" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><path d="M23 40 Q32 48 41 40" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/></svg>`,
-        "svg:cyberbot": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#0284c7"/><rect x="30" y="9" width="4" height="7" rx="2" fill="#fde047"/><circle cx="32" cy="8" r="3" fill="#f43f5e"/><rect x="15" y="17" width="34" height="32" rx="10" fill="#f8fafc"/><rect x="20" y="24" width="24" height="11" rx="5.5" fill="#0f172a"/><circle cx="26" cy="29.5" r="3" fill="#22d3ee"/><circle cx="38" cy="29.5" r="3" fill="#22d3ee"/><rect x="24" y="40" width="16" height="4" rx="2" fill="#0284c7"/></svg>`,
-        "svg:kitty": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#7c3aed"/><polygon points="15,13 26,22 17,31" fill="#f472b6"/><polygon points="49,13 38,22 47,31" fill="#f472b6"/><circle cx="32" cy="35" r="17" fill="#ffffff"/><circle cx="25" cy="33" r="3" fill="#7c3aed"/><circle cx="39" cy="33" r="3" fill="#7c3aed"/><polygon points="30,38 34,38 32,41" fill="#ec4899"/><path d="M26 43 Q32 47 38 43" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round"/></svg>`,
-        "svg:crown": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#0f766e"/><polygon points="14,42 18,21 27,31 32,17 37,31 46,21 50,42" fill="#fbbf24"/><rect x="14" y="42" width="36" height="6" rx="3" fill="#f59e0b"/><circle cx="32" cy="34" r="3" fill="#f43f5e"/><circle cx="22" cy="36" r="2.2" fill="#38bdf8"/><circle cx="42" cy="36" r="2.2" fill="#38bdf8"/></svg>`,
-        "svg:pilot": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#1e293b"/><circle cx="49" cy="15" r="2.5" fill="#fde047"/><circle cx="14" cy="18" r="2" fill="#38bdf8"/><circle cx="32" cy="34" r="19" fill="#e2e8f0"/><rect x="18" y="25" width="28" height="16" rx="8" fill="#0f766e"/><path d="M22 29 Q28 27 34 29" fill="none" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round"/><rect x="26" y="45" width="12" height="4" rx="2" fill="#f97316"/></svg>`,
-        "svg:dragon": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#dc2626"/><polygon points="15,15 24,23 16,28" fill="#fbbf24"/><polygon points="49,15 40,23 48,28" fill="#fbbf24"/><circle cx="32" cy="35" r="16" fill="#fef3c7"/><circle cx="25" cy="32" r="3" fill="#b91c1c"/><circle cx="39" cy="32" r="3" fill="#b91c1c"/><path d="M23 41 Q32 47 41 41" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/><polygon points="27,42 29,46 31,42" fill="#ffffff"/><polygon points="33,42 35,46 37,42" fill="#ffffff"/></svg>`,
-        "svg:owl": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#312e81"/><circle cx="32" cy="35" r="18" fill="#6366f1"/><circle cx="24" cy="31" r="6.5" fill="#ffffff"/><circle cx="40" cy="31" r="6.5" fill="#ffffff"/><circle cx="24" cy="31" r="3" fill="#0f172a"/><circle cx="40" cy="31" r="3" fill="#0f172a"/><polygon points="29,36 35,36 32,42" fill="#fbbf24"/></svg>`,
-        "svg:lovevibe": `<svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="32" cy="32" r="32" fill="#e11d48"/><path d="M32 49 C32 49 14 37 14 25 C14 19 19 14 25 14 C28.5 14 31 16.5 32 19 C33 16.5 35.5 14 39 14 C45 14 50 19 50 25 C50 37 32 49 32 49 Z" fill="#ffffff"/><circle cx="47" cy="14" r="3" fill="#fde047"/><circle cx="16" cy="45" r="2.2" fill="#fde047"/></svg>`
-      };
-
-      const avatars = [
-        { id: "svg:sunburst", label: "Sunburst" },
-        { id: "svg:cyberbot", label: "Cyber Bot" },
-        { id: "svg:kitty", label: "Neon Kitty" },
-        { id: "svg:crown", label: "Royal Crown" },
-        { id: "svg:pilot", label: "Star Pilot" },
-        { id: "svg:dragon", label: "Fire Dragon" },
-        { id: "svg:owl", label: "Night Owl" },
-        { id: "svg:lovevibe", label: "Love Vibe" }
+                const avatars = [
+        { id: "/av1.webp", label: "Cool Gamer" },
+        { id: "/av2.webp", label: "Cyber Girl" },
+        { id: "/av3.webp", label: "Star Pilot" },
+        { id: "/av4.webp", label: "Neon Ninja" },
+        { id: "/av5.webp", label: "Sweet Vibe" },
+        { id: "/av6.webp", label: "Fire Boy" },
+        { id: "/av7.webp", label: "Night Owl" },
+        { id: "/av8.webp", label: "Royal King" }
       ];
+        
 
       const reactionEmojis = ["❤️", "😂", "👍", "😮", "🔥", "😢", "🙏", "🎉", "😡"];
       const quickTrayEmojis = ["😂","❤️","🔥","👍","😍","😎","🥳","😭","🙏","🎉","😡","🤔","🥰","🤩","👏","💯"];
@@ -2136,30 +2126,24 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
       // === AVATAR PICKER & LOGIN AUTH ===
             // === AVATAR PICKER & WHATSAPP/INSTA CIRCULAR PHOTO CROPPER ===
-      window.setAvatarDisplay = function (el, av) {
+            window.setAvatarDisplay = function (el, av) {
         if (!el) return;
-        const val = String(av || "svg:fox").trim();
-        if (ZX_CUSTOM_SVGS[val]) {
-          el.style.overflow = "hidden";
-          el.style.padding = "0";
-          el.innerHTML = ZX_CUSTOM_SVGS[val];
-        } else if (/^(https?:|data:image\/)/.test(val)) {
-          el.style.overflow = "hidden";
-          el.style.padding = "0";
-          el.innerHTML = `<img src="${escapeHtml(val)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />`;
-        } else {
-          el.innerText = val;
-        }
+        const val = String(av || "/av1.webp").trim();
+        const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(val);
+        el.style.overflow = "hidden";
+        el.style.padding = "0";
+        el.innerHTML = isImg
+          ? `<img src="${escapeHtml(val)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />`
+          : escapeHtml(val);
       };
+
       window.getAvatarHtml = function (av, sizePx = 28) {
-        const val = String(av || "svg:sunburst").trim();
-        if (typeof ZX_CUSTOM_SVGS !== "undefined" && ZX_CUSTOM_SVGS[val]) {
-          return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;">${ZX_CUSTOM_SVGS[val]}</span>`;
-        }
-        if (/^(https?:|data:image\/)/.test(val)) {
+        const val = String(av || "/av1.webp").trim();
+        const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(val);
+        if (isImg) {
           return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;"><img src="${escapeHtml(val)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`;
         }
-        return val;
+        return escapeHtml(val);
       };
 
       function renderAvatarGrid() {
@@ -2170,29 +2154,24 @@ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         grid.style.maxHeight = "300px";
         grid.innerHTML = "";
 
-        // 1st Tile: Choose from Gallery (Native <label> works on all mobile browsers)
         const galBox = document.createElement("label");
         galBox.setAttribute("for", "zx-avatar-gal-input");
         galBox.className = "avatar-item";
         galBox.style.cssText = "border:1.5px dashed var(--accent);background:rgba(249,115,22,0.08);padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;";
         galBox.innerHTML = `
-          <div style="width:46px;height:46px;border-radius:50%;background:rgba(249,115,22,0.16);color:var(--accent);display:flex;align-items:center;justify-content:center;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div style="width:48px;height:48px;border-radius:50%;background:rgba(249,115,22,0.16);color:var(--accent);display:flex;align-items:center;justify-content:center;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           </div>
           <span style="font-size:11px;font-weight:800;color:var(--accent);">Your Photo</span>`;
-        galBox.onclick = () => {
-          const inp = document.getElementById("zx-avatar-gal-input");
-          if (inp) inp.value = "";
-        };
+        galBox.onclick = () => { const inp = document.getElementById("zx-avatar-gal-input"); if (inp) inp.value = ""; };
         grid.appendChild(galBox);
 
-        // 8 Unique 2D Vector SVG Characters
         avatars.forEach((item) => {
           const div = document.createElement("div");
           div.className = "avatar-item" + (currentUser.avatar === item.id ? " selected" : "");
           div.style.cssText = "padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;";
           div.innerHTML = `
-            <div style="width:46px;height:46px;border-radius:50%;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,0.18);">${ZX_CUSTOM_SVGS[item.id]}</div>
+            <img src="${item.id}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,0.18);" alt="${item.label}" />
             <span style="font-size:11px;font-weight:800;color:var(--text-main);">${item.label}</span>`;
           div.onclick = () => {
             currentUser.avatar = item.id;
@@ -2366,7 +2345,8 @@ currentUser.name = nameInput;
             ? '<span class="admin-tag">ADMIN</span>'
             : (currentUser.isMod && typeof getModRankSvgBadge === "function" ? getModRankSvgBadge(currentUser.modLevel) : (currentUser.isReserved ? " 🔒" : ""));
           document.getElementById("header-username").innerHTML = `${escapeHtml(currentUser.name)}${badgeHtml}`;
-          document.getElementById("header-avatar").innerText = currentUser.avatar;
+          setAvatarDisplay(document.getElementById("header-avatar"), currentUser.avatar);
+
 
           if (currentAuthMode === "guest") {
             const { data: allowed, error: devErr } = await supabaseClient.rpc("verify_guest_device", { p_username: normalizedName, p_device_token: devToken });
@@ -2418,7 +2398,8 @@ currentUser.name = nameInput;
             // === ROCK-SOLID BACKGROUND-TAB ALIVE & ZERO-FLICKER PRESENCE ENGINE ===
       let lastChannelCreateTime = 0, presenceRenderTimer = null;
       let userHeartbeatCache = {};
-      const PRESENCE_HOLD_MS = 18000;
+      const PRESENCE_HOLD_MS = 4000;
+
 
            (function startBackgroundAliveWorker() {
         setInterval(() => {
@@ -2508,13 +2489,15 @@ currentUser.name = nameInput;
           clearTimeout(presenceRenderTimer);
           presenceRenderTimer = setTimeout(() => processPresenceState(), 100);
         })
-             .on("presence", { event: "leave" }, ({ leftPresences }) => {
+                         .on("presence", { event: "leave" }, ({ leftPresences }) => {
         leftPresences.forEach((u) => {
+          if (u && u.id) delete userHeartbeatCache[u.id];
           if (roomTypingMap[u.id]) { delete roomTypingMap[u.id]; updateRoomTypingUI(); }
         });
         clearTimeout(presenceRenderTimer);
-        presenceRenderTimer = setTimeout(() => processPresenceState(), 250);
+        presenceRenderTimer = setTimeout(() => processPresenceState(), 120);
       })
+
       .on("broadcast", { event: "alive_pulse" }, ({ payload }) => {
         if (payload && payload.user && payload.user.id) {
           userHeartbeatCache[payload.user.id] = { userObj: payload.user, lastSeenMs: Date.now() };
@@ -3729,7 +3712,8 @@ currentUser.name = nameInput;
         dmConversations[partnerId].unreadCount = 0;
         updateDmBadges();
 
-        document.getElementById("dm-partner-avatar").innerText = trueAv;
+        setAvatarDisplay(document.getElementById("dm-partner-avatar"), trueAv);
+
         document.getElementById("dm-partner-name").innerText = partnerName;
         const statusEl = document.getElementById("dm-typing-status");
         const livePartner = (allOnlineUsers || []).find((u) => u.id === partnerId);
@@ -4751,19 +4735,20 @@ async function submitDmReport() {
           (dmConversations[userId].messages || []).forEach((m) => { if (m.sender_id === userId) m.sender_avatar = latestAvatar; });
           if (document.getElementById("dm-inbox-modal")?.classList.contains("active")) renderDmInbox();
         }
-        if (activeDmPartner && activeDmPartner.id === userId) {
+                if (activeDmPartner && activeDmPartner.id === userId) {
           activeDmPartner.avatar = latestAvatar;
           const hdrAv = document.getElementById("dm-partner-avatar");
-          if (hdrAv) hdrAv.innerText = latestAvatar;
-          document.querySelectorAll("#dm-messages-area .msg-row:not(.mine) .msg-avatar").forEach((el) => (el.innerText = latestAvatar));
+          if (hdrAv) setAvatarDisplay(hdrAv, latestAvatar);
+          document.querySelectorAll("#dm-messages-area .msg-row:not(.mine) .msg-avatar").forEach((el) => setAvatarDisplay(el, latestAvatar));
         }
         if (currentUser && userId === currentUser.id) {
           ["header-avatar", "hub-user-avatar", "acc-avatar-preview"].forEach((id) => {
             const el = document.getElementById(id);
-            if (el) el.innerText = latestAvatar;
+            if (el) setAvatarDisplay(el, latestAvatar);
           });
-          document.querySelectorAll(".msg-row.mine .msg-avatar").forEach((el) => (el.innerText = latestAvatar));
+          document.querySelectorAll(".msg-row.mine .msg-avatar").forEach((el) => setAvatarDisplay(el, latestAvatar));
         }
+
       };
 
       window.fetchTrueAvatarsFromDB = async function() {
@@ -8390,53 +8375,7 @@ window.renderOrUpdateRoomMessage = function (msg) {
   if (window._zxPart2Ready) return;
   window._zxPart2Ready = true;
 
-  const RAW_AV_RX = /(svg:[a-z0-9_]+|https?:\/\/[^\s"'<>]+(?:av_|chat-images)[^\s"'<>]*|data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/gi;
-  function renderAvatarInline(rawKey, sizePx = 30) {
-    const k = String(rawKey || "").trim();
-    const svgCode = (typeof ZX_CUSTOM_SVGS !== "undefined" && ZX_CUSTOM_SVGS[k]) ? ZX_CUSTOM_SVGS[k] : "";
-    if (svgCode) return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;vertical-align:middle;flex-shrink:0;">${svgCode}</span>`;
-    if (/^(https?:\/\/[^\s"'<>]+(?:av_|chat-images)[^\s"'<>]*|data:image\/[^\s"'<>]+)/.test(k)) {
-      return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;vertical-align:middle;flex-shrink:0;"><img src="${k}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`;
-    }
-    return k;
-  }
-
-  function sweepAllRawAvatars() {
-    if (typeof ZX_CUSTOM_SVGS === "undefined") return;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-    const toFix = [];
-    let node;
-    while ((node = walker.nextNode())) {
-      const txt = node.nodeValue || "";
-      if (!RAW_AV_RX.test(txt)) continue;
-      RAW_AV_RX.lastIndex = 0;
-      const parent = node.parentElement;
-      if (!parent || ["SCRIPT", "STYLE", "INPUT", "TEXTAREA", "CODE", "PRE"].includes(parent.tagName)) continue;
-      toFix.push({ node, parent, txt });
-    }
-    toFix.forEach(({ node, parent, txt }) => {
-      const trimmed = txt.trim();
-      if (trimmed.replace(RAW_AV_RX, "").trim() === "" && parent.matches(".msg-avatar, #header-avatar, #dm-partner-avatar, #hub-user-avatar, #acc-avatar-preview, #pub-prof-avatar, #selected-avatar-display")) {
-        if (typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(parent, trimmed);
-        return;
-      }
-      RAW_AV_RX.lastIndex = 0;
-      const sz = parseInt(window.getComputedStyle(parent).fontSize || "14", 10) >= 30 ? 48 : 30;
-      const spanWrap = document.createElement("span");
-      spanWrap.innerHTML = escapeHtml(txt).replace(RAW_AV_RX, (match) => renderAvatarInline(match, sz));
-      node.replaceWith(spanWrap);
-    });
-  }
-    sweepAllRawAvatars();
-let _zxAvSweepT = null;
-new MutationObserver((mutations) => {
-  if (document.hidden) return;
-  const hasNewNodes = mutations.some((m) => m.addedNodes && m.addedNodes.length > 0);
-  if (!hasNewNodes) return;
-  clearTimeout(_zxAvSweepT);
-  _zxAvSweepT = setTimeout(sweepAllRawAvatars, 350);
-}).observe(document.body, { childList: true, subtree: true });
-
+  
 
   // Circular Photo Cropper
   let _cImg = null, _cScale = 1, _cMin = 1, _cX = 0, _cY = 0, _cRot = 0, _cDrag = false, _dX = 0, _dY = 0;
@@ -8819,8 +8758,24 @@ setInterval(() => {
       pBtn.onclick = () => { closeModal("all-in-one-hub-modal"); setTimeout(() => { isResElig() ? document.getElementById("zx-push-permission-modal")?.classList.add("active") : (typeof openGuestUpgradeModal === "function" && openGuestUpgradeModal()); }, 220); };
       tBtn.insertAdjacentElement("afterend", pBtn);
     }
-    pBtn.innerHTML = isResElig() ? `<span>Phone Alerts (@${escapeHtml(currentUser.name)})</span><span style="color:var(--primary);font-size:11px;">Manage →</span>` : `<span>Phone Alerts (Locked)</span><span style="color:#f59e0b;font-size:11px;">Reserve ID →</span>`;
+        pBtn.innerHTML = isResElig() ? `<span>Phone Alerts (@${escapeHtml(currentUser.name)})</span><span style="color:var(--primary);font-size:11px;">Manage →</span>` : `<span>Phone Alerts (Locked)</span><span style="color:#f59e0b;font-size:11px;">Reserve ID →</span>`;
+
+    let adminPushBtn = document.getElementById("hub-admin-push-btn");
+    if (currentUser && currentUser.isAdmin) {
+      if (!adminPushBtn) {
+        adminPushBtn = document.createElement("button");
+        adminPushBtn.id = "hub-admin-push-btn";
+        adminPushBtn.type = "button";
+        adminPushBtn.style.cssText = "width:100%;padding:11px 12px;border-radius:14px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.14);color:var(--text-main);font-weight:800;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;";
+        adminPushBtn.innerHTML = `<span>Admin: Send Phone Notification</span><span style="color:#f59e0b;font-size:11px;">Open →</span>`;
+        adminPushBtn.onclick = () => { closeModal("all-in-one-hub-modal"); setTimeout(() => document.getElementById("zx-admin-push-modal")?.classList.add("active"), 220); };
+        pBtn.insertAdjacentElement("afterend", adminPushBtn);
+      }
+    } else if (adminPushBtn) {
+      adminPushBtn.remove();
+    }
   };
+
 
   window.dmInboxTypingMap = {};
   const _origInbox = window.renderDmInbox;
