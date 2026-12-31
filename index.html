@@ -8833,6 +8833,91 @@ setInterval(() => {
   };
 })();
 </script>
+<script>
+(function initUltraLightAvatarFix() {
+  if (window._zxSmartAvDone) return;
+  window._zxSmartAvDone = true;
+
+  const AV_RX = /(\/?av\d+\.(?:webp|png|jpg|jpeg)|svg:[a-z0-9_]+|https?:\/\/[^\s"'<>]+(?:av_|chat-images)[^\s"'<>]*|data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/gi;
+
+  function fixAvatarNodes(root) {
+    if (!root || root.nodeType !== 1) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const list = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const v = n.nodeValue || "";
+      if (AV_RX.test(v)) {
+        AV_RX.lastIndex = 0;
+        const p = n.parentElement;
+        if (p && !["SCRIPT", "STYLE", "INPUT", "TEXTAREA"].includes(p.tagName)) list.push({ n, p, v });
+      }
+    }
+    list.forEach(({ n, p, v }) => {
+      AV_RX.lastIndex = 0;
+      const clean = v.trim();
+      if (clean.replace(AV_RX, "").trim() === "" && p.matches(".msg-avatar, #header-avatar, #dm-partner-avatar, #hub-user-avatar, #acc-avatar-preview, #pub-prof-avatar, #selected-avatar-display")) {
+        const src = clean.startsWith("svg:") ? "/av1.webp" : clean;
+        p.style.overflow = "hidden";
+        p.style.padding = "0";
+        p.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />`;
+        return;
+      }
+      AV_RX.lastIndex = 0;
+      const sz = parseInt(window.getComputedStyle(p).fontSize || "14", 10) >= 30 ? 44 : 28;
+      const span = document.createElement("span");
+      span.style.display = "inline-flex";
+      span.style.alignItems = "center";
+      span.innerHTML = escapeHtml(v).replace(AV_RX, (m) => {
+        const src = m.startsWith("svg:") ? "/av1.webp" : m;
+        return `<img src="${src}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:50%;display:inline-block;vertical-align:middle;flex-shrink:0;" alt="Avatar" />`;
+      });
+      n.replaceWith(span);
+    });
+  }
+
+  fixAvatarNodes(document.body);
+
+  // Sirf jab koi naya element screen par aaye tabhi chalega (Zero Heating, Zero Loop)
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1) fixAvatarNodes(node);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // 1v1 Handshake Block Fix + DM Push Trigger
+  const _origBlockHs = window.blockAndNextHandshake;
+  window.blockAndNextHandshake = async function () {
+    if (hsPartner?.id && supabaseClient) {
+      const pId = hsPartner.id;
+      await supabaseClient.from("user_blocks").upsert([{ blocker_id: currentUser.id, blocked_id: pId }], { onConflict: "blocker_id,blocked_id" });
+      if (!blockedDmUserIds.includes(pId)) blockedDmUserIds.push(pId);
+      syncPresence(true);
+    }
+    if (typeof _origBlockHs === "function") return await _origBlockHs();
+  };
+
+  const _origSendDm = window.sendPrivateMessage;
+  window.sendPrivateMessage = function (e) {
+    const partner = activeDmPartner ? { ...activeDmPartner } : null;
+    const rawTxt = document.getElementById("dm-message-input")?.value.trim() || "";
+    if (typeof _origSendDm === "function") _origSendDm(e);
+    if (partner && rawTxt && supabaseClient) {
+      supabaseClient.functions.invoke("super-task", {
+        body: {
+          targetUser: partner.name.replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim(),
+          title: `New DM from ${currentUser.name}`,
+          body: rawTxt.startsWith("[VOICE]") ? "Sent a voice note" : (rawTxt.startsWith("[GIF]") ? "Sent a GIF" : rawTxt),
+          url: "/",
+          tag: "dm-" + currentUser.id
+        }
+      }).catch(() => {});
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
