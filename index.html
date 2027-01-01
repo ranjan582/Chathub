@@ -8882,6 +8882,328 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 })();
 </script>
+<!-- === ZONEXCHAT MULTI-ACCOUNT PUSH, ONLINE-CHECK & AVATAR FIX === -->
+<style>
+  #dm-inbox-list .user-list-item > div:first-child > span:first-child,
+  #active-users-list .user-list-item > div:first-child > span:first-child,
+  #zx-tr-members-body .user-list-item > div:first-child > span:first-child,
+  #zx-tr-user-list > div > div:first-child > span:first-child {
+    width: 38px !important; height: 38px !important; min-width: 38px !important;
+    border-radius: 50% !important; overflow: hidden !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important;
+  }
+  #pub-prof-avatar { width: 72px !important; height: 72px !important; border-radius: 50% !important; overflow: hidden !important; padding: 0 !important; }
+  #hub-user-avatar, #acc-avatar-preview { width: 50px !important; height: 50px !important; border-radius: 50% !important; overflow: hidden !important; padding: 0 !important; }
+</style>
+
+<!-- Instagram-Style Multi-Account Device Push Manager Modal -->
+<div id="zx-device-push-manager-modal" class="modal-overlay center-modal" style="z-index: 99993; padding: 14px;" onclick="if(event.target.id==='zx-device-push-manager-modal') closeModal('zx-device-push-manager-modal')">
+  <div class="warning-card" style="max-width: 390px; padding: 18px; border-radius: 22px; border: 1.5px solid var(--primary);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div>
+        <h3 style="font-size:15.5px; color:var(--primary); font-weight:800;">Phone Alerts (Multi-Account)</h3>
+        <div style="font-size:11px; color:var(--text-sub);">Turn ON/OFF alerts per Reserved ID on this device</div>
+      </div>
+      <button type="button" onclick="closeModal('zx-device-push-manager-modal')" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-sub);font-size:12px;font-weight:800;cursor:pointer;">✕</button>
+    </div>
+    <div id="zx-device-push-accounts-list" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; margin:12px 0;"></div>
+    <div style="font-size:10.5px; color:var(--text-sub); line-height:1.4; margin-bottom:12px;">
+      • Alerts arrive only when an ID is <b>Offline / Closed</b>.<br>
+      • Works even after logout (like Instagram multi-account).
+    </div>
+    <button type="button" class="btn-primary" style="margin-top:0;" onclick="closeModal('zx-device-push-manager-modal')">Done</button>
+  </div>
+</div>
+
+<script>
+(function initMultiAccountPushAndAvatarFix() {
+  if (window._zxInstaPushAndAvatarV6) return;
+  window._zxInstaPushAndAvatarV6 = true;
+
+  const cleanNick = (n) => String(n || "").replace(/👑|\[ADMIN\]|\[MOD:\d+\]|🔒/g, "").trim().toLowerCase();
+  const isResElig = () => !!(currentUser && (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod));
+  const VAPID_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
+
+  function urlB64ToArr(b64) {
+    const p = "=".repeat((4 - (b64.length % 4)) % 4), s = (b64 + p).replace(/-/g, "+").replace(/_/g, "/"), r = window.atob(s), a = new Uint8Array(r.length);
+    for (let i = 0; i < r.length; ++i) a[i] = r.charCodeAt(i);
+    return a;
+  }
+
+  async function getDevicePushSub(askPermission = true) {
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) return null;
+    const perm = askPermission ? await Notification.requestPermission() : Notification.permission;
+    if (perm !== "granted") return null;
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToArr(VAPID_KEY) });
+    return sub;
+  }
+
+  // 1. INSTAGRAM-STYLE MULTI-ACCOUNT PUSH ENABLE (Keeps other IDs on same device active!)
+  window.enableDirectWebPush = async function (silent) {
+    if (!isResElig()) { if (!silent) closeModal("zx-push-permission-modal"); return; }
+    try {
+      const sub = await getDevicePushSub(!silent);
+      if (!sub) { if (!silent) closeModal("zx-push-permission-modal"); return; }
+      const j = sub.toJSON(), clean = cleanNick(currentUser.name);
+      if (supabaseClient && j?.endpoint && clean) {
+        await supabaseClient.from("push_subscriptions").delete().eq("endpoint", j.endpoint).ilike("username", clean);
+        await supabaseClient.from("push_subscriptions").insert({
+          user_id: currentUser.id,
+          username: clean,
+          is_reserved: true,
+          endpoint: j.endpoint,
+          p256dh: j.keys?.p256dh || "",
+          auth: j.keys?.auth || ""
+        });
+        const list = JSON.parse(localStorage.getItem("zx_device_push_ids") || "[]").filter((x) => x !== clean);
+        list.push(clean);
+        localStorage.setItem("zx_device_push_ids", JSON.stringify(list));
+      }
+      if (!silent) {
+        closeModal("zx-push-permission-modal");
+        alert("Phone Alerts enabled for @" + currentUser.name + "!");
+      }
+    } catch (e) {}
+  };
+
+  // Toggle ON/OFF for any Reserved ID saved on this phone
+  window.togglePushForDeviceAccount = async function (targetUsername, turnOn) {
+    const clean = cleanNick(targetUsername);
+    if (!clean || !supabaseClient) return;
+    try {
+      const sub = await getDevicePushSub(turnOn);
+      if (!sub) return alert("Please allow browser notification permission first!");
+      const j = sub.toJSON();
+      await supabaseClient.from("push_subscriptions").delete().eq("endpoint", j.endpoint).ilike("username", clean);
+      let list = JSON.parse(localStorage.getItem("zx_device_push_ids") || "[]").filter((x) => x !== clean);
+      if (turnOn) {
+        await supabaseClient.from("push_subscriptions").insert({
+          user_id: "user_" + clean.replace(/[^a-z0-9_]/g, "_"),
+          username: clean,
+          is_reserved: true,
+          endpoint: j.endpoint,
+          p256dh: j.keys?.p256dh || "",
+          auth: j.keys?.auth || ""
+        });
+        list.push(clean);
+      }
+      localStorage.setItem("zx_device_push_ids", JSON.stringify(list));
+      openDevicePushManagerModal();
+    } catch (e) {}
+  };
+
+  window.openDevicePushManagerModal = async function () {
+    const listEl = document.getElementById("zx-device-push-accounts-list");
+    if (!listEl) return;
+    listEl.innerHTML = '<div style="text-align:center;font-size:12px;color:var(--text-sub);padding:12px;">Checking linked accounts...</div>';
+    document.getElementById("zx-device-push-manager-modal").classList.add("active");
+
+    const curClean = isResElig() ? cleanNick(currentUser.name) : "";
+    let savedIds = JSON.parse(localStorage.getItem("zx_device_push_ids") || "[]");
+    if (curClean && !savedIds.includes(curClean)) savedIds.unshift(curClean);
+
+    let activeOnServer = new Set();
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const sub = await reg?.pushManager?.getSubscription();
+      if (sub?.endpoint && supabaseClient) {
+        const { data } = await supabaseClient.from("push_subscriptions").select("username").eq("endpoint", sub.endpoint);
+        (data || []).forEach((r) => {
+          const u = cleanNick(r.username);
+          activeOnServer.add(u);
+          if (!savedIds.includes(u)) savedIds.push(u);
+        });
+      }
+    } catch (e) {}
+
+    if (!savedIds.length) {
+      listEl.innerHTML = '<div style="text-align:center;font-size:12px;color:var(--text-sub);padding:14px;">Login with a Reserved ID to manage phone notifications.</div>';
+      return;
+    }
+
+    listEl.innerHTML = savedIds.map((uname) => {
+      const isOn = activeOnServer.has(uname);
+      const isCurrent = uname === curClean;
+      return `
+        <div class="user-list-item" style="padding:10px 12px;">
+          <div>
+            <div style="font-weight:800;font-size:13.5px;color:var(--text-main);">@${escapeHtml(uname)} ${isCurrent ? '<span style="font-size:10px;color:var(--primary);">(Current)</span>' : ''}</div>
+            <div style="font-size:11px;color:${isOn ? '#10b981' : 'var(--text-sub)'};font-weight:700;">${isOn ? 'Notifications ON (Offline alerts active)' : 'Notifications OFF'}</div>
+          </div>
+          <button type="button" onclick="togglePushForDeviceAccount('${uname}', ${!isOn})" style="padding:6px 13px;border-radius:99px;border:1.5px solid ${isOn ? '#10b981' : 'var(--border)'};background:${isOn ? 'rgba(16,185,129,0.16)' : 'var(--surface)'};color:${isOn ? '#10b981' : 'var(--text-sub)'};font-size:11.5px;font-weight:800;cursor:pointer;">
+            ${isOn ? 'ON' : 'OFF'}
+          </button>
+        </div>`;
+    }).join("");
+  };
+
+  // 2. DO NOT SEND PHONE PUSH IF RECIPIENT IS ALREADY ONLINE ON SITE!
+  const _origSendDmFinal = window.sendPrivateMessage;
+  window.sendPrivateMessage = function (e) {
+    const partner = activeDmPartner ? { ...activeDmPartner } : null;
+    const rawTxt = document.getElementById("dm-message-input")?.value.trim() || "";
+    if (partner && typeof window.acceptDmRequest === "function") window.acceptDmRequest(partner.id);
+    if (typeof _origSendDmFinal === "function") _origSendDmFinal(e);
+
+    if (partner && rawTxt && supabaseClient) {
+      const targetClean = cleanNick(partner.name);
+      const isPartnerOnline = (allOnlineUsers || []).some(
+        (u) => u && (String(u.id) === String(partner.id) || cleanNick(u.name) === targetClean)
+      );
+      if (isPartnerOnline) return;
+
+      supabaseClient.functions.invoke("super-task", {
+        body: {
+          targetUser: targetClean,
+          target_user_id: partner.id,
+          title: `New DM from ${currentUser.name}`,
+          body: rawTxt.startsWith("[VOICE]") ? "Sent a voice note" : (rawTxt.startsWith("[GIF]") ? "Sent a GIF" : rawTxt),
+          url: "/",
+          tag: "dm-" + currentUser.id
+        }
+      }).catch(() => {});
+    }
+  };
+
+  // 3. RESTORE FULL OLD SETTINGS POPUP (IN-APP TOAST + MULTI-ACCOUNT PHONE ALERTS + ADMIN BROADCAST)
+  const _origOpenHubFinal = window.openAllInOneSettingsHub;
+  window.openAllInOneSettingsHub = function () {
+    if (typeof _origOpenHubFinal === "function") _origOpenHubFinal();
+    if (typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(document.getElementById("hub-user-avatar"), currentUser.avatar);
+
+    const pBtn = document.getElementById("hub-push-toggle-btn");
+    if (pBtn) {
+      pBtn.onclick = () => {
+        closeModal("all-in-one-hub-modal");
+        setTimeout(() => {
+          if (isResElig() || JSON.parse(localStorage.getItem("zx_device_push_ids") || "[]").length > 0) {
+            openDevicePushManagerModal();
+          } else {
+            openGuestUpgradeModal();
+          }
+        }, 220);
+      };
+      pBtn.innerHTML = isResElig()
+        ? `<span>Phone Alerts (@${escapeHtml(currentUser.name)})</span><span style="color:var(--primary);font-size:11px;">ON / OFF →</span>`
+        : `<span>Phone Alerts (Multi-ID)</span><span style="color:#f59e0b;font-size:11px;">Manage →</span>`;
+    }
+
+    if (currentUser?.isAdmin && pBtn && !document.getElementById("hub-admin-push-btn")) {
+      const adminPushBtn = document.createElement("button");
+      adminPushBtn.id = "hub-admin-push-btn"; adminPushBtn.type = "button";
+      adminPushBtn.style.cssText = "width:100%;padding:11px 12px;border-radius:14px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.14);color:var(--text-main);font-weight:800;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;";
+      adminPushBtn.innerHTML = `<span>Admin: Send Phone Notification</span><span style="color:#f59e0b;font-size:11px;">Open →</span>`;
+      adminPushBtn.onclick = () => { closeModal("all-in-one-hub-modal"); setTimeout(() => document.getElementById("zx-admin-push-modal")?.classList.add("active"), 220); };
+      pBtn.insertAdjacentElement("afterend", adminPushBtn);
+    }
+  };
+
+  window.sendAdminBroadcastPush = async function () {
+    if (!currentUser?.isAdmin || !supabaseClient) return;
+    const title = document.getElementById("zx-ap-title")?.value.trim() || "ZonexChat Update";
+    const body = document.getElementById("zx-ap-body")?.value.trim();
+    if (!body) return alert("Write a message!");
+    const res = await supabaseClient.functions.invoke("super-task", {
+      body: { is_admin_broadcast: true, title, body, url: "/", tag: "zx-admin-" + Date.now() }
+    });
+    closeModal("zx-admin-push-modal");
+    alert("Notification sent to " + (res.data?.sent || 0) + " Reserved user(s)!");
+  };
+
+  // 4. COMPLETE AVATAR IMAGE RENDERING ACROSS ALL MODALS
+  function normalizeAvatarSrc(av) {
+    const val = String(av || "").trim();
+    if (!val || val === "🦊" || val.startsWith("svg:")) return "/av1.webp";
+    return val;
+  }
+  window.setAvatarDisplay = function (el, av) {
+    if (!el) return;
+    const src = normalizeAvatarSrc(av);
+    const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(src);
+    el.style.overflow = "hidden"; el.style.padding = "0";
+    el.innerHTML = isImg ? `<img src="${escapeHtml(src)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />` : escapeHtml(src);
+  };
+  window.getAvatarHtml = function (av, sizePx = 30) {
+    const src = normalizeAvatarSrc(av);
+    const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(src);
+    return isImg
+      ? `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="${escapeHtml(src)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`
+      : escapeHtml(src);
+  };
+
+  ["header-avatar", "dm-partner-avatar", "hub-user-avatar", "acc-avatar-preview", "pub-prof-avatar", "zx-toast-avatar"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && (el.innerText.trim() === "🦊" || el.innerText.trim().startsWith("/av"))) window.setAvatarDisplay(el, currentUser?.avatar || "/av1.webp");
+  });
+
+  window.openPublicUserProfile = function (userId, fallbackName, fallbackAvatar) {
+    if (!userId || userId === currentUser.id) return openUserAccountModal();
+    const liveU = (allOnlineUsers || []).find((u) => u.id === userId);
+    const u = liveU || { id: userId, name: fallbackName, avatar: getTrueLatestAvatar(userId, fallbackAvatar) };
+    window.setAvatarDisplay(document.getElementById("pub-prof-avatar"), u.avatar || fallbackAvatar);
+    document.getElementById("pub-prof-name").innerText = u.name || "User";
+    document.getElementById("pub-prof-role").innerText = u.isAdmin ? "Official Admin" : (u.isMod ? `Moderator (L${u.modLevel || 1})` : (u.isReserved ? "Reserved Member" : "Guest Member"));
+    document.getElementById("pub-prof-mood").innerText = u.mood || "Chilling & Vibing";
+    document.getElementById("pub-prof-bio").innerText = u.bio ? `"${u.bio}"` : "Hey there! I am using ZonexChat.";
+    const safeN = escapeHtml(u.name || "User").replace(/'/g, "&#39;");
+    const safeAv = escapeHtml(normalizeAvatarSrc(u.avatar)).replace(/'/g, "&#39;");
+    document.getElementById("pub-prof-actions").innerHTML = `
+      <button type="button" onclick="closeModal('public-user-profile-modal'); reportRoomUser('${safeN}');" style="width:36%; padding:11px; border-radius:var(--radius-btn); border:1.5px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.08); color:#ef4444; font-size:13px; font-weight:800; cursor:pointer;">Report</button>
+      <button type="button" class="btn-primary" style="width:64%; margin-top:0;" onclick="closeModal('public-user-profile-modal'); startPrivateChat('${u.id}','${safeN}','${safeAv}');">Message</button>`;
+    document.getElementById("public-user-profile-modal").classList.add("active");
+  };
+
+  const _origRadar = window.beginHandshakeRadar;
+  window.beginHandshakeRadar = function () {
+    if (typeof _origRadar === "function") _origRadar();
+    const firstDiv = document.querySelector("#zx-hs-box > div > div:first-child");
+    if (firstDiv && firstDiv.innerText.includes("/av")) {
+      firstDiv.style.cssText = "display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px;";
+      firstDiv.innerHTML = `${window.getAvatarHtml(currentUser.avatar, 48)}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+    }
+  };
+  const _origHsChat = window.openDedicatedHandshakeChat;
+  window.openDedicatedHandshakeChat = function () {
+    if (typeof _origHsChat === "function") _origHsChat();
+    const avSpan = document.querySelector("#zx-hs-box .zx-hdr-left-cap > span");
+    if (avSpan && hsPartner) window.setAvatarDisplay(avSpan, hsPartner.avatar);
+  };
+  const _origHsBubble = window.appendHandshakeBubble;
+  window.appendHandshakeBubble = function (sender, avatar, text, isMine) {
+    if (typeof _origHsBubble === "function") _origHsBubble(sender, avatar, text, isMine);
+    const lastAv = document.querySelector("#zx-hs-messages .msg-row:last-child .msg-avatar");
+    if (lastAv) window.setAvatarDisplay(lastAv, avatar);
+  };
+
+  ["previewSquadMembers", "openTempRoomMembersModal", "renderTempInviteUsersList"].forEach((fnName) => {
+    const orig = window[fnName];
+    if (typeof orig === "function") {
+      window[fnName] = async function (...args) {
+        await orig.apply(this, args);
+        document.querySelectorAll("#zx-tr-members-body span, #zx-tr-user-list span").forEach((sp) => {
+          const txt = sp.innerText.trim();
+          if (txt.startsWith("/av") || txt.startsWith("svg:") || txt.startsWith("http")) window.setAvatarDisplay(sp, txt);
+        });
+      };
+    }
+  });
+
+  const _origDmInbox = window.renderDmInbox;
+  window.renderDmInbox = function () {
+    if (typeof _origDmInbox === "function") _origDmInbox();
+    const el = document.getElementById("dm-inbox-list");
+    if (!el) return;
+    const convList = Object.values(dmConversations).sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0));
+    el.querySelectorAll(".user-list-item").forEach((row, idx) => {
+      const avSpan = row.querySelector("div > span:first-child");
+      if (avSpan && convList[idx]) window.setAvatarDisplay(avSpan, convList[idx].avatar);
+    });
+  };
+})();
+</script>
 
 </body>
 </html>
