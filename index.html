@@ -9177,6 +9177,87 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
     bodyEl.innerHTML = html;
   };
+  // =========================================================================
+  // 10. GIF TRAY PERMANENT FIX (STABLE API ID + AUTO-SCROLL + FALLBACK)
+  // =========================================================================
+  (function fixGifTrayCompletely() {
+    const stableDeviceCustId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
+      const id = Math.random().toString(36).substring(2, 10);
+      localStorage.setItem("zx_gif_uid", id);
+      return id;
+    })());
+
+    const gifPages = { room: 1, dm: 1, "zx-tr": 1 };
+    const gifQueries = { room: "trending", dm: "trending", "zx-tr": "trending" };
+
+    window.fetchGifs = async function (query, target, appendMore = false) {
+      const tray = document.getElementById(target + "-gif-tray");
+      const grid = document.getElementById(target + "-gif-grid");
+      if (!tray || !grid) return;
+
+      // Tray height ko thoda bada rakhein taaki grid aur Load More button dono saaf dikhein
+      tray.style.height = "285px";
+      grid.style.minHeight = "145px";
+
+      if (!document.getElementById(target + "-gif-more-bar")) {
+        const bar = document.createElement("div");
+        bar.id = target + "-gif-more-bar";
+        bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;flex-shrink:0;";
+        bar.innerHTML = `
+          <button type="button" onclick="fetchGifs(null, '${target}', false)" style="background:var(--surface);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:800;padding:6px 11px;border-radius:10px;cursor:pointer;">↻ Reload</button>
+          <button type="button" id="${target}-gif-more-btn" onclick="fetchGifs(null, '${target}', true)" style="flex:1;background:rgba(15,118,110,0.15);border:1.5px solid var(--primary);color:var(--primary);font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:10px;cursor:pointer;">+ Load More GIFs</button>
+        `;
+        tray.appendChild(bar);
+      }
+
+      const q = (query !== null && query !== undefined) ? (String(query).trim() || "trending") : (gifQueries[target] || "trending");
+      if (!appendMore || gifQueries[target] !== q) {
+        gifPages[target] = 1;
+        gifQueries[target] = q;
+        grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:var(--text-sub); padding:20px;">Loading GIFs...</div>';
+      } else {
+        gifPages[target] = (gifPages[target] || 1) + 1;
+      }
+
+      const pageNum = gifPages[target];
+      const moreBtn = document.getElementById(target + "-gif-more-btn");
+      if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
+
+      const klipyHost = ["https:", "", "klipy.com", "api", "v1", KLIPY_API_KEY].join("/");
+      const endpoint = q === "trending"
+        ? `${klipyHost}/gifs/trending?page=${pageNum}&per_page=18&customer_id=${encodeURIComponent(stableDeviceCustId)}&locale=in_IN`
+        : `${klipyHost}/gifs/search?page=${pageNum}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(stableDeviceCustId)}&locale=in_IN`;
+
+      try {
+        const res = await fetch(endpoint);
+        const json = await res.json();
+        const items = json.data?.data || (Array.isArray(json.data) ? json.data : []);
+        if (!items.length) {
+          if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; padding:18px;">No GIFs found. Try another keyword!</div>';
+          if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "No More GIFs"; }
+          return;
+        }
+        const html = items.map((g) => {
+          const f = g.file || {};
+          const thumb = f.xs?.webp?.url || f.sm?.webp?.url || f.xs?.gif?.url || f.sm?.gif?.url || "";
+          const sendUrl = f.sm?.gif?.url || f.md?.gif?.url || thumb;
+          return thumb ? `<img src="${thumb}" data-target="${target}" loading="lazy" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
+        }).join("");
+
+        if (appendMore) {
+          grid.insertAdjacentHTML("beforeend", html);
+          grid.scrollTop = grid.scrollHeight;
+        } else {
+          grid.innerHTML = html;
+          grid.scrollTop = 0;
+        }
+      } catch (e) {
+        if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:18px;">Connection issue. Tap Reload!</div>';
+      } finally {
+        if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
+      }
+    };
+  })();
 
 </script>
 
