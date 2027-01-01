@@ -8969,43 +8969,50 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
   });
   // =========================================================================
-  // 5. ULTRA-FAST RECONNECT (MOBILE BACKGROUND / NETWORK SWITCH)
+   // =========================================================================
+  // 5. CALM & STABLE RECONNECT (NO CHANNEL DESTROY, NO FLICKER)
   // =========================================================================
-  let lastFastWakeMs = 0;
-  function triggerInstantCalmReconnect() {
-    if (!supabaseClient || !currentUser?.name) return;
+  let lastCalmWakeTs = 0;
+  function calmWakeUpCheck() {
+    if (!supabaseClient || !currentUser?.name || document.hidden) return;
     const now = Date.now();
-    if (now - lastFastWakeMs < 2500) return;
-    lastFastWakeMs = now;
+    if (now - lastCalmWakeTs < 5000) return;
+    lastCalmWakeTs = now;
 
-    const st = presenceChannel ? presenceChannel.state : "closed";
-    if (st !== "joined" && st !== "joining") {
-      if (typeof forceWakeUpAllChannels === "function") forceWakeUpAllChannels();
-      else setupPresence(true);
-    } else {
-      syncPresence(true);
-      if (currentRoom && (!messageSubscription || messageSubscription.state !== "joined")) {
-        resubscribeRoomMessages(currentRoom);
-      }
-      if (!dmSubscription || dmSubscription.state !== "joined") {
-        setupPrivateDmListener();
-      }
-      if (window.activeTempRoom?.id && (!tempRoomMsgSub || tempRoomMsgSub.state !== "joined")) {
-        openTempRoomChat(window.activeTempRoom.id);
-      }
+    if (!presenceChannel || presenceChannel.state === "closed" || presenceChannel.state === "errored") {
+      if (typeof setupPresence === "function") setupPresence(true);
+    } else if (presenceChannel.state === "joined") {
+      if (typeof syncPresence === "function") syncPresence(false);
+    }
+    if (!dmSubscription || dmSubscription.state === "closed" || dmSubscription.state === "errored") {
+      if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+    }
+    if (currentRoom && (!messageSubscription || messageSubscription.state === "closed" || messageSubscription.state === "errored")) {
+      if (typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
     }
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") setTimeout(triggerInstantCalmReconnect, 150);
+    if (document.visibilityState === "visible") setTimeout(calmWakeUpCheck, 400);
   });
-  window.addEventListener("pageshow", () => setTimeout(triggerInstantCalmReconnect, 150));
-  window.addEventListener("online", () => setTimeout(triggerInstantCalmReconnect, 200));
-  window.addEventListener("focus", () => setTimeout(triggerInstantCalmReconnect, 150));
+  window.addEventListener("online", () => setTimeout(calmWakeUpCheck, 500));
+
+  // Squad Strip Anti-Flicker Guard
+  let lastSquadStripJson = "";
+  const _origRenderSquadStrip = window.renderTempRoomsLobbyStrip;
+  window.renderTempRoomsLobbyStrip = function () {
+    const snap = JSON.stringify((window.activeTempRoomsList || []).map((r) => ({
+      id: r.id, n: r.name, t: r.topic, m: (r.members || []).length, p: (r.pending_requests || []).length, s: r.status
+    })) + "_" + (currentUser?.id || ""));
+    if (snap === lastSquadStripJson) return;
+    lastSquadStripJson = snap;
+    if (typeof _origRenderSquadStrip === "function") _origRenderSquadStrip();
+  };
 
   // =========================================================================
   // 6. 1v1 HANDSHAKE AVATAR FIX (RADAR, HEADER & CHAT BUBBLES)
   // =========================================================================
+  //
   const _origHsRadar = window.beginHandshakeRadar;
   window.beginHandshakeRadar = function () {
     if (typeof _origHsRadar === "function") _origHsRadar();
@@ -9030,96 +9037,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     if (lastAv) window.setAvatarDisplay(lastAv, avatar);
   };
   // =========================================================================
-  // 8. 0-SECOND INSTANT LIVE SYNC + ZERO-HEAT SMART RENDER ENGINE
-  // =========================================================================
-  (function initZeroSecondLiveEngine() {
-    if (window._zxZeroSecLiveReady) return;
-    window._zxZeroSecLiveReady = true;
-
-    // 1. 0s Instant Presence & Live Users Update (Bina heavy flicker ke)
-    const _origProc = window.processPresenceState;
-    window.processPresenceState = function () {
-      if (typeof _origProc === "function") _origProc();
-      // Live online strip aur room counts ko turant update rakhein
-      const { counts, totalOnline } = typeof getExactRoomCounts === "function" ? getExactRoomCounts() : { counts: {}, totalOnline: 0 };
-      const totEl = document.getElementById("total-online-text");
-      if (totEl) totEl.innerText = `${totalOnline} online`;
-      if (currentRoom) {
-        const cntEl = document.getElementById("room-online-count");
-        if (cntEl) cntEl.innerText = String(counts[currentRoom] || 0);
-      }
-      // Agar koi popup khula hai to use bhi 0s mein live update karein
-      if (document.getElementById("active-users-modal")?.classList.contains("active") && typeof renderActiveUsersList === "function") {
-        renderActiveUsersList(true);
-      }
-      if (document.getElementById("zx-lobby-viewall-modal")?.classList.contains("active") && typeof renderLobbyViewAllList === "function") {
-        renderLobbyViewAllList(document.getElementById("zx-va-search")?.value || "");
-      }
-    };
-
-    // 2. 0s Instant Squad Room & Join Request Alert (Har screen par live)
-    window.syncTempRoomsInstant = async function () {
-      if (!supabaseClient || !currentUser?.name) return;
-      if (typeof syncTempRoomsFromDB === "function") await syncTempRoomsFromDB();
-    };
-
-    // Squad request aate hi Host ko 0s mein alert badge + sound dikhana
-    const _origUpdateTrHdr = window.updateTempRoomHeaderUI;
-    window.updateTempRoomHeaderUI = function (room) {
-      if (typeof _origUpdateTrHdr === "function") _origUpdateTrHdr(room);
-      if (room && room.host_id === currentUser.id && Array.isArray(room.pending_requests) && room.pending_requests.length > 0) {
-        if (typeof playSweetDmRingtone === "function") playSweetDmRingtone();
-      }
-    };
-
-    // 3. 0s Auto-Healing Reconnect (Network drop ya background se wapas aate hi turant)
-    function zeroSecondWakeAll() {
-      if (!supabaseClient || !currentUser?.name) return;
-      if (!presenceChannel || presenceChannel.state !== "joined") {
-        if (typeof setupPresence === "function") setupPresence(true);
-      } else {
-        if (typeof syncPresence === "function") syncPresence(true);
-      }
-      if (!dmSubscription || dmSubscription.state !== "joined") {
-        if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
-      }
-      if (currentRoom && (!messageSubscription || messageSubscription.state !== "joined")) {
-        if (typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
-      }
-      if (window.activeTempRoom?.id && (!tempRoomMsgSub || tempRoomMsgSub.state !== "joined")) {
-        if (typeof openTempRoomChat === "function") openTempRoomChat(window.activeTempRoom.id);
-      }
-      window.syncTempRoomsInstant();
-    }
-
-    // Har 4 second mein silent socket health check (Agar socket soya ho to 0s mein jagaye)
-    setInterval(() => {
-      if (!document.hidden && currentUser?.name) {
-        if (!presenceChannel || presenceChannel.state !== "joined" || !dmSubscription || dmSubscription.state !== "joined") {
-          zeroSecondWakeAll();
-        }
-      }
-    }, 4000);
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") zeroSecondWakeAll();
-    });
-    window.addEventListener("online", zeroSecondWakeAll);
-    window.addEventListener("focus", zeroSecondWakeAll);
-    window.addEventListener("pageshow", zeroSecondWakeAll);
-
-    // 4. Band Popups ki DOM Memory Clean (Sirf hidden DOM saaf hoga, live listener chalta rahega)
-    const _origCloseM = window.closeModal;
-    window.closeModal = function (id) {
-      if (typeof _origCloseM === "function") _origCloseM(id);
-      setTimeout(() => {
-        if (id === "dm-inbox-modal") document.getElementById("dm-inbox-list")?.replaceChildren();
-        else if (id === "active-users-modal") document.getElementById("active-users-list")?.replaceChildren();
-        else if (id === "zx-lobby-viewall-modal") document.getElementById("zx-va-list")?.replaceChildren();
-      }, 260);
-    };
-  })();
-  // =========================================================================
+// =========================================================================
   // 9. SQUAD JOIN REQUEST AVATAR & NAME FIX (NO RAW FILENAME)
   // =========================================================================
   const _origSquadMembersFix = window.openTempRoomMembersModal;
