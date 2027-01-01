@@ -9029,6 +9029,166 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const lastAv = document.querySelector("#zx-hs-messages .msg-row:last-child .msg-avatar");
     if (lastAv) window.setAvatarDisplay(lastAv, avatar);
   };
+  // =========================================================================
+  // 8. 0-SECOND INSTANT LIVE SYNC + ZERO-HEAT SMART RENDER ENGINE
+  // =========================================================================
+  (function initZeroSecondLiveEngine() {
+    if (window._zxZeroSecLiveReady) return;
+    window._zxZeroSecLiveReady = true;
+
+    // 1. 0s Instant Presence & Live Users Update (Bina heavy flicker ke)
+    const _origProc = window.processPresenceState;
+    window.processPresenceState = function () {
+      if (typeof _origProc === "function") _origProc();
+      // Live online strip aur room counts ko turant update rakhein
+      const { counts, totalOnline } = typeof getExactRoomCounts === "function" ? getExactRoomCounts() : { counts: {}, totalOnline: 0 };
+      const totEl = document.getElementById("total-online-text");
+      if (totEl) totEl.innerText = `${totalOnline} online`;
+      if (currentRoom) {
+        const cntEl = document.getElementById("room-online-count");
+        if (cntEl) cntEl.innerText = String(counts[currentRoom] || 0);
+      }
+      // Agar koi popup khula hai to use bhi 0s mein live update karein
+      if (document.getElementById("active-users-modal")?.classList.contains("active") && typeof renderActiveUsersList === "function") {
+        renderActiveUsersList(true);
+      }
+      if (document.getElementById("zx-lobby-viewall-modal")?.classList.contains("active") && typeof renderLobbyViewAllList === "function") {
+        renderLobbyViewAllList(document.getElementById("zx-va-search")?.value || "");
+      }
+    };
+
+    // 2. 0s Instant Squad Room & Join Request Alert (Har screen par live)
+    window.syncTempRoomsInstant = async function () {
+      if (!supabaseClient || !currentUser?.name) return;
+      if (typeof syncTempRoomsFromDB === "function") await syncTempRoomsFromDB();
+    };
+
+    // Squad request aate hi Host ko 0s mein alert badge + sound dikhana
+    const _origUpdateTrHdr = window.updateTempRoomHeaderUI;
+    window.updateTempRoomHeaderUI = function (room) {
+      if (typeof _origUpdateTrHdr === "function") _origUpdateTrHdr(room);
+      if (room && room.host_id === currentUser.id && Array.isArray(room.pending_requests) && room.pending_requests.length > 0) {
+        if (typeof playSweetDmRingtone === "function") playSweetDmRingtone();
+      }
+    };
+
+    // 3. 0s Auto-Healing Reconnect (Network drop ya background se wapas aate hi turant)
+    function zeroSecondWakeAll() {
+      if (!supabaseClient || !currentUser?.name) return;
+      if (!presenceChannel || presenceChannel.state !== "joined") {
+        if (typeof setupPresence === "function") setupPresence(true);
+      } else {
+        if (typeof syncPresence === "function") syncPresence(true);
+      }
+      if (!dmSubscription || dmSubscription.state !== "joined") {
+        if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+      }
+      if (currentRoom && (!messageSubscription || messageSubscription.state !== "joined")) {
+        if (typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
+      }
+      if (window.activeTempRoom?.id && (!tempRoomMsgSub || tempRoomMsgSub.state !== "joined")) {
+        if (typeof openTempRoomChat === "function") openTempRoomChat(window.activeTempRoom.id);
+      }
+      window.syncTempRoomsInstant();
+    }
+
+    // Har 4 second mein silent socket health check (Agar socket soya ho to 0s mein jagaye)
+    setInterval(() => {
+      if (!document.hidden && currentUser?.name) {
+        if (!presenceChannel || presenceChannel.state !== "joined" || !dmSubscription || dmSubscription.state !== "joined") {
+          zeroSecondWakeAll();
+        }
+      }
+    }, 4000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") zeroSecondWakeAll();
+    });
+    window.addEventListener("online", zeroSecondWakeAll);
+    window.addEventListener("focus", zeroSecondWakeAll);
+    window.addEventListener("pageshow", zeroSecondWakeAll);
+
+    // 4. Band Popups ki DOM Memory Clean (Sirf hidden DOM saaf hoga, live listener chalta rahega)
+    const _origCloseM = window.closeModal;
+    window.closeModal = function (id) {
+      if (typeof _origCloseM === "function") _origCloseM(id);
+      setTimeout(() => {
+        if (id === "dm-inbox-modal") document.getElementById("dm-inbox-list")?.replaceChildren();
+        else if (id === "active-users-modal") document.getElementById("active-users-list")?.replaceChildren();
+        else if (id === "zx-lobby-viewall-modal") document.getElementById("zx-va-list")?.replaceChildren();
+      }, 260);
+    };
+  })();
+  // =========================================================================
+  // 9. SQUAD JOIN REQUEST AVATAR & NAME FIX (NO RAW FILENAME)
+  // =========================================================================
+  const _origSquadMembersFix = window.openTempRoomMembersModal;
+  window.openTempRoomMembersModal = async function () {
+    if (!window.activeTempRoom || !supabaseClient) return;
+    document.getElementById("zx-tr-members-modal")?.classList.add("active");
+    const bodyEl = document.getElementById("zx-tr-members-body");
+    if (!bodyEl) return;
+
+    const { data: room } = await supabaseClient.from("temp_rooms").select("*").eq("id", window.activeTempRoom.id).maybeSingle();
+    if (!room) return;
+    window.activeTempRoom = room;
+
+    const isHost = room.host_id === currentUser.id;
+    const members = Array.isArray(room.members) ? room.members : [];
+    const reqs = Array.isArray(room.pending_requests) ? room.pending_requests : [];
+    const liveIds = new Set((allOnlineUsers || []).map((u) => u.id));
+    liveIds.add(currentUser.id);
+
+    let html = "";
+    if (isHost && reqs.length > 0) {
+      html += `<div class="section-label" style="color:#f59e0b;">Join Requests (${reqs.length})</div>`;
+      html += reqs.map((rq) => {
+        const liveU = (allOnlineUsers || []).find((u) => u.id === rq.id);
+        const finalName = rq.name || liveU?.name || "Member";
+        const finalAv = rq.avatar || liveU?.avatar || "/av1.webp";
+        const safeN = escapeHtml(finalName).replace(/'/g, "&#39;");
+        return `
+          <div class="user-list-item" style="border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.06);">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+              ${window.getAvatarHtml(finalAv, 36)}
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(finalName)}</div>
+                <div style="font-size:10.5px;color:#f59e0b;font-weight:700;">Wants to join squad</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button type="button" class="dm-btn" style="background:#10b981 !important;padding:5px 10px;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',true)">Accept</button>
+              <button type="button" class="dm-btn" style="background:#ef4444 !important;padding:5px 9px;" onclick="handleTempJoinDecision('${room.id}','${rq.id}',false)">✕</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    html += `<div class="section-label" style="margin-top:${isHost && reqs.length ? '10px' : '2px'};">Squad Members (${members.length}/${room.max_members})</div>`;
+    html += members.map((m) => {
+      const liveU = (allOnlineUsers || []).find((u) => u.id === m.id);
+      const finalName = m.name || liveU?.name || "Member";
+      const finalAv = m.avatar || liveU?.avatar || "/av1.webp";
+      const isOnline = liveIds.has(m.id);
+      const safeN = escapeHtml(finalName).replace(/'/g, "&#39;");
+      const kickBtn = (isHost && m.id !== currentUser.id)
+        ? `<button type="button" class="btn-sm" style="background:#fee2e2;color:#dc2626;font-weight:800;padding:5px 9px;" onclick="kickMemberFromTempRoom('${room.id}','${m.id}','${safeN}')">Remove</button>`
+        : "";
+      return `
+        <div class="user-list-item">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+            ${window.getAvatarHtml(finalAv, 36)}
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:13.5px;">${escapeHtml(finalName)} ${m.id === room.host_id ? '<span class="admin-tag">HOST</span>' : ''}</div>
+              <div style="margin-top:2px;">${isOnline ? '<span class="zx-status-badge live"><span class="zx-pulse-ring"></span>Live Now</span>' : '<span class="zx-status-badge offline">Offline</span>'}</div>
+            </div>
+          </div>
+          ${kickBtn}
+        </div>`;
+    }).join("");
+
+    bodyEl.innerHTML = html;
+  };
 
 </script>
 
