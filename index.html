@@ -8707,6 +8707,181 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 })();
 </script>
+<!-- === ZONEXCHAT MASTER AVATAR, INBOX & NOTIFICATION FIX === -->
+<style>
+  /* Fix DM Inbox & List Avatar Size Bug (No 200px giant circle!) */
+  #dm-inbox-list .user-list-item > div:first-child > span:first-child,
+  #active-users-list .user-list-item > div:first-child > span:first-child,
+  #zx-tr-members-body .user-list-item > div:first-child > span:first-child,
+  #zx-tr-user-list > div > div:first-child > span:first-child {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+  #pub-prof-avatar {
+    width: 72px !important;
+    height: 72px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+  #hub-user-avatar, #acc-avatar-preview {
+    width: 50px !important;
+    height: 50px !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+</style>
+
+<script>
+(function fixEveryAvatarAndNotificationCleanly() {
+  if (window._zxMasterAvatarFixV5) return;
+  window._zxMasterAvatarFixV5 = true;
+
+  // 1. Universal Safe Avatar Resolver (Converts svg:..., /av1.webp, URLs cleanly)
+  function normalizeAvatarSrc(av) {
+    const val = String(av || "").trim();
+    if (!val || val === "🦊" || val.startsWith("svg:")) return "/av1.webp";
+    return val;
+  }
+
+  window.setAvatarDisplay = function (el, av) {
+    if (!el) return;
+    const src = normalizeAvatarSrc(av);
+    const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(src);
+    el.style.overflow = "hidden";
+    el.style.padding = "0";
+    el.innerHTML = isImg
+      ? `<img src="${escapeHtml(src)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" />`
+      : escapeHtml(src);
+  };
+
+  window.getAvatarHtml = function (av, sizePx = 30) {
+    const src = normalizeAvatarSrc(av);
+    const isImg = /^(https?:|data:image\/|\/av\d+\.)/.test(src);
+    if (isImg) {
+      return `<span class="zx-inline-svg-av" style="width:${sizePx}px;height:${sizePx}px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="${escapeHtml(src)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" alt="Avatar" /></span>`;
+    }
+    return escapeHtml(src);
+  };
+
+  // Fix initial placeholder 🦊 elements immediately
+  ["header-avatar", "dm-partner-avatar", "hub-user-avatar", "acc-avatar-preview", "pub-prof-avatar", "zx-toast-avatar"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && (el.innerText.trim() === "🦊" || el.innerText.trim().startsWith("/av"))) {
+      window.setAvatarDisplay(el, currentUser?.avatar || "/av1.webp");
+    }
+  });
+
+  // 2. Fix Public User Profile Modal ("4.w" bug fix)
+  window.openPublicUserProfile = function (userId, fallbackName, fallbackAvatar) {
+    if (!userId || userId === currentUser.id) return openUserAccountModal();
+    const liveU = (allOnlineUsers || []).find((u) => u.id === userId);
+    const u = liveU || { id: userId, name: fallbackName, avatar: getTrueLatestAvatar(userId, fallbackAvatar) };
+    window.setAvatarDisplay(document.getElementById("pub-prof-avatar"), u.avatar || fallbackAvatar);
+    document.getElementById("pub-prof-name").innerText = u.name || "User";
+    document.getElementById("pub-prof-role").innerText = u.isAdmin ? "Official Admin" : (u.isMod ? `Moderator (L${u.modLevel || 1})` : (u.isReserved ? "Reserved Member" : "Guest Member"));
+    document.getElementById("pub-prof-mood").innerText = u.mood || "Chilling & Vibing";
+    document.getElementById("pub-prof-bio").innerText = u.bio ? `"${u.bio}"` : "Hey there! I am using ZonexChat.";
+    const safeN = escapeHtml(u.name || "User").replace(/'/g, "&#39;");
+    const safeAv = escapeHtml(normalizeAvatarSrc(u.avatar)).replace(/'/g, "&#39;");
+    document.getElementById("pub-prof-actions").innerHTML = `
+      <button type="button" onclick="closeModal('public-user-profile-modal'); reportRoomUser('${safeN}');" style="width:36%; padding:11px; border-radius:var(--radius-btn); border:1.5px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.08); color:#ef4444; font-size:13px; font-weight:800; cursor:pointer;">Report</button>
+      <button type="button" class="btn-primary" style="width:64%; margin-top:0;" onclick="closeModal('public-user-profile-modal'); startPrivateChat('${u.id}','${safeN}','${safeAv}');">Message</button>
+    `;
+    document.getElementById("public-user-profile-modal").classList.add("active");
+  };
+
+  // 3. Fix 1v1 Live Handshake Radar & Chat Avatars ("/av3.webp ⚡ 🔍" bug fix)
+  const _origRadar = window.beginHandshakeRadar;
+  window.beginHandshakeRadar = function () {
+    if (typeof _origRadar === "function") _origRadar();
+    const box = document.getElementById("zx-hs-box");
+    const firstDiv = box?.querySelector("div > div:first-child");
+    if (firstDiv && firstDiv.innerText.includes("/av")) {
+      firstDiv.style.cssText = "display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px;";
+      firstDiv.innerHTML = `${window.getAvatarHtml(currentUser.avatar, 48)}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+    }
+  };
+
+  const _origHsChat = window.openDedicatedHandshakeChat;
+  window.openDedicatedHandshakeChat = function () {
+    if (typeof _origHsChat === "function") _origHsChat();
+    const avSpan = document.querySelector("#zx-hs-box .zx-hdr-left-cap > span");
+    if (avSpan && hsPartner) window.setAvatarDisplay(avSpan, hsPartner.avatar);
+  };
+
+  const _origHsBubble = window.appendHandshakeBubble;
+  window.appendHandshakeBubble = function (sender, avatar, text, isMine) {
+    if (typeof _origHsBubble === "function") _origHsBubble(sender, avatar, text, isMine);
+    const lastAv = document.querySelector("#zx-hs-messages .msg-row:last-child .msg-avatar");
+    if (lastAv) window.setAvatarDisplay(lastAv, avatar);
+  };
+
+  // 4. Fix Squad Room Members Preview, Squad Modal & Invite List ("/av8.webp" bug fix)
+  const _origPreviewSquad = window.previewSquadMembers;
+  window.previewSquadMembers = function (roomId) {
+    if (typeof _origPreviewSquad === "function") _origPreviewSquad(roomId);
+    document.querySelectorAll("#zx-tr-members-body .user-list-item span").forEach((sp) => {
+      const txt = sp.innerText.trim();
+      if (txt.startsWith("/av") || txt.startsWith("svg:") || txt.startsWith("http")) window.setAvatarDisplay(sp, txt);
+    });
+  };
+
+  const _origMembersModal = window.openTempRoomMembersModal;
+  window.openTempRoomMembersModal = async function () {
+    if (typeof _origMembersModal === "function") await _origMembersModal();
+    document.querySelectorAll("#zx-tr-members-body .user-list-item span").forEach((sp) => {
+      const txt = sp.innerText.trim();
+      if (txt.startsWith("/av") || txt.startsWith("svg:") || txt.startsWith("http")) window.setAvatarDisplay(sp, txt);
+    });
+  };
+
+  const _origInviteList = window.renderTempInviteUsersList;
+  window.renderTempInviteUsersList = function (q) {
+    if (typeof _origInviteList === "function") _origInviteList(q);
+    document.querySelectorAll("#zx-tr-user-list span").forEach((sp) => {
+      const txt = sp.innerText.trim();
+      if (txt.startsWith("/av") || txt.startsWith("svg:") || txt.startsWith("http")) window.setAvatarDisplay(sp, txt);
+    });
+  };
+
+  // 5. Fix DM Inbox Avatar Size & Legacy "svg:..." Text
+  const _origDmInbox = window.renderDmInbox;
+  window.renderDmInbox = function () {
+    if (typeof _origDmInbox === "function") _origDmInbox();
+    const el = document.getElementById("dm-inbox-list");
+    if (!el) return;
+    const convList = Object.values(dmConversations).sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0));
+    el.querySelectorAll(".user-list-item").forEach((row, idx) => {
+      const avSpan = row.querySelector("div > span:first-child");
+      if (avSpan && convList[idx]) {
+        window.setAvatarDisplay(avSpan, convList[idx].avatar);
+      }
+    });
+  };
+
+  // 6. Admin Broadcast Push Flag (Works with updated super-task Edge Function)
+  window.sendAdminBroadcastPush = async function () {
+    if (!currentUser?.isAdmin || !supabaseClient) return;
+    const title = document.getElementById("zx-ap-title")?.value.trim() || "ZonexChat Update";
+    const body = document.getElementById("zx-ap-body")?.value.trim();
+    if (!body) return alert("Write a message!");
+    const res = await supabaseClient.functions.invoke("super-task", {
+      body: { is_admin_broadcast: true, title, body, url: "/", tag: "zx-admin-" + Date.now() }
+    });
+    closeModal("zx-admin-push-modal");
+    alert("Notification sent to " + (res.data?.sent || 0) + " Reserved user(s)!");
+  };
+})();
+</script>
 
 </body>
 </html>
