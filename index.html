@@ -8969,33 +8969,85 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
   });
   // =========================================================================
-   // =========================================================================
-  // 5. CALM & STABLE RECONNECT (NO CHANNEL DESTROY, NO FLICKER)
+     // =========================================================================
+  // 5. ANY-TIME WAKE & INSTANT RECONNECT (10 MIN, 2H, 10H — ALWAYS LIVE)
   // =========================================================================
+  let lastHiddenTimestamp = Date.now();
   let lastCalmWakeTs = 0;
-  function calmWakeUpCheck() {
-    if (!supabaseClient || !currentUser?.name || document.hidden) return;
+
+  async function smartAnyTimeReconnect(forceRebuild = false) {
+    if (!supabaseClient) return;
+
+    // Agar 10 ghante baad browser memory reset ho gayi ho to session restore karein
+    if (!currentUser?.name) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("zx_active_session") || localStorage.getItem("zx_backup_session") || "null");
+        if (saved && saved.name) {
+          Object.assign(currentUser, saved, { id: "user_" + saved.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") });
+          window.hasUserPickedAvatar = true;
+        }
+      } catch (e) {}
+    }
+    if (!currentUser?.name) return;
+
+    // Backup session safe rakhein taaki 10 ghante baad bhi login na tute
+    try {
+      localStorage.setItem("zx_backup_session", JSON.stringify({
+        name: currentUser.name, avatar: currentUser.avatar,
+        isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
+        isMod: currentUser.isMod, modLevel: currentUser.modLevel
+      }));
+    } catch (e) {}
+
     const now = Date.now();
-    if (now - lastCalmWakeTs < 5000) return;
+    if (!forceRebuild && now - lastCalmWakeTs < 4000) return;
     lastCalmWakeTs = now;
 
-    if (!presenceChannel || presenceChannel.state === "closed" || presenceChannel.state === "errored") {
-      if (typeof setupPresence === "function") setupPresence(true);
-    } else if (presenceChannel.state === "joined") {
-      if (typeof syncPresence === "function") syncPresence(false);
-    }
-    if (!dmSubscription || dmSubscription.state === "closed" || dmSubscription.state === "errored") {
-      if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
-    }
-    if (currentRoom && (!messageSubscription || messageSubscription.state === "closed" || messageSubscription.state === "errored")) {
-      if (typeof resubscribeRoomMessages === "function") resubscribeRoomMessages(currentRoom);
-    }
+    try {
+      if (supabaseClient.realtime && typeof supabaseClient.realtime.connect === "function") {
+        supabaseClient.realtime.connect();
+      }
+
+      const needsFullRebuild = forceRebuild || !presenceChannel || presenceChannel.state !== "joined";
+      if (needsFullRebuild) {
+        if (typeof setupPresence === "function") setupPresence(true);
+        if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+        if (typeof loadPastDmHistory === "function") loadPastDmHistory();
+        if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
+
+        if (currentRoom && typeof resubscribeRoomMessages === "function") {
+          resubscribeRoomMessages(currentRoom);
+        }
+        if (window.activeTempRoom?.id && typeof openTempRoomChat === "function") {
+          openTempRoomChat(window.activeTempRoom.id);
+        }
+      } else {
+        if (typeof syncPresence === "function") syncPresence(true);
+      }
+    } catch (e) {}
   }
 
+  // Logout dabane par backup session bhi clear karein
+  const _origLogoutClean = window.logout;
+  window.logout = async function () {
+    try { localStorage.removeItem("zx_backup_session"); } catch (e) {}
+    if (typeof _origLogoutClean === "function") return await _origLogoutClean();
+  };
+
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") setTimeout(calmWakeUpCheck, 400);
+    if (document.hidden) {
+      lastHiddenTimestamp = Date.now();
+    } else if (document.visibilityState === "visible") {
+      // 15 second se zyada (10 min, 20 min, 2h, 10h) ke gap par fresh reconnect
+      const isIdleGap = (Date.now() - lastHiddenTimestamp) > 15000;
+      setTimeout(() => smartAnyTimeReconnect(isIdleGap), 120);
+    }
   });
-  window.addEventListener("online", () => setTimeout(calmWakeUpCheck, 500));
+
+  window.addEventListener("pageshow", (e) => {
+    setTimeout(() => smartAnyTimeReconnect(!!e.persisted || (Date.now() - lastHiddenTimestamp > 15000)), 120);
+  });
+  window.addEventListener("online", () => setTimeout(() => smartAnyTimeReconnect(true), 200));
 
   // Squad Strip Anti-Flicker Guard
   let lastSquadStripJson = "";
@@ -9008,6 +9060,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     lastSquadStripJson = snap;
     if (typeof _origRenderSquadStrip === "function") _origRenderSquadStrip();
   };
+
 
   // =========================================================================
   // 6. 1v1 HANDSHAKE AVATAR FIX (RADAR, HEADER & CHAT BUBBLES)
