@@ -8969,16 +8969,16 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
   });
   // =========================================================================
-     // =========================================================================
-  // 5. ANY-TIME WAKE & INSTANT RECONNECT (10 MIN, 2H, 10H — ALWAYS LIVE)
+
+  // =========================================================================
+  // 5. NON-BLOCKING LIGHTWEIGHT RECONNECT (NO PAGE FREEZE + REAL LIVE USERS)
   // =========================================================================
   let lastHiddenTimestamp = Date.now();
-  let lastCalmWakeTs = 0;
+  let isWakeInProgress = false;
 
-  async function smartAnyTimeReconnect(forceRebuild = false) {
-    if (!supabaseClient) return;
+  function lightweightReconnect(isLongSleep = false) {
+    if (!supabaseClient || isWakeInProgress) return;
 
-    // Agar 10 ghante baad browser memory reset ho gayi ho to session restore karein
     if (!currentUser?.name) {
       try {
         const saved = JSON.parse(sessionStorage.getItem("zx_active_session") || localStorage.getItem("zx_backup_session") || "null");
@@ -8990,7 +8990,6 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
     if (!currentUser?.name) return;
 
-    // Backup session safe rakhein taaki 10 ghante baad bhi login na tute
     try {
       localStorage.setItem("zx_backup_session", JSON.stringify({
         name: currentUser.name, avatar: currentUser.avatar,
@@ -8999,35 +8998,55 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
       }));
     } catch (e) {}
 
-    const now = Date.now();
-    if (!forceRebuild && now - lastCalmWakeTs < 4000) return;
-    lastCalmWakeTs = now;
+    // Agar socket pehle se healthy hai aur chota gap tha to sirf lightweight sync karein
+    if (!isLongSleep && presenceChannel && presenceChannel.state === "joined") {
+      if (typeof syncPresence === "function") syncPresence(true);
+      return;
+    }
 
+    isWakeInProgress = true;
     try {
+      // Purane ghost cache ko saaf karein taaki offline IDs atki na rahein
+      if (typeof userHeartbeatCache !== "undefined") userHeartbeatCache = {};
+      if (typeof lastTrackedState !== "undefined") lastTrackedState = "";
+
       if (supabaseClient.realtime && typeof supabaseClient.realtime.connect === "function") {
         supabaseClient.realtime.connect();
       }
 
-      const needsFullRebuild = forceRebuild || !presenceChannel || presenceChannel.state !== "joined";
-      if (needsFullRebuild) {
-        if (typeof setupPresence === "function") setupPresence(true);
-        if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
-        if (typeof loadPastDmHistory === "function") loadPastDmHistory();
-        if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
+      // Step 1 (0ms): Presence & Live Users ko jagayein
+      if (typeof setupPresence === "function") setupPresence(true);
 
+      // Step 2 (450ms baad): DM aur Squad sync (Page bilkul nahi atkega)
+      setTimeout(() => {
+        if (!dmSubscription || dmSubscription.state !== "joined") {
+          if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+        }
+        if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
+      }, 450);
+
+      // Step 3 (900ms baad): Agar kisi Room ya Squad mein hain to uska channel + presence confirm karein
+      setTimeout(() => {
+        if (typeof syncPresence === "function") syncPresence(true);
         if (currentRoom && typeof resubscribeRoomMessages === "function") {
           resubscribeRoomMessages(currentRoom);
         }
         if (window.activeTempRoom?.id && typeof openTempRoomChat === "function") {
           openTempRoomChat(window.activeTempRoom.id);
         }
-      } else {
-        if (typeof syncPresence === "function") syncPresence(true);
-      }
-    } catch (e) {}
+        isWakeInProgress = false;
+      }, 900);
+    } catch (e) {
+      isWakeInProgress = false;
+    }
   }
 
-  // Logout dabane par backup session bhi clear karein
+  // Tab band ya hide hote hi apni ID ko server se turant untrack karein
+  window.addEventListener("pagehide", () => {
+    try { if (presenceChannel && presenceChannel.state === "joined") presenceChannel.untrack(); } catch (e) {}
+  });
+
+  // Logout par backup session clear karein
   const _origLogoutClean = window.logout;
   window.logout = async function () {
     try { localStorage.removeItem("zx_backup_session"); } catch (e) {}
@@ -9038,16 +9057,15 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     if (document.hidden) {
       lastHiddenTimestamp = Date.now();
     } else if (document.visibilityState === "visible") {
-      // 15 second se zyada (10 min, 20 min, 2h, 10h) ke gap par fresh reconnect
       const isIdleGap = (Date.now() - lastHiddenTimestamp) > 15000;
-      setTimeout(() => smartAnyTimeReconnect(isIdleGap), 120);
+      setTimeout(() => lightweightReconnect(isIdleGap), 150);
     }
   });
 
   window.addEventListener("pageshow", (e) => {
-    setTimeout(() => smartAnyTimeReconnect(!!e.persisted || (Date.now() - lastHiddenTimestamp > 15000)), 120);
+    setTimeout(() => lightweightReconnect(!!e.persisted || (Date.now() - lastHiddenTimestamp > 15000)), 150);
   });
-  window.addEventListener("online", () => setTimeout(() => smartAnyTimeReconnect(true), 200));
+  window.addEventListener("online", () => setTimeout(() => lightweightReconnect(true), 250));
 
   // Squad Strip Anti-Flicker Guard
   let lastSquadStripJson = "";
@@ -9060,7 +9078,6 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     lastSquadStripJson = snap;
     if (typeof _origRenderSquadStrip === "function") _origRenderSquadStrip();
   };
-
 
   // =========================================================================
   // 6. 1v1 HANDSHAKE AVATAR FIX (RADAR, HEADER & CHAT BUBBLES)
