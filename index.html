@@ -8481,13 +8481,16 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   document.addEventListener("dblclick", (e) => { if (e.target?.closest(".header")) portal.classList.toggle("active"); });
 })();
 </script>
-<!-- === ZONEXCHAT MICRO-FEATURES RESTORE (COIN TOSS, SMART BUTTONS, MOBILE BACK, SLOW-GIF & UNLOAD) === -->
+<!-- === ZONEXCHAT COMPLETE UNIFIED FINAL PATCH (ALL 5 MICRO-FEATURES + RECIPIENT-ONLY PUSH + ZERO OVERRIDES) === -->
 <script>
-(function restoreAllFiveMicroFeatures() {
-  if (window._zxFiveMicroDone) return;
-  window._zxFiveMicroDone = true;
+(function initZonexCompleteFinalPatch() {
+  if (window._zxCompleteFinalV4) return;
+  window._zxCompleteFinalV4 = true;
 
-  // 1. Flip Coin Game in Room Fun Tray
+  // =========================================================================
+  // 1. ALL 5 MICRO-FEATURES RESTORED (Coin Toss, Smart Buttons, Mobile Back, Touch StudyHub & Slow-GIF)
+  // =========================================================================
+  // (A) Flip Coin Game in Room Fun Tray
   const funTray = document.getElementById("room-fun-tray");
   if (funTray && !document.getElementById("zx-coin-toss-btn")) {
     const b = document.createElement("button");
@@ -8500,7 +8503,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     funTray.appendChild(b);
   }
 
-  // 2. Outline -> Filled Smart Button Ready States
+  // (B) Outline -> Filled Smart Button Glow (is-ready)
   function checkLoginReady() {
     const btn = document.getElementById("login-btn");
     const nameVal = document.getElementById("username-input")?.value.trim() || "";
@@ -8527,17 +8530,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     r.inputs.forEach((s) => document.querySelector(s)?.addEventListener("input", upd));
   });
 
-  // 3. Fast Offline Untrack on Browser Close + Lightweight GIF Limit
-  window.addEventListener("beforeunload", () => {
-    if (presenceChannel?.state === "joined") { try { presenceChannel.untrack(); } catch (e) {} }
-  });
-  const _origFetch = window.fetch;
-  window.fetch = function (url, opts) {
-    if (typeof url === "string" && url.includes("klipy.com") && url.includes("per_page=30")) url = url.replace("per_page=30", "per_page=18");
-    return _origFetch.call(this, url, opts);
-  };
-
-  // 4. Mobile Touch Double-Tap StudyHub Cover + Hardware Back Button (popstate)
+  // (C) Mobile Touch Double-Tap StudyHub Cover + Hardware Back Button (popstate)
   let lastHdrTap = 0;
   document.addEventListener("touchend", (e) => {
     if (e.target?.closest(".header")) {
@@ -8568,7 +8561,17 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     if (Date.now() - lastBackPress > 2000) { lastBackPress = Date.now(); try { history.pushState({ z: "h" }, "", "#h"); } catch (e) {} alert("Press back again to exit ZonexChat"); }
   });
 
-  // 5. Slow-Net GIF Tap-to-Load + Auto DOM Cooling (Max 85 Messages in DOM)
+  // (D) Fast Offline Untrack on Browser Close + Lightweight GIF Limit
+  window.addEventListener("beforeunload", () => {
+    if (presenceChannel?.state === "joined") { try { presenceChannel.untrack(); } catch (e) {} }
+  });
+  const _origFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    if (typeof url === "string" && url.includes("klipy.com") && url.includes("per_page=30")) url = url.replace("per_page=30", "per_page=18");
+    return _origFetch.call(this, url, opts);
+  };
+
+  // (E) Slow-Net GIF Tap-to-Load + Auto DOM Cooling (Max 85 Messages)
   function applySlowGifAndPrune(area) {
     if (!area) return;
     const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -8598,24 +8601,99 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   window.renderOrUpdateRoomMessage = function (m) { if (typeof _origR1 === "function") _origR1(m); applySlowGifAndPrune(document.getElementById("messages-area")); };
   const _origR2 = window.appendDmBubble;
   window.appendDmBubble = function (m) { if (typeof _origR2 === "function") _origR2(m); applySlowGifAndPrune(document.getElementById("dm-messages-area")); };
-})();
-</script>
-<!-- === ZONEXCHAT ZERO-FLICKER AVATAR FIX === -->
-<script>
-(function fixAllAvatarFlicker() {
-  if (window._zxAvFlickerFixed) return;
-  window._zxAvFlickerFixed = true;
 
-  // 1. Direct Image Helper (No text flash before <img>)
-  function toAvImg(av, px) {
-    const val = String(av || "/av1.webp").trim();
-    if (/^(https?:|data:image\/|\/av\d+\.)/.test(val)) {
-      return `<img src="${escapeHtml(val)}" style="width:${px}px;height:${px}px;object-fit:cover;border-radius:50%;display:inline-block;vertical-align:middle;flex-shrink:0;" alt="Avatar" />`;
+  // =========================================================================
+  // 2. STRICT RECIPIENT-ONLY NOTIFICATIONS (Works even after logout, zero leak)
+  // =========================================================================
+  const _origShowToast = window.showInAppDmToast;
+  window.showInAppDmToast = function (msg) {
+    if (!msg || !currentUser?.id) return;
+    if (msg.receiver_id && String(msg.receiver_id) !== String(currentUser.id)) return;
+    if (String(msg.sender_id) === String(currentUser.id)) return;
+    if (typeof _origShowToast === "function") _origShowToast(msg);
+  };
+
+  window.enableDirectWebPush = async function (silent) {
+    const isRes = !!(currentUser && (currentUser.isReserved || currentUser.isAdmin || currentUser.isMod));
+    if (!isRes || !("Notification" in window) || !("serviceWorker" in navigator)) {
+      if (!silent) closeModal("zx-push-permission-modal");
+      return;
     }
-    return escapeHtml(val);
+    try {
+      const perm = silent ? Notification.permission : await Notification.requestPermission();
+      if (perm !== "granted") {
+        if (!silent) closeModal("zx-push-permission-modal");
+        return;
+      }
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const key = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
+        const p = "=".repeat((4 - (key.length % 4)) % 4), s = (key + p).replace(/-/g, "+").replace(/_/g, "/"), r = window.atob(s), a = new Uint8Array(r.length);
+        for (let i = 0; i < r.length; ++i) a[i] = r.charCodeAt(i);
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: a });
+      }
+      const j = sub.toJSON(), clean = String(currentUser.name || "").trim().toLowerCase();
+      if (supabaseClient && j?.endpoint && clean) {
+        await supabaseClient.from("push_subscriptions").delete().eq("endpoint", j.endpoint);
+        await supabaseClient.from("push_subscriptions").insert({
+          user_id: currentUser.id,
+          username: clean,
+          is_reserved: true,
+          endpoint: j.endpoint,
+          p256dh: j.keys?.p256dh || "",
+          auth: j.keys?.auth || ""
+        });
+      }
+      if (!silent) {
+        closeModal("zx-push-permission-modal");
+        alert("Phone Alerts active ONLY for @" + currentUser.name + "!");
+      }
+    } catch (e) {}
+  };
+
+  // =========================================================================
+  // 3. SQUAD DEDUPLICATION, 1v1 DOUBLE-CONNECT & ZERO-FLICKER AVATARS
+  // =========================================================================
+  const _origRenderSquad = window.renderTempRoomBubble;
+  window.renderTempRoomBubble = function (msg) {
+    if (!msg) return;
+    const area = document.getElementById("zx-tr-messages-area");
+    if (area) {
+      if (document.getElementById("tr-row-" + msg.id)) return;
+      const isDup = Array.from(area.querySelectorAll(".msg-row")).slice(-6).some((r) => {
+        const sameSender = (r.classList.contains("mine") && msg.sender_id === currentUser.id) ||
+                           (r.querySelector(".msg-sender")?.innerText.trim() === String(msg.sender_name || "").trim());
+        const sameText = r.querySelector(".msg-text")?.innerText.trim() === String(msg.content || "").trim();
+        return sameSender && sameText && msg.content;
+      });
+      if (isDup) return;
+    }
+    if (typeof _origRenderSquad === "function") _origRenderSquad(msg);
+  };
+
+  const _origHsConnect = window.handleHsConnectBroadcast;
+  window.handleHsConnectBroadcast = function (p) {
+    if (hsPartner && hsPartner.roomKey === p?.roomKey) return;
+    if (typeof _origHsConnect === "function") _origHsConnect(p);
+  };
+
+  const _origStartDm = window.startPrivateChat;
+  window.startPrivateChat = function (partnerId, partnerName, partnerAvatar) {
+    if (typeof hideInAppDmToast === "function") hideInAppDmToast();
+    if (typeof _origStartDm === "function") _origStartDm(partnerId, partnerName, partnerAvatar);
+  };
+
+  let lastStripFp = "";
+  const stripEl = document.getElementById("zx-lobby-online-strip");
+  if (stripEl) {
+    const _setHtml = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML").set;
+    Object.defineProperty(stripEl, "innerHTML", {
+      set(val) { if (val === lastStripFp) return; lastStripFp = val; _setHtml.call(this, val); }
+    });
   }
 
-  // 2. Patch DM Inbox & Active Users Modal so avatars never show raw text
   const _origInbox = window.renderDmInbox;
   window.renderDmInbox = function () {
     if (typeof _origInbox === "function") _origInbox();
@@ -8624,37 +8702,11 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const convList = Object.values(dmConversations).sort((a, b) => (b.lastActivity || 0) - (a.lastActivity || 0));
     el.querySelectorAll(".user-list-item").forEach((row, idx) => {
       const avSpan = row.querySelector("div > span");
-      const conv = convList[idx];
-      if (avSpan && conv) {
-        avSpan.innerHTML = toAvImg(conv.avatar, 36);
-      }
+      if (avSpan && convList[idx]) window.setAvatarDisplay(avSpan, convList[idx].avatar);
     });
-  };
-
-  // 3. Stop Lobby Live Strip from rebuilding every 6 seconds
-  let lastStripFp = "";
-  const stripEl = document.getElementById("zx-lobby-online-strip");
-  if (stripEl) {
-    const _origSetHtml = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML").set;
-    Object.defineProperty(stripEl, "innerHTML", {
-      set(val) {
-        if (val === lastStripFp) return;
-        lastStripFp = val;
-        _origSetHtml.call(this, val);
-      }
-    });
-  }
-
-  // 4. Patch Public Profile & Control Center Hub Avatars
-  const _origPubProf = window.openPublicUserProfile;
-  window.openPublicUserProfile = function (uid, name, av) {
-    if (typeof _origPubProf === "function") _origPubProf(uid, name, av);
-    const el = document.getElementById("pub-prof-avatar");
-    if (el) window.setAvatarDisplay(el, el.innerText.trim() || av);
   };
 })();
 </script>
-
 
 </body>
 </html>
