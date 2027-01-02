@@ -4529,65 +4529,7 @@ async function submitDmReport() {
   alert(error ? "Error: " + error.message : `Report against "${cleanName}" sent to Admin!`);
 }
 
-      const KLIPY_API_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
-      let gifSearchTimer = null;
-      const gifMemoryCache = {};
-
-      function toggleGifTray(target) {
-        const tray = document.getElementById(target + "-gif-tray");
-        document.getElementById(target + "-emoji-tray")?.classList.remove("active");
-        if (!tray) return;
-        tray.classList.toggle("active");
-        if (tray.classList.contains("active")) {
-          const grid = document.getElementById(target + "-gif-grid");
-          if (gifMemoryCache["trending"]) grid.innerHTML = gifMemoryCache["trending"].replace(/data-target="[^"]*"/g, `data-target="${target}"`);
-          else if (!grid.innerHTML) fetchGifs("trending", target);
-        }
-      }
-      function quickGifCategory(cat, target) {
-        const inp = document.getElementById(target + "-gif-search");
-        if (inp) inp.value = cat === "trending" ? "" : cat;
-        fetchGifs(cat, target);
-      }
-      function searchGifs(query, target) {
-        clearTimeout(gifSearchTimer);
-        gifSearchTimer = setTimeout(() => fetchGifs(query.trim() || "trending", target), 280);
-      }
-      async function fetchGifs(query, target) {
-        const grid = document.getElementById(target + "-gif-grid");
-        if (gifMemoryCache[query] && grid) {
-          grid.innerHTML = gifMemoryCache[query].replace(/data-target="[^"]*"/g, `data-target="${target}"`);
-          return;
-        }
-        if (grid) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:var(--text-sub); padding:15px;">Loading...</div>';
-        const custId = encodeURIComponent(currentUser.id || "guest_user");
-        const klipyHost = ["https:", "", "klipy.com", "api", "v1", KLIPY_API_KEY].join("/");
-        const endpoint = query === "trending"
-          ? `${klipyHost}/gifs/trending?page=1&per_page=30&customer_id=${custId}&locale=in_IN`
-          : `${klipyHost}/gifs/search?page=1&per_page=30&q=${encodeURIComponent(query)}&customer_id=${custId}&locale=in_IN`;
-        try {
-          const res = await fetch(endpoint);
-          const json = await res.json();
-          const items = json.data?.data || (Array.isArray(json.data) ? json.data : []);
-          if (!items.length && grid) { grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; padding:15px;">No GIFs found</div>'; return; }
-          const html = items.map((g) => {
-            const f = g.file || {};
-            const thumb = f.xs?.webp?.url || f.sm?.webp?.url || f.xs?.gif?.url || f.sm?.gif?.url || "";
-            const sendUrl = f.sm?.gif?.url || f.md?.gif?.url || thumb;
-            return thumb ? `<img src="${thumb}" data-target="${target}" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
-          }).join("");
-          gifMemoryCache[query] = html;
-          if (grid) grid.innerHTML = html;
-        } catch (e) { if (grid) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:15px;">Network error</div>'; }
-      }
-      function sendGifMessage(gifUrl, target) {
-        document.getElementById(target + "-gif-tray")?.classList.remove("active");
-        const gifTag = `[GIF]${gifUrl}`;
-        if (target === "room") { document.getElementById("message-input").value = gifTag; sendMessage(new Event("submit")); }
-        else if (target === "zx-tr") { document.getElementById("zx-tr-msg-input").value = gifTag; if (typeof sendTempRoomMessage === "function") sendTempRoomMessage(); }
-        else { document.getElementById("dm-message-input").value = gifTag; sendPrivateMessage(new Event("submit")); }
-      }
-
+      
       function toggleQuickEmojiTray(trayId) {
         const tray = document.getElementById(trayId);
         if (!tray) return;
@@ -7598,71 +7540,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   const gifPageTracker = { room: 1, dm: 1, "zx-tr": 1 };
   const gifLastQuery = { room: "trending", dm: "trending", "zx-tr": "trending" };
 
-  function ensureGifFooterBar(target) {
-    const tray = document.getElementById(target + "-gif-tray");
-    if (!tray || document.getElementById(target + "-gif-more-bar")) return;
-    const bar = document.createElement("div");
-    bar.id = target + "-gif-more-bar";
-    bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;flex-shrink:0;";
-    bar.innerHTML = `
-      <button type="button" onclick="reloadCurrentGifTray('${target}')" style="background:var(--surface);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:800;padding:5px 10px;border-radius:10px;cursor:pointer;">↻ Refresh</button>
-      <button type="button" id="${target}-gif-more-btn" onclick="loadMoreGifsInTray('${target}')" style="flex:1;background:rgba(15,118,110,0.14);border:1px solid var(--primary);color:var(--primary);font-size:11.5px;font-weight:800;padding:5px 12px;border-radius:10px;cursor:pointer;">+ Load More GIFs</button>
-    `;
-    tray.appendChild(bar);
-  }
-
-  window.fetchGifs = async function (query, target, appendMore = false) {
-    const grid = document.getElementById(target + "-gif-grid");
-    if (!grid) return;
-    ensureGifFooterBar(target);
-
-    const q = (query || "trending").trim();
-    if (!appendMore || gifLastQuery[target] !== q) {
-      gifPageTracker[target] = 1;
-      gifLastQuery[target] = q;
-      grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:var(--text-sub); padding:15px;">Loading fresh GIFs...</div>';
-    } else {
-      gifPageTracker[target] = (gifPageTracker[target] || 1) + 1;
-    }
-
-    const pageNum = gifPageTracker[target];
-    const moreBtn = document.getElementById(target + "-gif-more-btn");
-    if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
-
-    const custId = encodeURIComponent((currentUser?.id || "guest") + "_" + Math.floor(Math.random() * 999));
-    const klipyHost = ["https:", "", "klipy.com", "api", "v1", KLIPY_API_KEY].join("/");
-    const endpoint = q === "trending"
-      ? `${klipyHost}/gifs/trending?page=${pageNum}&per_page=18&customer_id=${custId}&locale=in_IN`
-      : `${klipyHost}/gifs/search?page=${pageNum}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${custId}&locale=in_IN`;
-
-    try {
-      const res = await fetch(endpoint, { cache: "no-store" });
-      const json = await res.json();
-      const items = json.data?.data || (Array.isArray(json.data) ? json.data : []);
-      if (!items.length) {
-        if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; padding:15px;">No GIFs found. Try another word!</div>';
-        if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "No More GIFs"; }
-        return;
-      }
-      const html = items.map((g) => {
-        const f = g.file || {};
-        const thumb = f.xs?.webp?.url || f.sm?.webp?.url || f.xs?.gif?.url || f.sm?.gif?.url || "";
-        const sendUrl = f.sm?.gif?.url || f.md?.gif?.url || thumb;
-        return thumb ? `<img src="${thumb}" data-target="${target}" loading="lazy" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
-      }).join("");
-
-      if (appendMore) grid.insertAdjacentHTML("beforeend", html);
-      else grid.innerHTML = html;
-    } catch (e) {
-      if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:15px;">Network slow. Tap Refresh!</div>';
-    } finally {
-      if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
-    }
-  };
-
-  window.loadMoreGifsInTray = (target) => window.fetchGifs(gifLastQuery[target] || "trending", target, true);
-  window.reloadCurrentGifTray = (target) => window.fetchGifs(gifLastQuery[target] || "trending", target, false);
-
+  
   // =========================================================================
   // 3. FILTER & YT / INSTA REEL / GIF / JOIN LINK COPY-PASTE SUPPORT
   // =========================================================================
@@ -9178,87 +9056,155 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     bodyEl.innerHTML = html;
   };
   // =========================================================================
-  // 10. GIF TRAY PERMANENT FIX (STABLE API ID + AUTO-SCROLL + FALLBACK)
-  // =========================================================================
-  (function fixGifTrayCompletely() {
-    const stableDeviceCustId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
-      const id = Math.random().toString(36).substring(2, 10);
-      localStorage.setItem("zx_gif_uid", id);
-      return id;
-    })());
 
-    const gifPages = { room: 1, dm: 1, "zx-tr": 1 };
-    const gifQueries = { room: "trending", dm: "trending", "zx-tr": "trending" };
+</script>
+<!-- === CLEAN MASTER GIF ENGINE (ROOM + DM + SQUAD) === -->
+<script>
+(function initMasterGifEngine() {
+  const KLIPY_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
 
-    window.fetchGifs = async function (query, target, appendMore = false) {
-      const tray = document.getElementById(target + "-gif-tray");
-      const grid = document.getElementById(target + "-gif-grid");
-      if (!tray || !grid) return;
+  const custId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
+    const id = Math.random().toString(36).substring(2, 10);
+    localStorage.setItem("zx_gif_uid", id);
+    return id;
+  })());
 
-      // Tray height ko thoda bada rakhein taaki grid aur Load More button dono saaf dikhein
-      tray.style.height = "285px";
-      grid.style.minHeight = "145px";
+  const state = {
+    room: { page: 1, query: "trending", timer: null },
+    dm: { page: 1, query: "trending", timer: null },
+    "zx-tr": { page: 1, query: "trending", timer: null }
+  };
 
-      if (!document.getElementById(target + "-gif-more-bar")) {
-        const bar = document.createElement("div");
-        bar.id = target + "-gif-more-bar";
-        bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;flex-shrink:0;";
-        bar.innerHTML = `
-          <button type="button" onclick="fetchGifs(null, '${target}', false)" style="background:var(--surface);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:800;padding:6px 11px;border-radius:10px;cursor:pointer;">↻ Reload</button>
-          <button type="button" id="${target}-gif-more-btn" onclick="fetchGifs(null, '${target}', true)" style="flex:1;background:rgba(15,118,110,0.15);border:1.5px solid var(--primary);color:var(--primary);font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:10px;cursor:pointer;">+ Load More GIFs</button>
-        `;
-        tray.appendChild(bar);
+  function setupTrayFooter(target) {
+    const tray = document.getElementById(target + "-gif-tray");
+    const grid = document.getElementById(target + "-gif-grid");
+    if (!tray || !grid) return null;
+
+    tray.style.height = "290px";
+    grid.style.minHeight = "150px";
+
+    if (!document.getElementById(target + "-gif-more-bar")) {
+      const bar = document.createElement("div");
+      bar.id = target + "-gif-more-bar";
+      bar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:5px;flex-shrink:0;";
+      bar.innerHTML = `
+        <button type="button" onclick="fetchGifs(null, '${target}', false)" style="background:var(--surface);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:800;padding:6px 11px;border-radius:10px;cursor:pointer;">↻ Reload</button>
+        <button type="button" id="${target}-gif-more-btn" onclick="fetchGifs(null, '${target}', true)" style="flex:1;background:rgba(15,118,110,0.15);border:1.5px solid var(--primary);color:var(--primary);font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:10px;cursor:pointer;">+ Load More GIFs</button>
+      `;
+      tray.appendChild(bar);
+    }
+    return { tray, grid };
+  }
+
+  function renderGrid(grid, urls, target, append) {
+    const html = urls.map((u) =>
+      `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
+    ).join("");
+    if (append) {
+      grid.insertAdjacentHTML("beforeend", html);
+      grid.scrollTop = grid.scrollHeight;
+    } else {
+      grid.innerHTML = html;
+      grid.scrollTop = 0;
+    }
+  }
+
+  window.toggleGifTray = function (target) {
+    const tray = document.getElementById(target + "-gif-tray");
+    document.getElementById(target + "-emoji-tray")?.classList.remove("active");
+    document.getElementById("room-fun-tray")?.classList.remove("active");
+    if (!tray) return;
+
+    const opening = !tray.classList.contains("active");
+    tray.classList.toggle("active");
+    if (opening) {
+      const els = setupTrayFooter(target);
+      if (els && !els.grid.querySelector("img")) {
+        window.fetchGifs(state[target]?.query || "trending", target, false);
       }
+    }
+  };
 
-      const q = (query !== null && query !== undefined) ? (String(query).trim() || "trending") : (gifQueries[target] || "trending");
-      if (!appendMore || gifQueries[target] !== q) {
-        gifPages[target] = 1;
-        gifQueries[target] = q;
-        grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:var(--text-sub); padding:20px;">Loading GIFs...</div>';
-      } else {
-        gifPages[target] = (gifPages[target] || 1) + 1;
-      }
+  window.quickGifCategory = function (cat, target) {
+    const inp = document.getElementById(target + "-gif-search");
+    if (inp) inp.value = cat === "trending" ? "" : cat;
+    window.fetchGifs(cat, target, false);
+  };
 
-      const pageNum = gifPages[target];
-      const moreBtn = document.getElementById(target + "-gif-more-btn");
-      if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
+  window.searchGifs = function (query, target) {
+    if (!state[target]) state[target] = { page: 1, query: "trending", timer: null };
+    clearTimeout(state[target].timer);
+    state[target].timer = setTimeout(() => {
+      window.fetchGifs(query.trim() || "trending", target, false);
+    }, 300);
+  };
 
-      const klipyHost = ["https:", "", "klipy.com", "api", "v1", KLIPY_API_KEY].join("/");
-      const endpoint = q === "trending"
-        ? `${klipyHost}/gifs/trending?page=${pageNum}&per_page=18&customer_id=${encodeURIComponent(stableDeviceCustId)}&locale=in_IN`
-        : `${klipyHost}/gifs/search?page=${pageNum}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(stableDeviceCustId)}&locale=in_IN`;
+  window.fetchGifs = async function (query, target, append = false) {
+    const els = setupTrayFooter(target);
+    if (!els) return;
+    const { grid } = els;
+    const st = state[target] || (state[target] = { page: 1, query: "trending", timer: null });
 
+    const q = (query !== null && query !== undefined) ? (String(query).trim() || "trending") : st.query;
+    if (!append || st.query !== q) {
+      st.page = 1;
+      st.query = q;
+      grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">Loading GIFs...</div>';
+    } else {
+      st.page += 1;
+    }
+
+    const moreBtn = document.getElementById(target + "-gif-more-btn");
+    if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
+
+    const endpoints = [
+      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/"),
+      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/")
+    ];
+
+    let urls = [];
+    for (const base of endpoints) {
       try {
-        const res = await fetch(endpoint);
+        const url = q === "trending"
+          ? `${base}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}&locale=in_IN`
+          : `${base}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}&locale=in_IN`;
+
+        const res = await fetch(url);
+        if (!res.ok) continue;
         const json = await res.json();
-        const items = json.data?.data || (Array.isArray(json.data) ? json.data : []);
-        if (!items.length) {
-          if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; padding:18px;">No GIFs found. Try another keyword!</div>';
-          if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "No More GIFs"; }
-          return;
-        }
-        const html = items.map((g) => {
-          const f = g.file || {};
-          const thumb = f.xs?.webp?.url || f.sm?.webp?.url || f.xs?.gif?.url || f.sm?.gif?.url || "";
-          const sendUrl = f.sm?.gif?.url || f.md?.gif?.url || thumb;
-          return thumb ? `<img src="${thumb}" data-target="${target}" loading="lazy" decoding="async" onclick="sendGifMessage('${sendUrl}', this.dataset.target)" />` : "";
-        }).join("");
+        const items = json?.data?.data || (Array.isArray(json?.data) ? json.data : []);
+        urls = items.map((g) => {
+          const f = g.file || g.media_formats || g;
+          return f?.sm?.gif?.url || f?.xs?.gif?.url || f?.md?.gif?.url || f?.sm?.webp?.url || f?.xs?.webp?.url || "";
+        }).filter(Boolean);
+        if (urls.length > 0) break;
+      } catch (e) {}
+    }
 
-        if (appendMore) {
-          grid.insertAdjacentHTML("beforeend", html);
-          grid.scrollTop = grid.scrollHeight;
-        } else {
-          grid.innerHTML = html;
-          grid.scrollTop = 0;
-        }
-      } catch (e) {
-        if (!appendMore) grid.innerHTML = '<div style="grid-column: span 3; text-align:center; font-size:12px; color:#ef4444; padding:18px;">Connection issue. Tap Reload!</div>';
-      } finally {
-        if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
-      }
-    };
-  })();
+    if (urls.length > 0) {
+      renderGrid(grid, urls, target, append);
+    } else if (!append) {
+      grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs loaded. Tap ↻ Reload or test on live site!</div>';
+    }
 
+    if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
+  };
+
+  window.sendGifMessage = function (gifUrl, target) {
+    document.getElementById(target + "-gif-tray")?.classList.remove("active");
+    const tag = `[GIF]${gifUrl}`;
+    if (target === "room") {
+      const inp = document.getElementById("message-input");
+      if (inp) { inp.value = tag; sendMessage(new Event("submit")); }
+    } else if (target === "zx-tr") {
+      const inp = document.getElementById("zx-tr-msg-input");
+      if (inp) { inp.value = tag; if (typeof sendTempRoomMessage === "function") sendTempRoomMessage(); }
+    } else {
+      const inp = document.getElementById("dm-message-input");
+      if (inp) { inp.value = tag; sendPrivateMessage(new Event("submit")); }
+    }
+  };
+})();
 </script>
 
 </body>
