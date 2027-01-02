@@ -9604,6 +9604,92 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 })();
 </script>
+ <!-- === SQUAD ROOM ANTI-KICK, PERMISSION LOCK & ZERO-FLASH FIX === -->
+<script>
+(function fixSquadRoomPermissionsAndStability() {
+  if (window._zxSquadStabilityFixed) return;
+  window._zxSquadStabilityFixed = true;
+
+  let missedRoomChecks = 0;
+
+  // 1. Prevent Accidental Kick on Temporary Network Glitch + Keep Wallpaper Smooth
+  window.syncTempRoomsFromDB = async function () {
+    if (!supabaseClient) return;
+    try {
+      const { data, error } = await supabaseClient
+        .from("temp_rooms")
+        .select("*")
+        .eq("status", "active")
+        .order("created_at", { ascending: false });
+
+      if (error || !Array.isArray(data)) return; // Network hiccup par ignore karein, kick na karein
+
+      window.activeTempRoomsList = data;
+      if (typeof renderTempRoomsLobbyStrip === "function") renderTempRoomsLobbyStrip();
+
+      if (window.activeTempRoom) {
+        const updated = data.find((r) => r.id === window.activeTempRoom.id);
+        if (updated) {
+          missedRoomChecks = 0;
+          const area = document.getElementById("zx-tr-messages-area");
+          const prevWp = area ? area.style.background : "";
+          window.activeTempRoom = updated;
+
+          if (typeof updateTempRoomHeaderUI === "function") {
+            updateTempRoomHeaderUI(updated);
+          }
+          // Wallpaper blink rokne ke liye sirf change hone par hi update karein
+          if (area) {
+            const nextWp = updated.wallpaper || "";
+            if (area.dataset.curWp === nextWp) {
+              area.style.background = prevWp;
+            } else {
+              area.dataset.curWp = nextWp;
+              area.style.background = nextWp;
+              area.style.backgroundSize = "cover";
+            }
+          }
+        } else {
+          // Sirf tab close karein jab lagatar 3 checks (7.5s) mein room sach mein closed mile
+          missedRoomChecks += 1;
+          if (missedRoomChecks >= 3) {
+            missedRoomChecks = 0;
+            if (typeof closeTempRoomChat === "function") closeTempRoomChat();
+            alert("This private squad room was closed by the Host.");
+          }
+        }
+      }
+    } catch (e) {}
+  };
+
+  // 2. Match Member/Host by Both User ID & Clean Nickname (No Permission Loss)
+  window.isUserInSquadRoom = function (room) {
+    if (!room || !currentUser) return false;
+    const myId = String(currentUser.id || "");
+    const myClean = String(currentUser.name || "").trim().toLowerCase();
+    if (room.host_id === myId || String(room.host_name || "").trim().toLowerCase() === myClean) return true;
+    const members = Array.isArray(room.members) ? room.members : [];
+    return members.some((m) => m.id === myId || String(m.name || "").trim().toLowerCase() === myClean);
+  };
+
+  // 3. Auto-Heal Squad Message Subscription without Wiping Screen
+  setInterval(() => {
+    if (document.hidden || !window.activeTempRoom || !supabaseClient) return;
+    if (!tempRoomMsgSub || tempRoomMsgSub.state !== "joined") {
+      const roomId = window.activeTempRoom.id;
+      if (tempRoomMsgSub) { try { supabaseClient.removeChannel(tempRoomMsgSub); } catch (e) {} }
+      tempRoomMsgSub = supabaseClient
+        .channel("tr-heal-" + roomId + "-" + Date.now())
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "temp_room_messages", filter: `room_id=eq.${roomId}` }, ({ new: m }) => {
+          if (m && !document.getElementById("tr-row-" + m.id) && typeof renderTempRoomBubble === "function") {
+            renderTempRoomBubble(m);
+          }
+        })
+        .subscribe();
+    }
+  }, 6000);
+})();
+</script>
 
 </body>
 </html>
