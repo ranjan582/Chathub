@@ -4530,6 +4530,7 @@ async function submitDmReport() {
 }
 
       
+
       function toggleQuickEmojiTray(trayId) {
         const tray = document.getElementById(trayId);
         if (!tray) return;
@@ -7534,13 +7535,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
   });
 
-  // =========================================================================
-  // 2. GIF TRAY: "LOAD MORE GIFS" + REFRESH ENGINE
-  // =========================================================================
-  const gifPageTracker = { room: 1, dm: 1, "zx-tr": 1 };
-  const gifLastQuery = { room: "trending", dm: "trending", "zx-tr": "trending" };
 
-  
   // =========================================================================
   // 3. FILTER & YT / INSTA REEL / GIF / JOIN LINK COPY-PASTE SUPPORT
   // =========================================================================
@@ -9055,27 +9050,123 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
     bodyEl.innerHTML = html;
   };
-  // =========================================================================
+
 
 </script>
-<!-- === CLEAN MASTER GIF ENGINE (ROOM + DM + SQUAD) === -->
+<!-- === MASTER GIF + 470+ EMOJI TRAY + SMART CLOSE (+) ENGINE === -->
 <script>
-(function initMasterGifEngine() {
+(function initZonexMasterMediaAndEmojiEngine() {
   const KLIPY_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
 
+  // 1. 470+ Emojis (Unicode Ranges)
+  const EMOJI_RANGES = [
+    [0x1F600, 0x1F64F], // Smileys & Emotion
+    [0x1F910, 0x1F92F], // Modern Faces
+    [0x1F970, 0x1F97A], // Cute & Party Faces
+    [0x1F440, 0x1F48F], // Hands, Gestures & People
+    [0x1F490, 0x1F4FF], // Hearts, Love & Symbols
+    [0x1F330, 0x1F37F], // Nature, Flowers & Food
+    [0x1F380, 0x1F3C4], // Celebration, Music & Sports
+    [0x1F525, 0x1F52E]  // Fire, Magic & Vibes
+  ];
+
+  const ALL_470_EMOJIS = [];
+  EMOJI_RANGES.forEach(([start, end]) => {
+    for (let cp = start; cp <= end; cp++) {
+      ALL_470_EMOJIS.push(String.fromCodePoint(cp));
+    }
+  });
+
+  // 2. Smart "+ / ✕" Toggle: Closes ALL open trays & menus on X tap
+  function isAnyTrayOrMenuOpen(type) {
+    const menuOpen = document.getElementById(type + "-plus-menu")?.classList.contains("active");
+    const gifOpen = document.getElementById(type + "-gif-tray")?.classList.contains("active");
+    const emojiOpen = document.getElementById(type + "-emoji-tray")?.classList.contains("active");
+    const funOpen = type === "room" && document.getElementById("room-fun-tray")?.classList.contains("active");
+    return !!(menuOpen || gifOpen || emojiOpen || funOpen);
+  }
+
+  function syncPlusBtnState(type) {
+    const btn = document.getElementById(type + "-plus-btn");
+    if (!btn) return;
+    btn.classList.toggle("open", isAnyTrayOrMenuOpen(type));
+  }
+
+  window.closeAllComposerTrays = function (type) {
+    const scopes = type ? [type] : ["room", "dm", "zx-tr"];
+    scopes.forEach((t) => {
+      document.getElementById(t + "-plus-menu")?.classList.remove("active");
+      document.getElementById(t + "-gif-tray")?.classList.remove("active");
+      document.getElementById(t + "-emoji-tray")?.classList.remove("active");
+      if (t === "room") document.getElementById("room-fun-tray")?.classList.remove("active");
+      syncPlusBtnState(t);
+    });
+  };
+
+  window.togglePlusMenu = function (e, type) {
+    if (e) e.stopPropagation();
+    if (isAnyTrayOrMenuOpen(type)) {
+      window.closeAllComposerTrays(type);
+      return;
+    }
+    const menu = document.getElementById(type + "-plus-menu");
+    if (menu) {
+      menu.classList.add("active");
+      syncPlusBtnState(type);
+    }
+  };
+
+  window.closePlusMenus = function () {
+    document.querySelectorAll(".plus-popup-menu").forEach((m) => m.classList.remove("active"));
+    ["room", "dm", "zx-tr"].forEach(syncPlusBtnState);
+  };
+
+  // 3. 470+ Emoji Tray Renderer
+  window.toggleQuickEmojiTray = function (trayId) {
+    const tray = document.getElementById(trayId);
+    if (!tray) return;
+    const type = trayId.startsWith("room") ? "room" : (trayId.startsWith("zx-tr") ? "zx-tr" : "dm");
+
+    const willOpen = !tray.classList.contains("active");
+    window.closeAllComposerTrays(type);
+
+    if (willOpen) {
+      if (!tray.dataset.loaded450) {
+        const targetInputId = type === "room" ? "message-input" : (type === "zx-tr" ? "zx-tr-msg-input" : "dm-message-input");
+        tray.style.cssText = "flex-wrap:wrap; max-height:195px; overflow-y:auto; gap:4px; padding:8px; justify-content:space-between;";
+        tray.innerHTML = ALL_470_EMOJIS.map(
+          (em) => `<button type="button" class="quick-emoji-btn" style="font-size:21px;padding:3px 4px;border-radius:8px;" onclick="insertQuickEmoji('${targetInputId}', '${em}')">${em}</button>`
+        ).join("");
+        tray.dataset.loaded450 = "1";
+      }
+      tray.classList.add("active");
+    }
+    syncPlusBtnState(type);
+  };
+
+  const _origToggleFun = window.toggleFunTray;
+  window.toggleFunTray = function () {
+    const tray = document.getElementById("room-fun-tray");
+    const willOpen = tray && !tray.classList.contains("active");
+    window.closeAllComposerTrays("room");
+    if (willOpen && typeof _origToggleFun === "function") _origToggleFun();
+    syncPlusBtnState("room");
+  };
+
+  // 4. Clean Klipy GIF Engine (Joined Hosts + Load More + Reload)
   const custId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
     const id = Math.random().toString(36).substring(2, 10);
     localStorage.setItem("zx_gif_uid", id);
     return id;
   })());
 
-  const state = {
+  const gifState = {
     room: { page: 1, query: "trending", timer: null },
     dm: { page: 1, query: "trending", timer: null },
     "zx-tr": { page: 1, query: "trending", timer: null }
   };
 
-  function setupTrayFooter(target) {
+  function setupGifFooter(target) {
     const tray = document.getElementById(target + "-gif-tray");
     const grid = document.getElementById(target + "-gif-grid");
     if (!tray || !grid) return null;
@@ -9096,33 +9187,20 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     return { tray, grid };
   }
 
-  function renderGrid(grid, urls, target, append) {
-    const html = urls.map((u) =>
-      `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
-    ).join("");
-    if (append) {
-      grid.insertAdjacentHTML("beforeend", html);
-      grid.scrollTop = grid.scrollHeight;
-    } else {
-      grid.innerHTML = html;
-      grid.scrollTop = 0;
-    }
-  }
-
   window.toggleGifTray = function (target) {
     const tray = document.getElementById(target + "-gif-tray");
-    document.getElementById(target + "-emoji-tray")?.classList.remove("active");
-    document.getElementById("room-fun-tray")?.classList.remove("active");
     if (!tray) return;
+    const willOpen = !tray.classList.contains("active");
+    window.closeAllComposerTrays(target);
 
-    const opening = !tray.classList.contains("active");
-    tray.classList.toggle("active");
-    if (opening) {
-      const els = setupTrayFooter(target);
+    if (willOpen) {
+      tray.classList.add("active");
+      const els = setupGifFooter(target);
       if (els && !els.grid.querySelector("img")) {
-        window.fetchGifs(state[target]?.query || "trending", target, false);
+        window.fetchGifs(gifState[target]?.query || "trending", target, false);
       }
     }
+    syncPlusBtnState(target);
   };
 
   window.quickGifCategory = function (cat, target) {
@@ -9132,18 +9210,18 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 
   window.searchGifs = function (query, target) {
-    if (!state[target]) state[target] = { page: 1, query: "trending", timer: null };
-    clearTimeout(state[target].timer);
-    state[target].timer = setTimeout(() => {
+    if (!gifState[target]) gifState[target] = { page: 1, query: "trending", timer: null };
+    clearTimeout(gifState[target].timer);
+    gifState[target].timer = setTimeout(() => {
       window.fetchGifs(query.trim() || "trending", target, false);
     }, 300);
   };
 
   window.fetchGifs = async function (query, target, append = false) {
-    const els = setupTrayFooter(target);
+    const els = setupGifFooter(target);
     if (!els) return;
     const { grid } = els;
-    const st = state[target] || (state[target] = { page: 1, query: "trending", timer: null });
+    const st = gifState[target] || (gifState[target] = { page: 1, query: "trending", timer: null });
 
     const q = (query !== null && query !== undefined) ? (String(query).trim() || "trending") : st.query;
     if (!append || st.query !== q) {
@@ -9157,17 +9235,17 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const moreBtn = document.getElementById(target + "-gif-more-btn");
     if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
 
-    const endpoints = [
+    const hosts = [
       ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/"),
       ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/")
     ];
 
     let urls = [];
-    for (const base of endpoints) {
+    for (const apiBase of hosts) {
       try {
         const url = q === "trending"
-          ? `${base}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}&locale=in_IN`
-          : `${base}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}&locale=in_IN`;
+          ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}&locale=in_IN`
+          : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}&locale=in_IN`;
 
         const res = await fetch(url);
         if (!res.ok) continue;
@@ -9182,7 +9260,16 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
 
     if (urls.length > 0) {
-      renderGrid(grid, urls, target, append);
+      const html = urls.map((u) =>
+        `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
+      ).join("");
+      if (append) {
+        grid.insertAdjacentHTML("beforeend", html);
+        grid.scrollTop = grid.scrollHeight;
+      } else {
+        grid.innerHTML = html;
+        grid.scrollTop = 0;
+      }
     } else if (!append) {
       grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs loaded. Tap ↻ Reload or test on live site!</div>';
     }
@@ -9191,7 +9278,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 
   window.sendGifMessage = function (gifUrl, target) {
-    document.getElementById(target + "-gif-tray")?.classList.remove("active");
+    window.closeAllComposerTrays(target);
     const tag = `[GIF]${gifUrl}`;
     if (target === "room") {
       const inp = document.getElementById("message-input");
