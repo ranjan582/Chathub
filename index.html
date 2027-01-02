@@ -8843,102 +8843,6 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   });
   // =========================================================================
 
-  // =========================================================================
-  // 5. NON-BLOCKING LIGHTWEIGHT RECONNECT (NO PAGE FREEZE + REAL LIVE USERS)
-  // =========================================================================
-  let lastHiddenTimestamp = Date.now();
-  let isWakeInProgress = false;
-
-  function lightweightReconnect(isLongSleep = false) {
-    if (!supabaseClient || isWakeInProgress) return;
-
-    if (!currentUser?.name) {
-      try {
-        const saved = JSON.parse(sessionStorage.getItem("zx_active_session") || localStorage.getItem("zx_backup_session") || "null");
-        if (saved && saved.name) {
-          Object.assign(currentUser, saved, { id: "user_" + saved.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") });
-          window.hasUserPickedAvatar = true;
-        }
-      } catch (e) {}
-    }
-    if (!currentUser?.name) return;
-
-    try {
-      localStorage.setItem("zx_backup_session", JSON.stringify({
-        name: currentUser.name, avatar: currentUser.avatar,
-        isReserved: currentUser.isReserved, isAdmin: currentUser.isAdmin,
-        isMod: currentUser.isMod, modLevel: currentUser.modLevel
-      }));
-    } catch (e) {}
-
-    // Agar socket pehle se healthy hai aur chota gap tha to sirf lightweight sync karein
-    if (!isLongSleep && presenceChannel && presenceChannel.state === "joined") {
-      if (typeof syncPresence === "function") syncPresence(true);
-      return;
-    }
-
-    isWakeInProgress = true;
-    try {
-      // Purane ghost cache ko saaf karein taaki offline IDs atki na rahein
-      if (typeof userHeartbeatCache !== "undefined") userHeartbeatCache = {};
-      if (typeof lastTrackedState !== "undefined") lastTrackedState = "";
-
-      if (supabaseClient.realtime && typeof supabaseClient.realtime.connect === "function") {
-        supabaseClient.realtime.connect();
-      }
-
-      // Step 1 (0ms): Presence & Live Users ko jagayein
-      if (typeof setupPresence === "function") setupPresence(true);
-
-      // Step 2 (450ms baad): DM aur Squad sync (Page bilkul nahi atkega)
-      setTimeout(() => {
-        if (!dmSubscription || dmSubscription.state !== "joined") {
-          if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
-        }
-        if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
-      }, 450);
-
-      // Step 3 (900ms baad): Agar kisi Room ya Squad mein hain to uska channel + presence confirm karein
-      setTimeout(() => {
-        if (typeof syncPresence === "function") syncPresence(true);
-        if (currentRoom && typeof resubscribeRoomMessages === "function") {
-          resubscribeRoomMessages(currentRoom);
-        }
-        if (window.activeTempRoom?.id && typeof openTempRoomChat === "function") {
-          openTempRoomChat(window.activeTempRoom.id);
-        }
-        isWakeInProgress = false;
-      }, 900);
-    } catch (e) {
-      isWakeInProgress = false;
-    }
-  }
-
-  // Tab band ya hide hote hi apni ID ko server se turant untrack karein
-  window.addEventListener("pagehide", () => {
-    try { if (presenceChannel && presenceChannel.state === "joined") presenceChannel.untrack(); } catch (e) {}
-  });
-
-  // Logout par backup session clear karein
-  const _origLogoutClean = window.logout;
-  window.logout = async function () {
-    try { localStorage.removeItem("zx_backup_session"); } catch (e) {}
-    if (typeof _origLogoutClean === "function") return await _origLogoutClean();
-  };
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      lastHiddenTimestamp = Date.now();
-    } else if (document.visibilityState === "visible") {
-      const isIdleGap = (Date.now() - lastHiddenTimestamp) > 15000;
-      setTimeout(() => lightweightReconnect(isIdleGap), 150);
-    }
-  });
-
-  window.addEventListener("pageshow", (e) => {
-    setTimeout(() => lightweightReconnect(!!e.persisted || (Date.now() - lastHiddenTimestamp > 15000)), 150);
-  });
-  window.addEventListener("online", () => setTimeout(() => lightweightReconnect(true), 250));
 
   // Squad Strip Anti-Flicker Guard
   let lastSquadStripJson = "";
@@ -9053,18 +8957,21 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
 
 </script>
-<!-- === ZONEXCHAT FINAL MASTER PATCH (SESSION + AVATAR + LIVE SYNC + 1800 EMOJIS + GIF) === -->
+<!-- === ZONEXCHAT UNIFIED MASTER ENGINE (COOL PRESENCE + AVATAR LOCK + 1800 SVG EMOJIS + JOINED KLIPY) === -->
 <script>
-(function initZonexUltimateMasterPatch() {
-  if (window._zxUltimateMasterApplied) return;
-  window._zxUltimateMasterApplied = true;
+(function initZonexUnifiedMasterEngine() {
+  if (window._zxUnifiedMasterApplied) return;
+  window._zxUnifiedMasterApplied = true;
 
   const KLIPY_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
+  let isScreenActive = !document.hidden;
+  let lastDbPingTime = 0;
 
   // =========================================================================
   // 1. CLEAN SESSION & AVATAR RESET ON BACK / HOME / LOGIN
   // =========================================================================
   window.resetUserSessionCleanly = function () {
+    window.markMeOfflineInstantly();
     try {
       if (window.activeTempRoom && typeof closeTempRoomChat === "function") closeTempRoomChat();
       if (currentRoom && typeof sendRoomPresenceEvent === "function") sendRoomPresenceEvent(currentRoom, "exit");
@@ -9176,54 +9083,122 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
           .eq("username", currentUser.name.trim().toLowerCase())
           .then();
       }
+      await sendCoolHeartbeat(true);
+      await syncTrueLiveUsersFromDB();
       if (typeof syncPresence === "function") syncPresence(true);
     }
   };
 
   // =========================================================================
-  // 3. ZERO-STALE LIVE RESYNC ON TAB SWITCH / IDLE / NEW USER JOIN
+  // 3. ZERO-FLICKER, PHONE-COOL LIVE PRESENCE + INSTANT LEAVE ENGINE
   // =========================================================================
-  let lastFullSyncMs = 0;
-
-  window.performFullLiveResync = async function (forceRebuildSockets = true) {
-    if (!supabaseClient) return;
-    if (Date.now() - lastFullSyncMs < 1200) return;
-    lastFullSyncMs = Date.now();
-
-    if (!currentUser?.name) {
-      try {
-        const s = JSON.parse(sessionStorage.getItem("zx_active_session") || localStorage.getItem("zx_backup_session") || "null");
-        if (s && s.name) {
-          Object.assign(currentUser, s, { id: "user_" + s.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") });
-          window.hasUserPickedAvatar = true;
-        }
-      } catch (e) {}
-    }
-
-    if (!currentUser?.name) {
-      if (!document.getElementById("home-screen")?.classList.contains("active")) {
-        setupPresence(true);
-      }
-      return;
-    }
+  async function sendCoolHeartbeat(force = false) {
+    if (!supabaseClient || !currentUser || !currentUser.name || !isScreenActive) return;
+    const now = Date.now();
+    if (!force && now - lastDbPingTime < 18000) return;
+    lastDbPingTime = now;
 
     try {
-      if (supabaseClient.realtime && typeof supabaseClient.realtime.connect === "function") {
-        supabaseClient.realtime.connect();
-      }
+      await supabaseClient.from("room_visits").upsert({
+        room: currentRoom || "lobby",
+        user_id: currentUser.id,
+        username: currentUser.name,
+        avatar: currentUser.avatar || "/av1.webp",
+        is_admin: !!currentUser.isAdmin,
+        is_reserved: !!currentUser.isReserved,
+        last_seen: new Date().toISOString()
+      }, { onConflict: "room,user_id" });
     } catch (e) {}
+  }
 
-    if (forceRebuildSockets || !presenceChannel || presenceChannel.state !== "joined") {
-      userHeartbeatCache = {};
-      lastTrackedState = "";
-      setupPresence(true);
-    } else {
-      syncPresence(true);
-      processPresenceState();
+  async function syncTrueLiveUsersFromDB() {
+    if (!supabaseClient || !isScreenActive) return;
+    const cutoffIso = new Date(Date.now() - 35000).toISOString();
+
+    try {
+      const { data: activeRows } = await supabaseClient
+        .from("room_visits")
+        .select("*")
+        .gt("last_seen", cutoffIso)
+        .order("last_seen", { ascending: false })
+        .limit(60);
+
+      if (!activeRows) return;
+
+      const nowMs = Date.now();
+      const freshIds = new Set();
+
+      activeRows.forEach((row) => {
+        if (!row.user_id || !row.username) return;
+        freshIds.add(row.user_id);
+        userHeartbeatCache[row.user_id] = {
+          userObj: {
+            id: row.user_id,
+            name: row.username,
+            avatar: row.avatar || "/av1.webp",
+            isAdmin: !!row.is_admin,
+            isReserved: !!row.is_reserved,
+            room: row.room || "lobby"
+          },
+          lastSeenMs: nowMs
+        };
+      });
+
+      Object.keys(userHeartbeatCache).forEach((uid) => {
+        if (uid !== currentUser?.id && !freshIds.has(uid)) {
+          delete userHeartbeatCache[uid];
+        }
+      });
+
+      if (typeof processPresenceState === "function") processPresenceState();
+    } catch (e) {}
+  }
+
+  window.markMeOfflineInstantly = function () {
+    if (!supabaseClient || !currentUser || !currentUser.id) return;
+    const oldTime = new Date(Date.now() - 120000).toISOString();
+    try {
+      supabaseClient.from("room_visits")
+        .update({ last_seen: oldTime })
+        .eq("user_id", currentUser.id)
+        .then();
+    } catch (e) {}
+  };
+
+  const _origLogoutFn = window.logout;
+  window.logout = async function () {
+    window.markMeOfflineInstantly();
+    if (typeof _origLogoutFn === "function") return await _origLogoutFn();
+  };
+
+  window.addEventListener("pagehide", () => {
+    window.markMeOfflineInstantly();
+  });
+
+  // Screen Detector: 0 background CPU when hidden; Silent Health Check & Catch-up when visible
+  document.addEventListener("visibilitychange", async () => {
+    isScreenActive = !document.hidden;
+    if (!isScreenActive) return;
+
+    const totalEl = document.getElementById("total-online-text");
+    const socketDead = !presenceChannel || presenceChannel.state !== "joined";
+
+    if (socketDead && currentUser?.name) {
+      if (totalEl) totalEl.innerText = "Connecting...";
+      try {
+        if (supabaseClient?.realtime?.connect) supabaseClient.realtime.connect();
+      } catch (e) {}
+      if (typeof setupPresence === "function") setupPresence(true);
+      if (typeof setupPrivateDmListener === "function") setupPrivateDmListener();
+      if (currentRoom && typeof resubscribeRoomMessages === "function") {
+        resubscribeRoomMessages(currentRoom);
+      }
     }
 
-    setupPrivateDmListener();
-    if (typeof loadPastDmHistory === "function") {
+    await sendCoolHeartbeat(true);
+    await syncTrueLiveUsersFromDB();
+
+    if (typeof loadPastDmHistory === "function" && currentUser?.name) {
       await loadPastDmHistory();
       if (activeDmPartner && dmConversations[activeDmPartner.id]) {
         const dmArea = document.getElementById("dm-messages-area");
@@ -9235,14 +9210,13 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
       }
     }
 
-    if (currentRoom) {
-      resubscribeRoomMessages(currentRoom);
+    if (currentRoom && supabaseClient) {
       const { data: freshMsgs } = await supabaseClient
         .from("messages")
         .select("*")
         .eq("room", currentRoom)
         .order("created_at", { ascending: false })
-        .limit(25);
+        .limit(20);
 
       if (freshMsgs && freshMsgs.length > 0) {
         document.getElementById("empty-msg")?.remove();
@@ -9254,49 +9228,13 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
         });
       }
     }
-
-    if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
-    if (window.activeTempRoom?.id && typeof openTempRoomChat === "function") {
-      openTempRoomChat(window.activeTempRoom.id);
-    }
-  };
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      setTimeout(() => window.performFullLiveResync(true), 200);
-    }
   });
-  window.addEventListener("focus", () => setTimeout(() => window.performFullLiveResync(false), 200));
-  window.addEventListener("pageshow", () => setTimeout(() => window.performFullLiveResync(true), 200));
-  window.addEventListener("online", () => setTimeout(() => window.performFullLiveResync(true), 300));
 
-  setInterval(() => {
-    if (document.hidden || !supabaseClient || !currentUser?.name) return;
-    if (!presenceChannel || presenceChannel.state !== "joined") {
-      window.performFullLiveResync(true);
-    } else {
-      syncPresence(true);
-      presenceChannel.send({
-        type: "broadcast",
-        event: "alive_pulse",
-        payload: {
-          user: {
-            id: currentUser.id,
-            name: currentUser.name,
-            avatar: currentUser.avatar,
-            isReserved: currentUser.isReserved,
-            isAdmin: currentUser.isAdmin,
-            isMod: !!currentUser.isMod,
-            modLevel: Number(currentUser.modLevel || 1),
-            room: currentRoom || currentUser.currentRoom || "lobby",
-            blockedList: blockedDmUserIds
-          },
-          t: Date.now()
-        }
-      }).catch(() => {});
-      processPresenceState();
-    }
-  }, 8000);
+  setInterval(async () => {
+    if (!isScreenActive || !supabaseClient) return;
+    if (currentUser?.name) await sendCoolHeartbeat(false);
+    await syncTrueLiveUsersFromDB();
+  }, 20000);
 
   // =========================================================================
   // 4. SMART "+ / ✕" CLOSE ALL TRAYS TOGGLE
@@ -9497,7 +9435,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 
   // =========================================================================
-  // 6. OFFICIAL KLIPY GIF ENGINE (klipy.com + LOAD MORE + RELOAD)
+  // 6. OFFICIAL KLIPY GIF ENGINE (JOINED LINKS + LOAD MORE + RELOAD)
   // =========================================================================
   const custId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
     const id = Math.random().toString(36).substring(2, 10);
@@ -9580,46 +9518,54 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const moreBtn = document.getElementById(target + "-gif-more-btn");
     if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
 
-    const apiBase = ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/");
-    const url = q === "trending"
-      ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}`
-      : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}`;
+    const hosts = [
+      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/"),
+      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/")
+    ];
 
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`API HTTP ${res.status}`);
-      const json = await res.json();
-      const items = json?.data?.data || (Array.isArray(json?.data) ? json.data : []);
-      const urls = items.map((g) => {
-        const f = g.file || g.media_formats || g;
-        return f?.sm?.gif?.url || f?.xs?.gif?.url || f?.md?.gif?.url || f?.hd?.gif?.url || f?.sm?.webp?.url || f?.xs?.webp?.url || "";
-      }).filter(Boolean);
+    let urls = [];
+    let lastErr = "No GIFs found";
 
-      if (urls.length > 0) {
-        const html = urls.map((u) =>
-          `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
-        ).join("");
-        if (append) {
-          grid.insertAdjacentHTML("beforeend", html);
-          grid.scrollTop = grid.scrollHeight;
-        } else {
-          grid.innerHTML = html;
-          grid.scrollTop = 0;
-        }
-      } else if (!append) {
-        grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs found for this search.</div>';
+    for (const apiBase of hosts) {
+      try {
+        const url = q === "trending"
+          ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}`
+          : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}`;
+
+        const res = await fetch(url);
+        if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+        const json = await res.json();
+        const items = json?.data?.data || (Array.isArray(json?.data) ? json.data : []);
+        urls = items.map((g) => {
+          const f = g.file || g.media_formats || g;
+          return f?.sm?.gif?.url || f?.xs?.gif?.url || f?.md?.gif?.url || f?.hd?.gif?.url || f?.sm?.webp?.url || f?.xs?.webp?.url || "";
+        }).filter(Boolean);
+        if (urls.length > 0) break;
+      } catch (err) {
+        lastErr = err.message || "Network error";
       }
-    } catch (err) {
-      if (!append) {
-        const isLocal = !window.location.protocol.startsWith("http");
-        const reason = isLocal
-          ? "Local file:// preview blocks external GIF APIs. Test on live https:// link!"
-          : `GIF Load Error (${err.message}). Tap ↻ Reload!`;
-        grid.innerHTML = `<div style="grid-column:span 3;text-align:center;font-size:11.5px;color:#ef4444;padding:18px;">${reason}</div>`;
-      }
-    } finally {
-      if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
     }
+
+    if (urls.length > 0) {
+      const html = urls.map((u) =>
+        `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
+      ).join("");
+      if (append) {
+        grid.insertAdjacentHTML("beforeend", html);
+        grid.scrollTop = grid.scrollHeight;
+      } else {
+        grid.innerHTML = html;
+        grid.scrollTop = 0;
+      }
+    } else if (!append) {
+      const isLocal = !window.location.protocol.startsWith("http");
+      const reason = isLocal
+        ? "Local file:// preview blocks external GIF APIs. Test on live site!"
+        : `GIF Load Error (${lastErr}). Tap ↻ Reload!`;
+      grid.innerHTML = `<div style="grid-column:span 3;text-align:center;font-size:11.5px;color:#ef4444;padding:18px;">${reason}</div>`;
+    }
+
+    if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
   };
 
   window.sendGifMessage = function (gifUrl, target) {
@@ -9638,7 +9584,26 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 })();
 </script>
-
+<script>
+(function fixSquadWallpaperBlink() {
+  const _origHdrUI = window.updateTempRoomHeaderUI;
+  window.updateTempRoomHeaderUI = function (room) {
+    const area = document.getElementById("zx-tr-messages-area");
+    const prevWp = area ? area.style.background : "";
+    if (typeof _origHdrUI === "function") _origHdrUI(room);
+    if (area && room) {
+      const nextWp = room.wallpaper || "";
+      if (area.dataset.curWp === nextWp) {
+        area.style.background = prevWp;
+      } else {
+        area.dataset.curWp = nextWp;
+        area.style.background = nextWp;
+        area.style.backgroundSize = "cover";
+      }
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
