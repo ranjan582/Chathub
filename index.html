@@ -9058,16 +9058,16 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 (function initZonexMasterMediaAndEmojiEngine() {
   const KLIPY_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
 
-  // 1. 470+ Emojis (Unicode Ranges)
+  // 1. 470+ Emojis
   const EMOJI_RANGES = [
-    [0x1F600, 0x1F64F], // Smileys & Emotion
-    [0x1F910, 0x1F92F], // Modern Faces
-    [0x1F970, 0x1F97A], // Cute & Party Faces
-    [0x1F440, 0x1F48F], // Hands, Gestures & People
-    [0x1F490, 0x1F4FF], // Hearts, Love & Symbols
-    [0x1F330, 0x1F37F], // Nature, Flowers & Food
-    [0x1F380, 0x1F3C4], // Celebration, Music & Sports
-    [0x1F525, 0x1F52E]  // Fire, Magic & Vibes
+    [0x1F600, 0x1F64F],
+    [0x1F910, 0x1F92F],
+    [0x1F970, 0x1F97A],
+    [0x1F440, 0x1F48F],
+    [0x1F490, 0x1F4FF],
+    [0x1F330, 0x1F37F],
+    [0x1F380, 0x1F3C4],
+    [0x1F525, 0x1F52E]
   ];
 
   const ALL_470_EMOJIS = [];
@@ -9077,7 +9077,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     }
   });
 
-  // 2. Smart "+ / ✕" Toggle: Closes ALL open trays & menus on X tap
+  // 2. Smart "+ / ✕" Close All Trays Toggle
   function isAnyTrayOrMenuOpen(type) {
     const menuOpen = document.getElementById(type + "-plus-menu")?.classList.contains("active");
     const gifOpen = document.getElementById(type + "-gif-tray")?.classList.contains("active");
@@ -9088,8 +9088,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
   function syncPlusBtnState(type) {
     const btn = document.getElementById(type + "-plus-btn");
-    if (!btn) return;
-    btn.classList.toggle("open", isAnyTrayOrMenuOpen(type));
+    if (btn) btn.classList.toggle("open", isAnyTrayOrMenuOpen(type));
   }
 
   window.closeAllComposerTrays = function (type) {
@@ -9121,12 +9120,11 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     ["room", "dm", "zx-tr"].forEach(syncPlusBtnState);
   };
 
-  // 3. 470+ Emoji Tray Renderer
+  // 3. 470+ Emoji Tray
   window.toggleQuickEmojiTray = function (trayId) {
     const tray = document.getElementById(trayId);
     if (!tray) return;
     const type = trayId.startsWith("room") ? "room" : (trayId.startsWith("zx-tr") ? "zx-tr" : "dm");
-
     const willOpen = !tray.classList.contains("active");
     window.closeAllComposerTrays(type);
 
@@ -9153,7 +9151,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     syncPlusBtnState("room");
   };
 
-  // 4. Clean Klipy GIF Engine (Joined Hosts + Load More + Reload)
+  // 4. Exact api.klipy.com GIF Engine + Auto-Diagnostic
   const custId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
     const id = Math.random().toString(36).substring(2, 10);
     localStorage.setItem("zx_gif_uid", id);
@@ -9235,46 +9233,46 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const moreBtn = document.getElementById(target + "-gif-more-btn");
     if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
 
-    const hosts = [
-      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/"),
-      ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/")
-    ];
+    const apiBase = ["https:", "", "api.klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/");
+    const url = q === "trending"
+      ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}`
+      : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}`;
 
-    let urls = [];
-    for (const apiBase of hosts) {
-      try {
-        const url = q === "trending"
-          ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}&locale=in_IN`
-          : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}&locale=in_IN`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+      const json = await res.json();
+      const items = json?.data?.data || (Array.isArray(json?.data) ? json.data : []);
+      const urls = items.map((g) => {
+        const f = g.file || g.media_formats || g;
+        return f?.sm?.gif?.url || f?.xs?.gif?.url || f?.md?.gif?.url || f?.hd?.gif?.url || f?.sm?.webp?.url || f?.xs?.webp?.url || "";
+      }).filter(Boolean);
 
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const json = await res.json();
-        const items = json?.data?.data || (Array.isArray(json?.data) ? json.data : []);
-        urls = items.map((g) => {
-          const f = g.file || g.media_formats || g;
-          return f?.sm?.gif?.url || f?.xs?.gif?.url || f?.md?.gif?.url || f?.sm?.webp?.url || f?.xs?.webp?.url || "";
-        }).filter(Boolean);
-        if (urls.length > 0) break;
-      } catch (e) {}
-    }
-
-    if (urls.length > 0) {
-      const html = urls.map((u) =>
-        `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
-      ).join("");
-      if (append) {
-        grid.insertAdjacentHTML("beforeend", html);
-        grid.scrollTop = grid.scrollHeight;
-      } else {
-        grid.innerHTML = html;
-        grid.scrollTop = 0;
+      if (urls.length > 0) {
+        const html = urls.map((u) =>
+          `<img src="${u}" loading="lazy" decoding="async" style="width:100%;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;" onclick="sendGifMessage('${u}', '${target}')" />`
+        ).join("");
+        if (append) {
+          grid.insertAdjacentHTML("beforeend", html);
+          grid.scrollTop = grid.scrollHeight;
+        } else {
+          grid.innerHTML = html;
+          grid.scrollTop = 0;
+        }
+      } else if (!append) {
+        grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs returned by Klipy for this query.</div>';
       }
-    } else if (!append) {
-      grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs loaded. Tap ↻ Reload or test on live site!</div>';
+    } catch (err) {
+      if (!append) {
+        const isLocal = !window.location.protocol.startsWith("http");
+        const reason = isLocal
+          ? "Local file:// preview blocks external GIF APIs (CORS). Test on live https:// link!"
+          : `GIF Load Error (${err.message}). Check Klipy API Key or Network!`;
+        grid.innerHTML = `<div style="grid-column:span 3;text-align:center;font-size:11.5px;color:#ef4444;padding:18px;">${reason}</div>`;
+      }
+    } finally {
+      if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
     }
-
-    if (moreBtn) { moreBtn.disabled = false; moreBtn.innerText = "+ Load More GIFs"; }
   };
 
   window.sendGifMessage = function (gifUrl, target) {
