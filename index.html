@@ -9053,31 +9053,254 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
 
 
 </script>
-<!-- === MASTER GIF + 470+ EMOJI TRAY + SMART CLOSE (+) ENGINE === -->
+<!-- === ZONEXCHAT FINAL MASTER PATCH (SESSION + AVATAR + LIVE SYNC + 1800 EMOJIS + GIF) === -->
 <script>
-(function initZonexMasterMediaAndEmojiEngine() {
+(function initZonexUltimateMasterPatch() {
+  if (window._zxUltimateMasterApplied) return;
+  window._zxUltimateMasterApplied = true;
+
   const KLIPY_KEY = "ObcIQue1UXO0G183nNWZZ0JgFLqDFU7gMf6vb0uVJzXlmEyGQHzmKMYx2tQEsGC4";
 
-  // 1. 470+ Emojis
-  const EMOJI_RANGES = [
-    [0x1F600, 0x1F64F],
-    [0x1F910, 0x1F92F],
-    [0x1F970, 0x1F97A],
-    [0x1F440, 0x1F48F],
-    [0x1F490, 0x1F4FF],
-    [0x1F330, 0x1F37F],
-    [0x1F380, 0x1F3C4],
-    [0x1F525, 0x1F52E]
-  ];
+  // =========================================================================
+  // 1. CLEAN SESSION & AVATAR RESET ON BACK / HOME / LOGIN
+  // =========================================================================
+  window.resetUserSessionCleanly = function () {
+    try {
+      if (window.activeTempRoom && typeof closeTempRoomChat === "function") closeTempRoomChat();
+      if (currentRoom && typeof sendRoomPresenceEvent === "function") sendRoomPresenceEvent(currentRoom, "exit");
+      if (presenceChannel && supabaseClient) {
+        try { presenceChannel.untrack(); } catch (e) {}
+        try { supabaseClient.removeChannel(presenceChannel); } catch (e) {}
+      }
+      if (messageSubscription && supabaseClient) {
+        try { supabaseClient.removeChannel(messageSubscription); } catch (e) {}
+      }
+      if (dmSubscription && supabaseClient) {
+        try { supabaseClient.removeChannel(dmSubscription); } catch (e) {}
+      }
+    } catch (e) {}
 
-  const ALL_470_EMOJIS = [];
-  EMOJI_RANGES.forEach(([start, end]) => {
-    for (let cp = start; cp <= end; cp++) {
-      ALL_470_EMOJIS.push(String.fromCodePoint(cp));
+    presenceChannel = null;
+    messageSubscription = null;
+    dmSubscription = null;
+    isChannelSubscribed = false;
+    lastTrackedState = "";
+    userHeartbeatCache = {};
+    allOnlineUsers = [];
+    roomTypingMap = {};
+    dmConversations = {};
+    dmMessagesMap = {};
+    roomMessagesMap = {};
+    activeDmPartner = null;
+    currentRoom = "";
+
+    sessionStorage.removeItem("zx_active_session");
+    localStorage.removeItem("zx_backup_session");
+
+    const prevName = (currentUser?.name || "").trim().toLowerCase();
+    if (prevName) sessionStorage.setItem("zonex_last_logout_name", prevName);
+
+    currentUser.id = "user_" + Math.random().toString(36).substr(2, 9);
+    currentUser.name = "";
+    currentUser.isReserved = false;
+    currentUser.isAdmin = false;
+    currentUser.isMod = false;
+    currentUser.modLevel = 1;
+    currentUser.currentRoom = "lobby";
+
+    const freshAv = (Array.isArray(avatars) && avatars.length)
+      ? avatars[Math.floor(Math.random() * avatars.length)].id
+      : "/av1.webp";
+    currentUser.avatar = freshAv;
+    window.hasUserPickedAvatar = false;
+
+    const disp = document.getElementById("selected-avatar-display");
+    if (disp && typeof window.setAvatarDisplay === "function") window.setAvatarDisplay(disp, freshAv);
+    if (typeof updateDmBadges === "function") updateDmBadges();
+  };
+
+  const _origShowScreenFn = window.showScreen;
+  window.showScreen = function (id) {
+    if ((id === "home-screen" || id === "login-screen") && currentUser && currentUser.name) {
+      window.resetUserSessionCleanly();
+    }
+    if (typeof _origShowScreenFn === "function") _origShowScreenFn(id);
+
+    if (id === "login-screen") {
+      const freshAv = (Array.isArray(avatars) && avatars.length)
+        ? avatars[Math.floor(Math.random() * avatars.length)].id
+        : "/av1.webp";
+      currentUser.avatar = freshAv;
+      window.hasUserPickedAvatar = false;
+
+      const disp = document.getElementById("selected-avatar-display");
+      if (disp && typeof window.setAvatarDisplay === "function") {
+        window.setAvatarDisplay(disp, freshAv);
+      }
+      const passInp = document.getElementById("password-input");
+      if (passInp) passInp.value = "";
+    }
+  };
+
+  // =========================================================================
+  // 2. ALWAYS RESPECT NEWLY PICKED AVATAR ON RE-LOGIN / ANOTHER ID LOGIN
+  // =========================================================================
+  const _origEnterLobbyFn = window.enterLobby;
+  window.enterLobby = async function () {
+    const manuallyPicked = !!window.hasUserPickedAvatar;
+    const chosenAvatar = currentUser.avatar || "/av1.webp";
+
+    if (typeof _origEnterLobbyFn === "function") await _origEnterLobbyFn();
+
+    if (currentUser && currentUser.name) {
+      if (!currentUser.isAdmin && (manuallyPicked || !currentUser.avatar || currentUser.avatar === "🦊" || currentUser.avatar === "👑")) {
+        currentUser.avatar = chosenAvatar;
+      }
+
+      try {
+        const cache = JSON.parse(localStorage.getItem("zx_master_latest_avatars_v2") || "{}");
+        cache[currentUser.id] = currentUser.avatar;
+        localStorage.setItem("zx_master_latest_avatars_v2", JSON.stringify(cache));
+      } catch (e) {}
+
+      const hdrAv = document.getElementById("header-avatar");
+      if (hdrAv && typeof window.setAvatarDisplay === "function") {
+        window.setAvatarDisplay(hdrAv, currentUser.avatar);
+      }
+      if (typeof syncUserAvatarFootprint === "function") {
+        syncUserAvatarFootprint(currentUser.id, currentUser.avatar);
+      }
+      if (supabaseClient && currentUser.isReserved) {
+        supabaseClient.from("registered_users")
+          .update({ avatar: currentUser.avatar })
+          .eq("username", currentUser.name.trim().toLowerCase())
+          .then();
+      }
+      if (typeof syncPresence === "function") syncPresence(true);
+    }
+  };
+
+  // =========================================================================
+  // 3. ZERO-STALE LIVE RESYNC ON TAB SWITCH / IDLE / NEW USER JOIN
+  // =========================================================================
+  let lastFullSyncMs = 0;
+
+  window.performFullLiveResync = async function (forceRebuildSockets = true) {
+    if (!supabaseClient) return;
+    if (Date.now() - lastFullSyncMs < 1200) return;
+    lastFullSyncMs = Date.now();
+
+    if (!currentUser?.name) {
+      try {
+        const s = JSON.parse(sessionStorage.getItem("zx_active_session") || localStorage.getItem("zx_backup_session") || "null");
+        if (s && s.name) {
+          Object.assign(currentUser, s, { id: "user_" + s.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") });
+          window.hasUserPickedAvatar = true;
+        }
+      } catch (e) {}
+    }
+
+    if (!currentUser?.name) {
+      if (!document.getElementById("home-screen")?.classList.contains("active")) {
+        setupPresence(true);
+      }
+      return;
+    }
+
+    try {
+      if (supabaseClient.realtime && typeof supabaseClient.realtime.connect === "function") {
+        supabaseClient.realtime.connect();
+      }
+    } catch (e) {}
+
+    if (forceRebuildSockets || !presenceChannel || presenceChannel.state !== "joined") {
+      userHeartbeatCache = {};
+      lastTrackedState = "";
+      setupPresence(true);
+    } else {
+      syncPresence(true);
+      processPresenceState();
+    }
+
+    setupPrivateDmListener();
+    if (typeof loadPastDmHistory === "function") {
+      await loadPastDmHistory();
+      if (activeDmPartner && dmConversations[activeDmPartner.id]) {
+        const dmArea = document.getElementById("dm-messages-area");
+        if (dmArea) {
+          dmArea.innerHTML = "";
+          dmConversations[activeDmPartner.id].messages.forEach(appendDmBubble);
+          markDmAsSeen(activeDmPartner.id);
+        }
+      }
+    }
+
+    if (currentRoom) {
+      resubscribeRoomMessages(currentRoom);
+      const { data: freshMsgs } = await supabaseClient
+        .from("messages")
+        .select("*")
+        .eq("room", currentRoom)
+        .order("created_at", { ascending: false })
+        .limit(25);
+
+      if (freshMsgs && freshMsgs.length > 0) {
+        document.getElementById("empty-msg")?.remove();
+        freshMsgs.reverse().forEach((m) => {
+          if (!roomMessagesMap[m.id]) {
+            roomMessagesMap[m.id] = m;
+            renderOrUpdateRoomMessage(m);
+          }
+        });
+      }
+    }
+
+    if (typeof syncTempRoomsFromDB === "function") syncTempRoomsFromDB();
+    if (window.activeTempRoom?.id && typeof openTempRoomChat === "function") {
+      openTempRoomChat(window.activeTempRoom.id);
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      setTimeout(() => window.performFullLiveResync(true), 200);
     }
   });
+  window.addEventListener("focus", () => setTimeout(() => window.performFullLiveResync(false), 200));
+  window.addEventListener("pageshow", () => setTimeout(() => window.performFullLiveResync(true), 200));
+  window.addEventListener("online", () => setTimeout(() => window.performFullLiveResync(true), 300));
 
-  // 2. Smart "+ / ✕" Close All Trays Toggle
+  setInterval(() => {
+    if (document.hidden || !supabaseClient || !currentUser?.name) return;
+    if (!presenceChannel || presenceChannel.state !== "joined") {
+      window.performFullLiveResync(true);
+    } else {
+      syncPresence(true);
+      presenceChannel.send({
+        type: "broadcast",
+        event: "alive_pulse",
+        payload: {
+          user: {
+            id: currentUser.id,
+            name: currentUser.name,
+            avatar: currentUser.avatar,
+            isReserved: currentUser.isReserved,
+            isAdmin: currentUser.isAdmin,
+            isMod: !!currentUser.isMod,
+            modLevel: Number(currentUser.modLevel || 1),
+            room: currentRoom || currentUser.currentRoom || "lobby",
+            blockedList: blockedDmUserIds
+          },
+          t: Date.now()
+        }
+      }).catch(() => {});
+      processPresenceState();
+    }
+  }, 8000);
+
+  // =========================================================================
+  // 4. SMART "+ / ✕" CLOSE ALL TRAYS TOGGLE
+  // =========================================================================
   function isAnyTrayOrMenuOpen(type) {
     const menuOpen = document.getElementById(type + "-plus-menu")?.classList.contains("active");
     const gifOpen = document.getElementById(type + "-gif-tray")?.classList.contains("active");
@@ -9120,28 +9343,6 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     ["room", "dm", "zx-tr"].forEach(syncPlusBtnState);
   };
 
-  // 3. 470+ Emoji Tray
-  window.toggleQuickEmojiTray = function (trayId) {
-    const tray = document.getElementById(trayId);
-    if (!tray) return;
-    const type = trayId.startsWith("room") ? "room" : (trayId.startsWith("zx-tr") ? "zx-tr" : "dm");
-    const willOpen = !tray.classList.contains("active");
-    window.closeAllComposerTrays(type);
-
-    if (willOpen) {
-      if (!tray.dataset.loaded450) {
-        const targetInputId = type === "room" ? "message-input" : (type === "zx-tr" ? "zx-tr-msg-input" : "dm-message-input");
-        tray.style.cssText = "flex-wrap:wrap; max-height:195px; overflow-y:auto; gap:4px; padding:8px; justify-content:space-between;";
-        tray.innerHTML = ALL_470_EMOJIS.map(
-          (em) => `<button type="button" class="quick-emoji-btn" style="font-size:21px;padding:3px 4px;border-radius:8px;" onclick="insertQuickEmoji('${targetInputId}', '${em}')">${em}</button>`
-        ).join("");
-        tray.dataset.loaded450 = "1";
-      }
-      tray.classList.add("active");
-    }
-    syncPlusBtnState(type);
-  };
-
   const _origToggleFun = window.toggleFunTray;
   window.toggleFunTray = function () {
     const tray = document.getElementById("room-fun-tray");
@@ -9151,7 +9352,153 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     syncPlusBtnState("room");
   };
 
-  // 4. Exact api.klipy.com GIF Engine + Auto-Diagnostic
+  // =========================================================================
+  // 5. 2D SVG CATEGORIZED 1,800+ FULL UNICODE EMOJI TRAY + RECENT HISTORY
+  // =========================================================================
+  const SVG_CAT_ICONS = {
+    recent: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+    faces: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
+    people: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>`,
+    love: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+    nature: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
+    food: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>`,
+    activity: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    objects: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>`
+  };
+
+  const EMOJI_CATS = [
+    { id: "recent", title: "Recent" },
+    { id: "faces", title: "Smileys & Emotions" },
+    { id: "people", title: "Hands & People" },
+    { id: "love", title: "Hearts & Symbols" },
+    { id: "nature", title: "Animals & Nature" },
+    { id: "food", title: "Food & Drink" },
+    { id: "activity", title: "Travel, Sports & Music" },
+    { id: "objects", title: "Objects & Flags" }
+  ];
+
+  let FULL_EMOJI_DB = null;
+
+  function buildFullUnicodeEmojiDB() {
+    if (FULL_EMOJI_DB) return FULL_EMOJI_DB;
+    const db = { faces: [], people: [], love: [], nature: [], food: [], activity: [], objects: [] };
+    const validEmojiRx = /\p{Extended_Pictographic}/u;
+    const scanBlocks = [
+      [0x231A, 0x23FA],
+      [0x2600, 0x27BF],
+      [0x2B05, 0x2B55],
+      [0x1F004, 0x1F0CF],
+      [0x1F170, 0x1F251],
+      [0x1F300, 0x1F6FF],
+      [0x1F90C, 0x1FAFF]
+    ];
+
+    scanBlocks.forEach(([start, end]) => {
+      for (let cp = start; cp <= end; cp++) {
+        if (cp >= 0x1F3FB && cp <= 0x1F3FF) continue;
+        const ch = String.fromCodePoint(cp);
+        if (!validEmojiRx.test(ch)) continue;
+
+        if ((cp >= 0x1F600 && cp <= 0x1F644) || (cp >= 0x1F910 && cp <= 0x1F92F) || (cp >= 0x1F970 && cp <= 0x1F97A) || cp === 0x2639 || cp === 0x263A || cp === 0x1F9EE) {
+          db.faces.push(ch);
+        } else if ((cp >= 0x1F440 && cp <= 0x1F48A) || (cp >= 0x1F574 && cp <= 0x1F596) || (cp >= 0x1F645 && cp <= 0x1F64F) || (cp >= 0x1F90C && cp <= 0x1F90F) || (cp >= 0x1F930 && cp <= 0x1F93E) || (cp >= 0x1F9B5 && cp <= 0x1F9DF) || (cp >= 0x1FAC0 && cp <= 0x1FAC5) || (cp >= 0x1FAF0 && cp <= 0x1FAF8)) {
+          db.people.push(ch);
+        } else if ((cp >= 0x1F48B && cp <= 0x1F4AF) || (cp >= 0x2763 && cp <= 0x2764) || cp === 0x1F9E1 || (cp >= 0x1FA75 && cp <= 0x1FA77) || (cp >= 0x2600 && cp <= 0x27BF)) {
+          db.love.push(ch);
+        } else if ((cp >= 0x1F300 && cp <= 0x1F344) || (cp >= 0x1F400 && cp <= 0x1F43F) || (cp >= 0x1F54A && cp <= 0x1F54D) || (cp >= 0x1F980 && cp <= 0x1F9AE) || (cp >= 0x1FAB0 && cp <= 0x1FABD)) {
+          db.nature.push(ch);
+        } else if ((cp >= 0x1F345 && cp <= 0x1F37F) || (cp >= 0x1F950 && cp <= 0x1F96F) || (cp >= 0x1F9C0 && cp <= 0x1F9CB) || (cp >= 0x1FAD0 && cp <= 0x1FADB)) {
+          db.food.push(ch);
+        } else if ((cp >= 0x1F380 && cp <= 0x1F3FA) || (cp >= 0x1F680 && cp <= 0x1F6F8) || (cp >= 0x1F93F && cp <= 0x1F94F) || (cp >= 0x1FA80 && cp <= 0x1FA88)) {
+          db.activity.push(ch);
+        } else {
+          db.objects.push(ch);
+        }
+      }
+    });
+
+    const compoundEmojis = {
+      faces: ["😮‍💨", "😵‍💫", "😶‍🌫️"],
+      love: ["❤️‍🔥", "❤️‍🩹", "🏳️‍🌈", "🇮🇳"],
+      people: ["🤦‍♂️", "🤦‍♀️", "🤷‍♂️", "🤷‍♀️", "🙋‍♂️", "🙋‍♀️", "💁‍♂️", "💁‍♀️", "🙅‍♂️", "🙅‍♀️", "🙆‍♂️", "🙆‍♀️", "🙇‍♂️", "🙇‍♀️", "👩‍❤️‍👨", "💑", "💏"]
+    };
+    Object.entries(compoundEmojis).forEach(([k, arr]) => {
+      db[k] = [...arr, ...db[k]];
+    });
+
+    FULL_EMOJI_DB = db;
+    return db;
+  }
+
+  function getEmojisForCategory(catId) {
+    if (catId === "recent") {
+      const saved = JSON.parse(localStorage.getItem("zx_recent_emojis") || "[]");
+      return saved.length
+        ? saved
+        : ["😂", "❤️", "🔥", "👍", "😍", "🥹", "🥳", "😭", "🙏", "🫶", "🥰", "😎", "💯", "✨", "🫡", "🫠", "🤣", "💖", "🌹", "👑", "🙈", "💔", "🌸", "⚡"];
+    }
+    const db = buildFullUnicodeEmojiDB();
+    return db[catId] || db.faces;
+  }
+
+  const _origInsertEmoji = window.insertQuickEmoji;
+  window.insertQuickEmoji = function (inputId, emoji) {
+    if (typeof _origInsertEmoji === "function") _origInsertEmoji(inputId, emoji);
+    let rec = JSON.parse(localStorage.getItem("zx_recent_emojis") || "[]");
+    rec = [emoji, ...rec.filter((x) => x !== emoji)].slice(0, 32);
+    localStorage.setItem("zx_recent_emojis", JSON.stringify(rec));
+  };
+
+  window.switchEmojiCategory = function (trayId, catId) {
+    const tray = document.getElementById(trayId);
+    if (!tray) return;
+    const type = trayId.startsWith("room") ? "room" : (trayId.startsWith("zx-tr") ? "zx-tr" : "dm");
+    const targetInputId = type === "room" ? "message-input" : (type === "zx-tr" ? "zx-tr-msg-input" : "dm-message-input");
+
+    tray.querySelectorAll(".zx-em-tab").forEach((b) => {
+      const active = b.dataset.cat === catId;
+      b.style.background = active ? "var(--primary)" : "transparent";
+      b.style.color = active ? "#ffffff" : "var(--text-sub)";
+      b.style.borderColor = active ? "var(--primary)" : "transparent";
+    });
+
+    const grid = tray.querySelector(".zx-em-grid");
+    if (grid) {
+      grid.innerHTML = getEmojisForCategory(catId)
+        .map((em) => `<button type="button" class="quick-emoji-btn" style="font-size:21px;padding:4px;border-radius:8px;" onclick="insertQuickEmoji('${targetInputId}', '${em}')">${em}</button>`)
+        .join("");
+      grid.scrollTop = 0;
+    }
+  };
+
+  window.toggleQuickEmojiTray = function (trayId) {
+    const tray = document.getElementById(trayId);
+    if (!tray) return;
+    const type = trayId.startsWith("room") ? "room" : (trayId.startsWith("zx-tr") ? "zx-tr" : "dm");
+    const willOpen = !tray.classList.contains("active");
+    window.closeAllComposerTrays(type);
+
+    if (willOpen) {
+      if (!tray.dataset.upgradedSvgTabs) {
+        tray.style.cssText = "flex-direction:column; height:240px; padding:0; gap:0; overflow:hidden;";
+        const tabsHtml = EMOJI_CATS.map(
+          (c) => `<button type="button" class="zx-em-tab" data-cat="${c.id}" title="${c.title}" onclick="switchEmojiCategory('${trayId}', '${c.id}')" style="flex:1;height:30px;border:1px solid transparent;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:0.15s;">${SVG_CAT_ICONS[c.id]}</button>`
+        ).join("");
+        tray.innerHTML = `
+          <div style="display:flex;gap:3px;padding:6px 6px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;">${tabsHtml}</div>
+          <div class="zx-em-grid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:8px;overflow-y:auto;flex:1;"></div>
+        `;
+        tray.dataset.upgradedSvgTabs = "1";
+      }
+      tray.classList.add("active");
+      window.switchEmojiCategory(trayId, "faces");
+    }
+    syncPlusBtnState(type);
+  };
+
+  // =========================================================================
+  // 6. OFFICIAL KLIPY GIF ENGINE (klipy.com + LOAD MORE + RELOAD)
+  // =========================================================================
   const custId = "zx_u_" + (localStorage.getItem("zx_gif_uid") || (() => {
     const id = Math.random().toString(36).substring(2, 10);
     localStorage.setItem("zx_gif_uid", id);
@@ -9233,7 +9580,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
     const moreBtn = document.getElementById(target + "-gif-more-btn");
     if (moreBtn) { moreBtn.disabled = true; moreBtn.innerText = "Loading..."; }
 
-    const apiBase = ["https:", "", "api.klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/");
+    const apiBase = ["https:", "", "klipy.com", "api", "v1", KLIPY_KEY, "gifs"].join("/");
     const url = q === "trending"
       ? `${apiBase}/trending?page=${st.page}&per_page=18&customer_id=${encodeURIComponent(custId)}`
       : `${apiBase}/search?page=${st.page}&per_page=18&q=${encodeURIComponent(q)}&customer_id=${encodeURIComponent(custId)}`;
@@ -9260,14 +9607,14 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
           grid.scrollTop = 0;
         }
       } else if (!append) {
-        grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs returned by Klipy for this query.</div>';
+        grid.innerHTML = '<div style="grid-column:span 3;text-align:center;font-size:12px;color:var(--text-sub);padding:22px;">No GIFs found for this search.</div>';
       }
     } catch (err) {
       if (!append) {
         const isLocal = !window.location.protocol.startsWith("http");
         const reason = isLocal
-          ? "Local file:// preview blocks external GIF APIs (CORS). Test on live https:// link!"
-          : `GIF Load Error (${err.message}). Check Klipy API Key or Network!`;
+          ? "Local file:// preview blocks external GIF APIs. Test on live https:// link!"
+          : `GIF Load Error (${err.message}). Tap ↻ Reload!`;
         grid.innerHTML = `<div style="grid-column:span 3;text-align:center;font-size:11.5px;color:#ef4444;padding:18px;">${reason}</div>`;
       }
     } finally {
@@ -9291,6 +9638,7 @@ terms: `<h3>Terms &amp; Intermediary Guidelines (IT Act Sec 79)</h3><p><strong>1
   };
 })();
 </script>
+
 
 </body>
 </html>
